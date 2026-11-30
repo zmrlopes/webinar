@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {compararEquipaEmpresaBF, resumirVendasGlobaisBF, type MetricasGlobaisBF, type PaginaVendasGlobalBF} from "../src/lib/blackfriday-globais";
+import {compararEquipaEmpresaBF, obterHomologoBF, resumirVendasGlobaisBF, type MetricasGlobaisBF, type MetricasHomologasBF, type PaginaVendasGlobalBF} from "../src/lib/blackfriday-globais";
 const linha = (id: string, salesVolume: number, bookingsCount = salesVolume > 0 ? 1 : 0) => ({userId: id, salesVolume, bookingsCount, currency: "EUR"});
 const paginas: PaginaVendasGlobalBF[] = [
   {page: 0, size: 2, totalElements: 3, totalPages: 2, items: [linha("a", 100.01), linha("b", 0)]},
@@ -39,3 +39,13 @@ assert.equal(semBase.percentagemMedia, null);
 assert.equal(semBase.percentagemConsultores, null);
 assert.equal(compararEquipaEmpresaBF({...base, equipa: {...base.equipa!, totalVendas: 0, consultoresComVendas: 0, mediaPorConsultor: null}})?.percentagemVendas, 0);
 console.log("OK: percentagens da equipa, médias acima de 100%, ausência de dados e períodos incompatíveis.");
+
+const anterior: MetricasHomologasBF = {
+  inicio: "2025-11-13", fim: "2025-11-23", atualizadoEm: "2026-11-23T21:05:00Z", fonte: "myoffice-top-reservas",
+  empresa: base.empresa, equipa: base.equipa!,
+};
+assert.equal(obterHomologoBF(base, anterior), anterior);
+assert.equal(obterHomologoBF(base, undefined), undefined);
+assert.equal(obterHomologoBF({...base, fim: "2026-11-24"}, anterior), undefined);
+assert.equal(obterHomologoBF(base, {...anterior, inicio: "2025-11-15"}), undefined);
+console.log("OK: o homólogo usa os mesmos dias do ano anterior.");

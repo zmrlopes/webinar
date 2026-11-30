@@ -9,7 +9,7 @@ import {prepararRankingBF} from "./blackfriday-ranking";
 import {LIDERES_EQUIPA_BF} from "./lideres-equipa";
 import {equipaDoLider} from "./lideres-equipa-servidor";
 import {LIDERES_TOPO} from "./admin";
-import {CHAVE_METRICAS_GLOBAIS_BF, type MetricasGlobaisBF} from "./blackfriday-globais";
+import {CHAVE_METRICAS_GLOBAIS_BF, CHAVE_METRICAS_HOMOLOGAS_BF, obterHomologoBF, type MetricasGlobaisBF, type MetricasHomologasBF} from "./blackfriday-globais";
 
 const PREFIXO = `blackfriday:${CAMPANHA_BF}:`;
 export const CHAVE_FATURACAO_BF = PREFIXO + "faturacao";
@@ -96,8 +96,12 @@ export async function dadosAdminBF(simulacao = false): Promise<DadosAdminBF> {
       ? prepararRankingBF(bruto, dados.config, hojeRecolha, atualizadoEm) : null;
   }
   const metricas = ranking ? calcularMetricasOrgBF(ranking.consultores, await obterLinhasDiretasBF()) : null;
-  const {rows: globais} = await db().query<{valor: MetricasGlobaisBF}>("select valor from dashboard_config where chave = $1", [CHAVE_METRICAS_GLOBAIS_BF]);
-  return {...dados, ranking, metricas, metricasGlobais: globais[0]?.valor ?? null};
+  const {rows: globais} = await db().query<{chave: string; valor: MetricasGlobaisBF | MetricasHomologasBF}>(
+    "select chave, valor from dashboard_config where chave = any($1::text[])", [[CHAVE_METRICAS_GLOBAIS_BF, CHAVE_METRICAS_HOMOLOGAS_BF]]);
+  const atual = globais.find(r => r.chave === CHAVE_METRICAS_GLOBAIS_BF)?.valor as MetricasGlobaisBF | undefined;
+  const anterior = globais.find(r => r.chave === CHAVE_METRICAS_HOMOLOGAS_BF)?.valor as MetricasHomologasBF | undefined;
+  const metricasGlobais = atual ? {...atual, homologo: obterHomologoBF(atual, anterior)} : null;
+  return {...dados, ranking, metricas, metricasGlobais};
 }
 
 export async function guardarConfigBF(corpo: unknown) {

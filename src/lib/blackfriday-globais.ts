@@ -1,5 +1,6 @@
 /** Recolha pontual do Top Reservas do MyOffice, com âmbito Todos e sem filtro de país. */
 export const CHAVE_METRICAS_GLOBAIS_BF = "blackfriday:2026:metricas-globais:v1";
+export const CHAVE_METRICAS_HOMOLOGAS_BF = "blackfriday:2026:metricas-homologas:v1";
 export const INICIO_BF_EMPRESA = "2026-11-13";
 export interface ResumoVendasGlobalBF {
   totalVendas: number;
@@ -17,6 +18,17 @@ export interface MetricasGlobaisBF {
   empresa: ResumoVendasGlobalBF;
   intravel: ResumoVendasGlobalBF | null;
   equipa?: ResumoVendasGlobalBF & {inicio: string; fim: string; atualizadoEm: string};
+  homologo?: MetricasHomologasBF;
+}
+
+export interface MetricasHomologasBF extends Pick<MetricasGlobaisBF, "inicio" | "fim" | "atualizadoEm" | "fonte" | "empresa"> {
+  equipa: ResumoVendasGlobalBF;
+}
+
+export function obterHomologoBF(atual: MetricasGlobaisBF, anterior: MetricasHomologasBF | undefined) {
+  if (!anterior || anterior.fonte !== atual.fonte) return undefined;
+  const anoAnterior = (data: string) => String(Number(data.slice(0, 4)) - 1) + data.slice(4);
+  return anterior.inicio === anoAnterior(atual.inicio) && anterior.fim === anoAnterior(atual.fim) ? anterior : undefined;
 }
 
 /** Percentagens só entre recolhas com o mesmo período e a mesma definição de vendas. */
