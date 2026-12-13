@@ -5,9 +5,11 @@ import type { DadosEventosPresenciais } from "@/lib/consultor-nova-area";
 import { ConvencaoCartao } from "../convencao-cartao";
 import { SondagemBeARock } from "./be-a-rock";
 import { SondagemCruzeiroTropaElite } from "./cruzeiro-tropa-elite";
+import { QuestionarioMindsetFevereiro } from "./mindset-fevereiro";
 import estilos from "./nova-area.module.css";
 import s from "./eventos.module.css";
 import type { AtualizarAvisoSondagem } from "@/lib/sondagens-eventos";
+import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
 
 function dataEvento(dia: string): string {
   return new Date(`${dia}T12:00:00Z`).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Lisbon" });
@@ -52,6 +54,7 @@ export function EventosPresenciais({ email, aoAtualizarAviso }: { email: string;
     <div className={s.grade}>
       <SondagemBeARock key={email} email={email} aoAtualizarAviso={aoAtualizarAviso} />
       <SondagemCruzeiroTropaElite key={email} email={email} aoAtualizarAviso={aoAtualizarAviso} />
+      {email === EMAIL_PAINEL_DEMONSTRACAO && <QuestionarioMindsetFevereiro key={email} email={email} />}
       {estado === "carregar" && <p className={s.aviso} role="status">A carregar os restantes eventos…</p>}
       {estado === "erro" && <div className={s.erro} role="alert"><p>{erro}</p><button type="button" className={estilos.botaoSecundario} onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>}
       {estado === "pronto" && dados &&

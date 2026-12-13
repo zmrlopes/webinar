@@ -1,0 +1,21 @@
+.etapa { margin-top: 22px; padding-top: 20px; border-top: 1px solid #e2e2da; }
+.etapa:first-of-type { margin-top: 14px; padding-top: 0; border-top: none; }
+.etapa p.pergunta { margin: 0 0 4px; }
+.subtitulo { margin: 4px 0 2px; font-size: 12px; color: #6b6a63; }
+.lista { display: flex; flex-direction: column; gap: 10px; margin: 0 0 4px; }
+.opcao { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #dfe1d6; border-radius: 12px; background: #fff; font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+.opcao:has(input:checked) { border-color: #4b5320; background: #eef0e4; }
+.opcao input { margin-top: 2px; flex: none; accent-color: #4b5320; }
+.contagem { margin: 2px 0 8px; font-size: 12px; color: #6b6a63; }
+.campoTexto { width: 100%; min-height: 70px; padding: 10px 12px; border: 1px solid #dfe1d6; border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; resize: vertical; }
+.campoTexto:disabled { opacity: .6; }
+.campoNumero { width: 90px; padding: 10px; border: 1px solid #dfe1d6; border-radius: 10px; background: #fff; font-size: 14px; }
+.subpergunta { margin: 14px 0 0; padding: 14px; border: 1px dashed #dfe1d6; border-radius: 10px; background: #fbfaf6; }
+.subpergunta label, .subpergunta > p.rotulo { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 650; }
+.subpergunta + .subpergunta { margin-top: 10px; }
+.enviar { margin-top: 24px; width: 100%; }
+.resumo { display: flex; flex-direction: column; gap: 10px; }
+.resumo strong { color: #4b5320; }
+@media (max-width: 700px) {
+  .opcao { font-size: 13px; }
+}
