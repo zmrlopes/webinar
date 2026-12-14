@@ -111,7 +111,7 @@ export function QuestionarioMindsetFevereiro({ email }: { email: string }) {
   const podeEnviar = !!form.interesse && (ausente || (!!form.familia && !!form.babysitting));
 
   return <article className={`${s.cartao} ${s.cartaoLargo}`} aria-labelledby="titulo-mindset-fevereiro">
-    <span className={estilos.etiqueta}><img className={s.logo} src="/tropa-elite-logo.png" alt="" width={20} height={20} />EVENTO TROPA DE ELITE · CONTA DE TESTE</span>
+    <span className={estilos.etiqueta}><img className={s.logo} src="/tropa-elite-logo.png" alt="" width={20} height={20} />EVENTO TROPA DE ELITE</span>
     <h2 id="titulo-mindset-fevereiro">{QUESTIONARIO_MINDSET_FEVEREIRO.titulo} — {QUESTIONARIO_MINDSET_FEVEREIRO.subtitulo}</h2>
     <p className={s.data}><time dateTime={QUESTIONARIO_MINDSET_FEVEREIRO.data}>{QUESTIONARIO_MINDSET_FEVEREIRO.dataTexto}</time></p>
     <p className={s.local}>{QUESTIONARIO_MINDSET_FEVEREIRO.local} <span>·</span> {QUESTIONARIO_MINDSET_FEVEREIRO.formato}</p>
