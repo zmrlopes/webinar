@@ -137,12 +137,12 @@ export function QuestionarioMindsetFevereiro({ email }: { email: string }) {
         </div>
       </div>
 
-      {form.interesse && ausente && <div className={m.etapa}>
+      {ausente && <div className={m.etapa}>
         <p className={s.pergunta}>Existe algum motivo que queiras partilhar connosco? <span className={m.subtitulo}>(opcional)</span></p>
         <textarea className={m.campoTexto} value={form.motivoAusencia} onChange={e => setForm(f => ({ ...f, motivoAusencia: e.target.value }))} />
       </div>}
 
-      {form.interesse && !ausente && <>
+      {!ausente && <>
         <div className={m.etapa}>
           <p className={s.pergunta}>2. Pretendes levar família contigo?</p>
           <div className={m.lista} role="radiogroup" aria-label="Família">
