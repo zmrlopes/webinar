@@ -5,13 +5,14 @@ import { questionariosPendentes } from "./questionarios";
 import type { AvisoInicio } from "./consultor-nova-area";
 import { lerVotoBeARock } from "./be-a-rock-servidor";
 import { lerVotoCruzeiroTropaElite } from "./cruzeiro-tropa-elite-servidor";
-import { avisoSondagemBeARock, avisoSondagemCruzeiro } from "./sondagens-eventos";
+import { lerRespostaMindsetFevereiro } from "./questionario-mindset-fevereiro-servidor";
+import { avisoSondagemBeARock, avisoSondagemCruzeiro, avisoSondagemMindsetFevereiro } from "./sondagens-eventos";
 
 export async function obterAvisosConsultor(email: string, agora = new Date()): Promise<AvisoInicio[]> {
-  const [teambuilding, trofeus, hotel, questionarios, beARock, cruzeiro] = await Promise.all([
+  const [teambuilding, trofeus, hotel, questionarios, beARock, cruzeiro, mindsetFevereiro] = await Promise.all([
     precisaResponderTeambuilding(email), precisaResponderTrofeus(email),
     precisaResponderHotel(email), questionariosPendentes(email),
-    lerVotoBeARock(email), lerVotoCruzeiroTropaElite(email),
+    lerVotoBeARock(email), lerVotoCruzeiroTropaElite(email), lerRespostaMindsetFevereiro(email),
   ]);
   const avisos: AvisoInicio[] = [];
   if (teambuilding) avisos.push({ id: "teambuilding", categoria: "evento", icone: "questionario",
@@ -25,7 +26,7 @@ export async function obterAvisosConsultor(email: string, agora = new Date()): P
     href: "/consultor/hotel" });
   avisos.push(...questionarios.map(q => ({ id: q.slug, categoria: "equipa" as const, icone: "questionario" as const,
     titulo: q.titulo, texto: q.chamada, href: `/consultor/questionario/${q.slug}`, anonimo: true })));
-  for (const aviso of [avisoSondagemBeARock(beARock, agora), avisoSondagemCruzeiro(cruzeiro, agora)]) {
+  for (const aviso of [avisoSondagemBeARock(beARock, agora), avisoSondagemCruzeiro(cruzeiro, agora), avisoSondagemMindsetFevereiro(mindsetFevereiro, agora)]) {
     if (aviso) avisos.push(aviso);
   }
   return avisos;

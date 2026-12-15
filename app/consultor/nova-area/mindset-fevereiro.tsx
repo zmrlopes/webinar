@@ -8,6 +8,7 @@ import {
   type OpcaoInteresse, type OpcaoFamilia, type OpcaoBabysitting, type OpcaoTema, type OpcaoDinamica,
   type RespostaMindsetFevereiro,
 } from "@/lib/questionario-mindset-fevereiro";
+import { avisoSondagemMindsetFevereiro, type AtualizarAvisoSondagem } from "@/lib/sondagens-eventos";
 import estilos from "./nova-area.module.css";
 import s from "./eventos.module.css";
 import m from "./mindset-fevereiro.module.css";
@@ -47,7 +48,7 @@ function alternar<T>(lista: T[], valor: T, maximo?: number): T[] {
   return [...lista, valor];
 }
 
-export function QuestionarioMindsetFevereiro({ email }: { email: string }) {
+export function QuestionarioMindsetFevereiro({ email, aoAtualizarAviso }: { email: string; aoAtualizarAviso?: AtualizarAvisoSondagem }) {
   const [carregar, setCarregar] = useState(true);
   const [erro, setErro] = useState("");
   const [tentativa, setTentativa] = useState(0);
@@ -72,12 +73,13 @@ export function QuestionarioMindsetFevereiro({ email }: { email: string }) {
         setAEditar(!corpo.resposta);
         if (corpo.resposta) setForm(formularioAPartirDaResposta(corpo.resposta));
         setCarregar(false);
+        aoAtualizarAviso?.("sondagem-mindset-fevereiro", avisoSondagemMindsetFevereiro(corpo.resposta));
       }
     }).catch(falha => {
       if (!controller.signal.aborted) { setErro(falha instanceof Error ? falha.message : "Falha de ligação. Tenta novamente."); setCarregar(false); }
     });
     return () => controller.abort();
-  }, [email, tentativa]);
+  }, [email, tentativa, aoAtualizarAviso]);
 
   const familiaIncluiAcompanhante = form.familia === "Sim, vou com acompanhante adulto." || form.familia === "Sim, vou com acompanhante e filhos.";
   const familiaIncluiFilhos = form.familia === "Sim, vou com filhos." || form.familia === "Sim, vou com acompanhante e filhos.";
@@ -103,6 +105,7 @@ export function QuestionarioMindsetFevereiro({ email }: { email: string }) {
       if (!r.ok) throw new Error(corpo.erro ?? "Não foi possível guardar as tuas respostas.");
       setResposta(corpo.resposta);
       setAEditar(false);
+      aoAtualizarAviso?.("sondagem-mindset-fevereiro", avisoSondagemMindsetFevereiro(corpo.resposta));
     } catch (falha) {
       setErroEnvio(falha instanceof Error ? falha.message : "Falha de ligação. Tenta novamente.");
     } finally { setAEnviar(false); }

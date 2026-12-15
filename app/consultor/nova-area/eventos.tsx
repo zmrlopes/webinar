@@ -53,7 +53,7 @@ export function EventosPresenciais({ email, aoAtualizarAviso }: { email: string;
     <div className={s.grade}>
       <SondagemBeARock key={email} email={email} aoAtualizarAviso={aoAtualizarAviso} />
       <SondagemCruzeiroTropaElite key={email} email={email} aoAtualizarAviso={aoAtualizarAviso} />
-      <QuestionarioMindsetFevereiro key={email} email={email} />
+      <QuestionarioMindsetFevereiro key={email} email={email} aoAtualizarAviso={aoAtualizarAviso} />
       {estado === "carregar" && <p className={s.aviso} role="status">A carregar os restantes eventos…</p>}
       {estado === "erro" && <div className={s.erro} role="alert"><p>{erro}</p><button type="button" className={estilos.botaoSecundario} onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>}
       {estado === "pronto" && dados &&
