@@ -4,6 +4,8 @@ import { temAcessoNovaArea } from "@/lib/consultor-nova-area-servidor";
 import { buscarMembroEquipa } from "@/lib/equipa";
 import { buscarPedidoDoConsultor } from "@/lib/bilhetes-convencao";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
+import { eventoTerminou, NOVIDADES_SONDAGENS } from "@/lib/sondagens-eventos";
+import { notificarNovidadeEquipa } from "@/lib/notificacoes-novidades";
 
 export async function POST(request: Request): Promise<Response> {
   const corpo = await request.json().catch(() => null);
@@ -14,6 +16,9 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const membro = await buscarMembroEquipa(email);
     if (!membro) return NextResponse.json({ erro: "Não encontrámos esta conta na equipa." }, { status: 403 });
+    const agora = new Date();
+    await Promise.all(NOVIDADES_SONDAGENS.filter(n => !eventoTerminou(n.fim, agora)).map(n =>
+      notificarNovidadeEquipa(n.id, n.aviso).catch(erro => console.error(`falha ao garantir a notificação de novidade (${n.id}):`, erro))));
     const pedido = await buscarPedidoDoConsultor(email, membro.nome).catch(erro => {
         console.error("falha ao carregar o pedido da Convenção na nova área:", erro);
         return "erro" as const;
