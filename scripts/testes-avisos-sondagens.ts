@@ -12,7 +12,7 @@ const cruzeiro: VotoCruzeiroTropaElite = {
   dispostoDividirCabine: null, atualizadoEm: agora.toISOString(),
 };
 const mindsetFevereiro: RespostaMindsetFevereiro = {
-  email: "ana@example.com", interesse: "Sim, quero estar presente!", motivoAusencia: null,
+  email: "ana@example.com", nome: "Ana", interesse: "Sim, quero estar presente!", motivoAusencia: null,
   familia: "Não, vou sozinho/a.", acompanhantesAdultos: null, numCriancas: null, idadesCriancas: null,
   babysitting: "Não necessito.", temas: [], bloqueio: null, dinamicas: [], orador: null, sugestao: null,
   atualizadoEm: agora.toISOString(),

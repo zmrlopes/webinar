@@ -79,6 +79,7 @@ export type OpcaoDinamica = typeof OPCOES_DINAMICAS[number];
 
 export interface RespostaMindsetFevereiro {
   email: string;
+  nome: string;
   interesse: OpcaoInteresse;
   motivoAusencia: string | null;
   familia: OpcaoFamilia | null;
@@ -94,7 +95,7 @@ export interface RespostaMindsetFevereiro {
   atualizadoEm: string;
 }
 
-export type EntradaRespostaMindsetFevereiro = Omit<RespostaMindsetFevereiro, "email" | "atualizadoEm">;
+export type EntradaRespostaMindsetFevereiro = Omit<RespostaMindsetFevereiro, "email" | "nome" | "atualizadoEm">;
 
 function textoOuNulo(valor: unknown, maximo: number): string | null {
   if (typeof valor !== "string") return null;

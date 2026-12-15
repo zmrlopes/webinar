@@ -14,7 +14,7 @@ export async function POST(request: Request): Promise<Response> {
     const membro = await buscarMembroEquipa(email);
     if (!membro) return NextResponse.json({ erro: "Não encontrámos esta conta na equipa." }, { status: 403 });
     const resposta = corpo.acao === "responder"
-      ? await guardarRespostaMindsetFevereiro(email, corpo.resposta)
+      ? await guardarRespostaMindsetFevereiro(email, membro.nome, corpo.resposta)
       : await lerRespostaMindsetFevereiro(email);
     return NextResponse.json({ resposta }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (erro) {
