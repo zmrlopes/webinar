@@ -64,9 +64,6 @@ export default function NovaAreaConsultor() {
   const [pedidoNegocio, setPedidoNegocio] = useState(0);
   const [feitos, setFeitos] = useState<number[]>([]);
   const [erro, setErro] = useState("");
-  const [aInscrever, setAInscrever] = useState(false);
-  const [erroSessao, setErroSessao] = useState("");
-  const [inscrito, setInscrito] = useState(false);
   const [seccao, setSeccao] = useState<SeccaoNovaArea>("inicio");
   const [assistenteAberto, setAssistenteAberto] = useState(false);
   const [reservasAberto, setReservasAberto] = useState(false);
@@ -172,7 +169,7 @@ export default function NovaAreaConsultor() {
         if (resposta.status === 403) { setEstado("sem-acesso"); return; }
         if (!resposta.ok) throw new Error(corpo.erro ?? "Não foi possível carregar a nova área.");
         let feitosGuardados = limparPrimeirosPassos(corpo.primeirosPassos?.feitos);
-        if (!corpo.primeirosPassos?.guardado) {
+        if (conta === EMAIL_PAINEL_DEMONSTRACAO && !corpo.primeirosPassos?.guardado) {
           const importacao = await fetch("/api/consultor/nova-area/progresso", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: conta, versao: 2, feitos: limparPrimeirosPassos([...feitosGuardados, ...progressoLocal]) }), signal: controller.signal,
@@ -184,7 +181,6 @@ export default function NovaAreaConsultor() {
         if (controller.signal.aborted) return;
         setFeitos(feitosGuardados);
         setDados(corpo);
-        setInscrito(corpo.inscritoWelcomeAboard === true);
         setEstado("pronto");
       } catch (falha) {
         if (controller.signal.aborted) return;
@@ -240,30 +236,6 @@ export default function NovaAreaConsultor() {
     } finally { setAGuardarPasso(null); }
   }
 
-  async function entrarWelcomeAboard() {
-    if (!dados?.proximaSessao || aInscrever) return;
-    const janela = window.open("about:blank", "_blank");
-    if (janela) janela.opener = null;
-    setAInscrever(true);
-    setErroSessao("");
-    try {
-      const resposta = await fetch("/api/consultor/backoffice/formacao", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, webinarId: dados.proximaSessao.id }),
-      });
-      const corpo = await resposta.json().catch(() => ({}));
-      if (!resposta.ok || typeof corpo.url !== "string") {
-        throw new Error(corpo.erro ?? "Não foi possível fazer a inscrição. Tenta novamente.");
-      }
-      setInscrito(true);
-      if (janela) janela.location.href = corpo.url;
-      else window.location.href = corpo.url;
-    } catch (falha) {
-      janela?.close();
-      setErroSessao(falha instanceof Error ? falha.message : "Falha de ligação. Tenta novamente.");
-    } finally { setAInscrever(false); }
-  }
-
   if (estado !== "pronto" || !dados) {
     return (
       <div className={estilos.pagina}>
@@ -285,6 +257,7 @@ export default function NovaAreaConsultor() {
 
   const souLider = podeVerAreaEquipa(email);
   const soAdmin = souLider && !podeVerNovaArea(email);
+  const ehContaTeste = email === EMAIL_PAINEL_DEMONSTRACAO;
   const totalFeitos = feitos.length;
   const primeiroNome = dados.nome.split(" ")[0];
   const respostasPendentes = dados.avisos?.length ?? 0;
@@ -320,7 +293,7 @@ export default function NovaAreaConsultor() {
               <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "inicio" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("inicio")} aria-current={seccao === "inicio" ? "page" : undefined} aria-controls="conteudo-nova-area">Início <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3V10Z" stroke="currentColor" strokeWidth="1.6" /><path d="M9 20v-7h6v7" stroke="currentColor" strokeWidth="1.6" /></svg></button>
               </div>
-              <div className={estilos.grupoMenu}>
+              {ehContaTeste && <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "comeca-aqui" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("comeca-aqui")} aria-current={seccao === "comeca-aqui" ? "page" : undefined} aria-controls="conteudo-nova-area">Começa aqui <span>{totalFeitos === TOTAL_PRIMEIROS_PASSOS ? "✓" : TOTAL_PRIMEIROS_PASSOS - totalFeitos}</span></button>
                 {seccao === "comeca-aqui" && <div className={estilos.resumo}>
                   <span className={estilos.etiqueta}>O TEU ARRANQUE</span>
@@ -331,7 +304,7 @@ export default function NovaAreaConsultor() {
                     {RESUMO_PRIMEIROS_PASSOS.map(({ titulo, tarefas }, i) => <li key={titulo}><a href={`#passo-${i + 1}`}><span className={tarefas.every(tarefa => feitos.includes(tarefa)) ? estilos.miniFeito : estilos.miniNumero}>{tarefas.every(tarefa => feitos.includes(tarefa)) ? "✓" : i + 1}</span>{titulo}</a></li>)}
                   </ol>
                 </div>}
-              </div>
+              </div>}
               <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "calendario" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("calendario")} aria-current={seccao === "calendario" ? "page" : undefined} aria-controls="conteudo-nova-area">Calendário <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" strokeWidth="1.6" /><path d="M7 3v4m10-4v4M3 11h18" stroke="currentColor" strokeWidth="1.6" /></svg></button>
               </div>
@@ -378,18 +351,11 @@ export default function NovaAreaConsultor() {
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />
             </>}
-            {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={dados.avisos ?? []} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={() => abrirSeccao("comeca-aqui")} acabadoAgora={acabadoAgora} />}
-            {seccao === "comeca-aqui" && <ComecaAqui
+            {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={dados.avisos ?? []} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
+            {ehContaTeste && seccao === "comeca-aqui" && <ComecaAqui
               linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
               abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}
               feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso}
-              sessaoWelcomeAboard={<>
-                {dados.proximaSessao ? <>
-                  <p className={estilos.dataSessao}>Próxima sessão Welcome Aboard: <strong>{new Date(dados.proximaSessao.comecaEm).toLocaleString("pt-PT", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" })}.</strong></p>
-                  <button className={estilos.botao} type="button" disabled={aInscrever} onClick={() => void entrarWelcomeAboard()}>{aInscrever ? "A preparar o teu acesso…" : inscrito ? "Entrar na sessão" : "Inscrever-me"} <Seta /></button>
-                </> : <p className={estilos.nota}>A próxima sessão será apresentada aqui assim que estiver agendada.</p>}
-                {erroSessao && <p role="alert" className={estilos.erro}>{erroSessao}</p>}
-              </>}
             />}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor email={email} nome={dados.nome} />}

@@ -19,31 +19,33 @@ export function lerProgressoLocalPrimeirosPassos(email: string, armazenamento: {
   } catch { return []; }
 }
 
-/** IDs estáveis dos sete checks, distribuídos pelos cinco cartões de Começa aqui. */
+/** IDs estáveis dos cinco checks, um por cartão de Começa aqui. As sessões
+ * Welcome Aboard deixaram de ser um primeiro passo — ver `welcome-aboard.ts`
+ * para a presença real, que continua a contar para a checklist do mentor. */
 export const TAREFAS_PRIMEIROS_PASSOS = [
-  "acessos-equipa", "primeira-reuniao", "curso", "sessao-1", "sessao-2", "primeiras-acoes", "segunda-reuniao",
+  "acessos-equipa", "primeira-reuniao", "curso", "primeiras-acoes", "segunda-reuniao",
 ] as const;
 export const TOTAL_PRIMEIROS_PASSOS = TAREFAS_PRIMEIROS_PASSOS.length;
 
 export const RESUMO_PRIMEIROS_PASSOS = [
   { titulo: "Acessos e equipa", tarefas: [1] },
   { titulo: "Primeira reunião", tarefas: [2] },
-  { titulo: "Formação de arranque", tarefas: [3, 4, 5] },
-  { titulo: "Primeiras ações", tarefas: [6] },
-  { titulo: "Segunda reunião", tarefas: [7] },
+  { titulo: "Formação de arranque", tarefas: [3] },
+  { titulo: "Primeiras ações", tarefas: [4] },
+  { titulo: "Segunda reunião", tarefas: [5] },
 ];
 
 /** Recupera os checks da proposta temporária, incluindo a antiga formação agregada. */
 export function importarOnboardingTemporario(valor: unknown): number[] {
   if (!Array.isArray(valor)) return [];
-  const ids = valor.includes("formacao-inicial") ? [...valor, "curso", "sessao-1", "sessao-2"] : valor;
+  const ids = valor.includes("formacao-inicial") ? [...valor, "curso"] : valor;
   return TAREFAS_PRIMEIROS_PASSOS.flatMap((id, i) => ids.includes(id) ? [i + 1] : []);
 }
 
-/** Só curso e sessões tinham o mesmo critério de conclusão na versão anterior. */
+/** Só o curso tinha o mesmo critério de conclusão na versão anterior. */
 export function migrarPrimeirosPassosAnteriores(valor: unknown): number[] {
   if (!Array.isArray(valor)) return [];
-  return [...(valor.includes(3) ? [3] : []), ...(valor.includes(4) ? [4, 5] : [])];
+  return valor.includes(3) ? [3] : [];
 }
 
 export function limparPrimeirosPassos(valor: unknown): number[] {

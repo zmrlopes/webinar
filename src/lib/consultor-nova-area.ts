@@ -58,8 +58,6 @@ export interface DadosNovaArea {
   linkPartilha: string | null;
   upline: { nome: string | null; email: string } | null;
   welcomeAboard: { sessao1Concluida: boolean; sessao2Concluida: boolean } | null;
-  proximaSessao: { id: string; comecaEm: string } | null;
-  inscritoWelcomeAboard: boolean;
   proximoWebinar: ProximoWebinarNovaArea | null;
   proximasFormacoes: FormacaoNovaArea[];
   primeirosPassos: { feitos: number[]; guardado: boolean };

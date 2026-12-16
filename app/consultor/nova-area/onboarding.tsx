@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { TAREFAS_PRIMEIROS_PASSOS } from "@/lib/primeiros-passos";
 import estilos from "./nova-area.module.css";
 import css from "./onboarding.module.css";
@@ -35,16 +34,9 @@ const PASSOS: PassoOnboarding[] = [
   },
   {
     id: "formacao-inicial", quando: "Ao teu ritmo, com orientação", titulo: "Faz a formação de arranque",
-    texto: "Conclui o curso Be a Travel Partner na iCliGo Academy antes de fazeres orçamentos ou vendas. Participa também nas duas sessões Welcome Aboard, às quartas-feiras, e usa os tutoriais quando precisares.",
-    tarefas: [
-      { id: "curso", titulo: "Concluir o curso Be a Travel Partner" },
-      { id: "sessao-1", titulo: "Participar na Sessão 1 Welcome Aboard" },
-      { id: "sessao-2", titulo: "Participar na Sessão 2 Welcome Aboard" },
-    ],
-    ligacoes: [
-      { titulo: "Ir para o curso", especial: "curso" },
-      { titulo: "Ver as sessões no calendário", destino: "calendario" },
-    ],
+    texto: "Conclui o curso Be a Travel Partner na iCliGo Academy antes de fazeres orçamentos ou vendas, e usa os tutoriais quando precisares.",
+    tarefas: [{ id: "curso", titulo: "Concluir o curso Be a Travel Partner" }],
+    ligacoes: [{ titulo: "Ir para o curso", especial: "curso" }],
   },
   {
     id: "primeiras-acoes", quando: "Com o apoio do teu upline", titulo: "Passa à prática",
@@ -75,10 +67,10 @@ function mensagemWhatsApp(nome: string, segunda: boolean) {
   return `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`;
 }
 
-export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feitos, alternar, aGuardar, erro, sessaoWelcomeAboard }: {
+export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feitos, alternar, aGuardar, erro }: {
   linkGrupo: string | null; linkCurso: string; abrir: (destino: Destino) => void;
   nome: string; nomeUpline?: string | null; feitos: number[]; alternar: (numero: number) => void;
-  aGuardar: number | null; erro: string; sessaoWelcomeAboard?: ReactNode;
+  aGuardar: number | null; erro: string;
 }) {
   const total = TAREFAS.length;
   const feitas = TAREFAS_PRIMEIROS_PASSOS.filter((_, i) => feitos.includes(i + 1));
@@ -109,7 +101,6 @@ export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feit
                 : url ? <a key={ligacao.titulo} className={css.ligacao} href={url} target="_blank" rel="noopener noreferrer">{ligacao.titulo} <Seta /></a>
                 : <span key={ligacao.titulo} className={css.pendente}>Convite disponível em breve</span>;
             })}</div>}
-            {passo.id === "formacao-inicial" && sessaoWelcomeAboard}
             <div className={estilos.passoRodape}>
               <ul className={css.tarefas}>{passo.tarefas.map(tarefa => {
                 const numero = TAREFAS_PRIMEIROS_PASSOS.findIndex(id => id === tarefa.id) + 1;

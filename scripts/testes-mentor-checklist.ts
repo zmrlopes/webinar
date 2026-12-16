@@ -18,15 +18,15 @@ async function main() {
     assert.equal(ETAPAS_MENTOR.length, 10); assert.equal(TOTAL_TAREFAS_MENTOR, 42);
     assert.equal(new Set(TAREFAS_MENTOR.map(t => t.id)).size, TOTAL_TAREFAS_MENTOR);
     assert.deepEqual(limparTarefasMentor([t1, t1, "inventada", 12, t2]), [t1, t2]);
-    const automatico = comporProgressoMentor([t1], [1, 2, 3, 4, 5, 6, 7]);
-    assert.equal(automatico.automaticos.length, 15);
+    const automatico = comporProgressoMentor([t1], [1, 2, 3, 4, 5]);
+    assert.equal(automatico.automaticos.length, 14);
     assert.deepEqual(automatico.feitosMentor, [t1]);
-    assert(automatico.feitos.includes("sessoes-welcome-aboard"));
+    assert(!automatico.feitos.includes("sessoes-welcome-aboard"), "Os checks do TP já não incluem as sessões Welcome Aboard");
     for (const tarefa of ["explicar-dashboard", "conhecer-sonhos", "conversas-clientes", "conversas-oportunidade", "avaliar-resultados"]) assert(!automatico.feitos.includes(tarefa), "Não inventa ações do mentor ou o tipo de conversa do TP");
-    assert(!comporProgressoMentor([], [4]).feitos.includes("sessoes-welcome-aboard"));
-    assert(!comporProgressoMentor([], [5]).feitos.includes("sessoes-welcome-aboard"));
+    assert(!comporProgressoMentor([], [1, 2, 3, 4, 5]).feitos.includes("sessoes-welcome-aboard"), "As sessões só confirmam com presença real, nunca com os checks do TP");
     const presencas = comporProgressoMentor([], [], true, true);
     assert.deepEqual(presencas.automaticos, [{tarefa: "sessoes-welcome-aboard", origem: "welcome-aboard"}]);
+    assert.equal(comporProgressoMentor([t1], [1, 2, 3, 4, 5], true, true).automaticos.length, 15, "A presença real soma-se aos checks do TP");
     assert(!comporProgressoMentor([], []).feitos.includes("curso-travel-partner"), "Desmarcar no TP retira a confirmação automática");
     assert(comporProgressoMentor(["curso-travel-partner"], []).feitos.includes("curso-travel-partner"), "Não apaga uma confirmação independente do mentor");
     for (const acao of ["listar", "marcar"]) {
@@ -41,14 +41,14 @@ async function main() {
     await assert.rejects(() => marcarTarefaMentor(mentor, "email inválido", t1, true), /válidos/);
     await assert.rejects(() => marcarTarefaMentor(mentor, a, t1, true), /mentor direto/);
     // A leitura devolve os checks mais recentes do TP, sem os copiar para a marca manual.
-    let checksTP = [3, 4];
+    let checksTP = [3];
     pool.query = (async () => ({rows: [{email: a, nome: "TP A", estado: "ACTIVE", valor: [t1], tp_guardado: true, tp_valor: checksTP, sessao1: false, sessao2: false}]})) as unknown as typeof pool.query;
     const antesCheck = (await listarTPsMentorados(mentor))[0]!;
     assert(antesCheck.feitos.includes("curso-travel-partner"));
-    assert(!antesCheck.feitos.includes("sessoes-welcome-aboard"));
-    checksTP = [3, 4, 5];
+    assert(!antesCheck.feitos.includes("pagina-profissional"));
+    checksTP = [3, 4];
     const depoisCheck = (await listarTPsMentorados(mentor))[0]!;
-    assert(depoisCheck.feitos.includes("sessoes-welcome-aboard"), "O segundo check do TP aparece na próxima leitura do upline");
+    assert(depoisCheck.feitos.includes("pagina-profissional"), "O novo check do TP aparece na próxima leitura do upline");
     checksTP = [];
     const depoisDesmarcar = (await listarTPsMentorados(mentor))[0]!;
     assert.deepEqual(depoisDesmarcar.feitos, [t1]);

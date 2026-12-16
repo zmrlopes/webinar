@@ -101,11 +101,10 @@ export function ChecklistMentor({email}: {email: string}) {
       <p className={css.nota}>Os checks de {tp.nome} atualizam automaticamente as tarefas correspondentes. As restantes marcas são tuas e podes desmarcá-las quando precisares.</p>
       <section className={css.arranqueTP} aria-labelledby="titulo-arranque-tp">
         <h3 id="titulo-arranque-tp">Começa aqui · progresso do TP</h3>
-        <p>Atualiza automaticamente enquanto esta página estiver aberta. As presenças Welcome Aboard registadas na plataforma também contam.</p>
+        <p>Atualiza automaticamente enquanto esta página estiver aberta.</p>
         <ul>{CHECKS_TP_MENTOR.map((titulo, i) => {
           const peloTP = tp.progressoTP.feitos.includes(i + 1);
-          const presenca = i === 3 ? tp.progressoTP.sessao1Concluida : i === 4 ? tp.progressoTP.sessao2Concluida : false;
-          return <li key={titulo} data-feito={peloTP || presenca}><span aria-hidden="true">{peloTP || presenca ? "✓" : "○"}</span><span>{titulo}</span><small>{peloTP ? "Confirmado pelo TP" : presenca ? "Presença registada" : "Por concluir"}</small></li>;
+          return <li key={titulo} data-feito={peloTP}><span aria-hidden="true">{peloTP ? "✓" : "○"}</span><span>{titulo}</span><small>{peloTP ? "Confirmado pelo TP" : "Por concluir"}</small></li>;
         })}</ul>
       </section>
       <div className={css.etapas}>{ETAPAS_MENTOR.map((etapa, i) => {

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { podeVerNovaArea, type DadosNovaArea } from "@/lib/consultor-nova-area";
 import { podeVerAreaEquipa } from "@/lib/lideres-equipa";
 import { obterElegibilidadeWelcomeAboard } from "@/lib/welcome-aboard";
-import { buscarProximaSessaoWelcomeAboard, buscarProximoWebinarPublico, buscarWebinarFormacao, listarFormacoesEquipa } from "@/lib/webinars";
+import { buscarProximoWebinarPublico, buscarWebinarFormacao, listarFormacoesEquipa } from "@/lib/webinars";
 import { listarFormacoesExternasFuturas } from "@/lib/formacoes-externas";
 import { obterProgressoConsultor } from "@/lib/progresso-consultor";
 import { obterAvisosConsultor } from "@/lib/avisos-consultor";
@@ -11,12 +11,13 @@ import { obterLinkGrupoWelcomeAboard } from "@/lib/welcome-aboard-grupo";
 import { listarFormacoesForumFuturas } from "@/lib/forum-icligo";
 import { juntarFormacoesIcligo } from "@/lib/formacoes-forum-icligo";
 import { calcularJornadaConsultor } from "@/lib/consultor-jornada";
+import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
 
 /** Dados mínimos para quem só vê o separador "Admin" (líder de equipa), sem a carga do perfil completo. */
 const DADOS_VAZIOS_LIDER: Omit<DadosNovaArea, "nome"> = {
   jornada: null,
-  linkGrupoWelcomeAboard: "", linkPartilha: null, upline: null, welcomeAboard: null, proximaSessao: null,
-  inscritoWelcomeAboard: false, proximoWebinar: null, proximasFormacoes: [],
+  linkGrupoWelcomeAboard: "", linkPartilha: null, upline: null, welcomeAboard: null,
+  proximoWebinar: null, proximasFormacoes: [],
   primeirosPassos: { feitos: [], guardado: true }, avisos: [], erroAvisos: false, acessoBlackfriday: false,
 };
 
@@ -42,9 +43,8 @@ export async function POST(request: Request): Promise<Response> {
     if (!membro) {
       return NextResponse.json({ erro: "Não encontrámos esta conta na equipa." }, { status: 403 });
     }
-    const [welcomeAboard, sessao, proximoWebinar, links, formacao, formacoesEquipa, formacoesExternas, formacoesForum, primeirosPassos, avisosInicio, linkGrupoWelcomeAboard] = await Promise.all([
+    const [welcomeAboard, proximoWebinar, links, formacao, formacoesEquipa, formacoesExternas, formacoesForum, primeirosPassos, avisosInicio, linkGrupoWelcomeAboard] = await Promise.all([
       obterElegibilidadeWelcomeAboard(email),
-      buscarProximaSessaoWelcomeAboard(),
       buscarProximoWebinarPublico(),
       db().query<{ referencia: string }>(
         `select referencia from links_consultor where referencia_email = $1
@@ -55,7 +55,8 @@ export async function POST(request: Request): Promise<Response> {
       listarFormacoesEquipa(email),
       listarFormacoesExternasFuturas(),
       listarFormacoesForumFuturas(),
-      obterProgressoConsultor(email),
+      // "Começa aqui" voltou a ser exclusivo da conta de teste.
+      email === EMAIL_PAINEL_DEMONSTRACAO ? obterProgressoConsultor(email) : { feitos: [], guardado: true },
       obterAvisosConsultor(email).then(avisos => ({ avisos, erro: false })).catch(erro => {
         console.error("falha ao carregar avisos da página inicial:", erro);
         return { avisos: [], erro: true };
@@ -88,8 +89,8 @@ export async function POST(request: Request): Promise<Response> {
       })),
       formacoesForum,
     );
-    const [inscritoWelcomeAboard, inscritoWebinar, inscricoesFormacoes] = await Promise.all([
-      jaInscrito(sessao?.id), jaInscrito(proximoWebinar?.id),
+    const [inscritoWebinar, inscricoesFormacoes] = await Promise.all([
+      jaInscrito(proximoWebinar?.id),
       Promise.all(internas.map(f => jaInscrito(f.id))),
     ]);
     const dados: DadosNovaArea = {
@@ -103,8 +104,6 @@ export async function POST(request: Request): Promise<Response> {
       linkPartilha: links.rows[0] ? new URL(`/${encodeURIComponent(links.rows[0].referencia)}`, request.url).href : null,
       upline: membro.upline_email ? { nome: membro.upline_nome, email: membro.upline_email } : null,
       welcomeAboard,
-      proximaSessao: sessao ? { id: sessao.id, comecaEm: sessao.sessaoExternaEm.toISOString() } : null,
-      inscritoWelcomeAboard,
       proximoWebinar: proximoWebinar ? {
         id: proximoWebinar.id, titulo: proximoWebinar.titulo,
         comecaEm: proximoWebinar.sessaoExternaEm.toISOString(),

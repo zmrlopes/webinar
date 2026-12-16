@@ -75,29 +75,30 @@ export function limparTarefasMentor(valor: unknown): string[] {
   return Array.isArray(valor) ? TAREFAS_MENTOR.filter(t => valor.includes(t.id)).map(t => t.id) : [];
 }
 type OrigemAutomatica = "tp" | "welcome-aboard";
-/** Só confirma factos cobertos pelo check do TP; nunca infere as ações do mentor. */
+/** Só confirma factos cobertos pelo check do TP; nunca infere as ações do mentor.
+ * As sessões Welcome Aboard deixaram de ser um primeiro passo do TP — a
+ * confirmação de "sessoes-welcome-aboard" vem só da presença real. */
 const TAREFAS_POR_CHECK_TP: Partial<Record<number, readonly string[]>> = {
   1: ["email-onboarding", "acesso-dashboard", "instalar-app", "ativar-notificacoes", "acesso-comunidade", "grupo-welcome-aboard", "grupo-promo-marketing"],
   2: ["realizar-primeira-reuniao"],
   3: ["curso-travel-partner"],
-  6: ["pagina-profissional", "publicar-apresentacao", "primeira-promocao", "lista-contactos"],
-  7: ["proximos-passos"],
+  4: ["pagina-profissional", "publicar-apresentacao", "primeira-promocao", "lista-contactos"],
+  5: ["proximos-passos"],
 };
 export const CHECKS_TP_MENTOR = [
-  "Acessos e grupos", "Primeira reunião", "Curso Be a Travel Partner", "Sessão 1 Welcome Aboard",
-  "Sessão 2 Welcome Aboard", "Primeiras publicações e conversas", "Segunda reunião e próximos passos",
+  "Acessos e grupos", "Primeira reunião", "Curso Be a Travel Partner",
+  "Primeiras publicações e conversas", "Segunda reunião e próximos passos",
 ];
 
 export function comporProgressoMentor(manual: unknown, progressoTP: unknown, sessao1 = false, sessao2 = false) {
   const feitosMentor = limparTarefasMentor(manual), feitosTP = limparPrimeirosPassos(progressoTP);
   const origens = new Map<string, OrigemAutomatica>();
   for (const check of feitosTP) for (const tarefa of TAREFAS_POR_CHECK_TP[check] ?? []) origens.set(tarefa, "tp");
-  const sessao1Concluida = sessao1 || feitosTP.includes(4), sessao2Concluida = sessao2 || feitosTP.includes(5);
-  if (sessao1Concluida && sessao2Concluida) origens.set("sessoes-welcome-aboard", feitosTP.includes(4) && feitosTP.includes(5) ? "tp" : "welcome-aboard");
+  if (sessao1 && sessao2) origens.set("sessoes-welcome-aboard", "welcome-aboard");
   return {
     feitos: limparTarefasMentor([...feitosMentor, ...origens.keys()]), feitosMentor,
     automaticos: [...origens].map(([tarefa, origem]) => ({tarefa, origem})),
-    progressoTP: {feitos: feitosTP, sessao1Concluida, sessao2Concluida},
+    progressoTP: {feitos: feitosTP, sessao1Concluida: sessao1, sessao2Concluida: sessao2},
   };
 }
 export interface TPMentorado {

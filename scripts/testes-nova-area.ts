@@ -31,8 +31,8 @@ const local = new Map<string,string>([["consultor-nova-area:primeiros-passos:v2"
 const armazenamento = {getItem:(chave:string)=>local.get(chave)??null};
 assert.deepEqual(lerProgressoLocalPrimeirosPassos(ana,armazenamento),[],"Não importa marcas de demonstração para a Ana");
 assert.deepEqual(lerProgressoLocalPrimeirosPassos(demo,armazenamento),[1,3,4]);
-local.set(chaveProgressoLocalPrimeirosPassos(ana),"[2,7]");
-assert.deepEqual(lerProgressoLocalPrimeirosPassos(normalizado,armazenamento),[2,7]);
+local.set(chaveProgressoLocalPrimeirosPassos(ana),"[2,4]");
+assert.deepEqual(lerProgressoLocalPrimeirosPassos(normalizado,armazenamento),[2,4]);
 assert.deepEqual(lerProgressoLocalPrimeirosPassos(demo,armazenamento),[1,3,4]);
 local.set(chaveProgressoLocalPrimeirosPassos(demo),"[]");
 assert.deepEqual(lerProgressoLocalPrimeirosPassos(demo,armazenamento),[],"Não recupera marcas antigas que já foram desmarcadas");
@@ -97,7 +97,7 @@ async function main() {
     assert.equal(pagina.nome,"Ana Custódia"); assert.equal(pagina.linkPartilha,"http://localhost/ana-custodia");
     assert.equal(pagina.jornada.patamarAtual,"Master"); assert.equal(pagina.jornada.pontos,120); assert.equal(pagina.jornada.faltam,130);
     assert.deepEqual(pagina.upline,{nome:"Mentor",email:demo},"Carrega o perfil completo, em vez dos dados vazios de Admin");
-    assert.deepEqual(pagina.primeirosPassos,{feitos:[3,4,5],guardado:false});
+    assert.deepEqual(pagina.primeirosPassos,{feitos:[],guardado:true},"Começa aqui voltou a ser exclusivo da conta de teste");
     assert.equal(pagina.linkGrupoWelcomeAboard,"https://chat.whatsapp.com/CDFcyL0eYXc0kVl8Fp7XMK");
     assert.equal(pagina.acessoBlackfriday,true);
     const entradaTp=await entrada(pedido({email:tp})); assert.equal(entradaTp.status,200,"A nova área está aberta aos consultores da equipa");
@@ -141,15 +141,16 @@ async function main() {
     assert.equal(aprovada.estado,"aprovada"); assert.equal(aprovada.enviadoEm,equipa.enviadoEm); assert.equal(aprovada.revisoes.length,1);
     assert.deepEqual(dados.get(`blackfriday:2026:ficheiro:${equipa.id}`),antes.get(`blackfriday:2026:ficheiro:${equipa.id}`));
     assert.deepEqual(dados.get("blackfriday:2026:simulacao:reserva:preservar"),{teste:true});
-    assert.equal((await importar(pedido({email:ana,versao:2,feitos:pagina.primeirosPassos.feitos}))).status,200);
-    assert.deepEqual(dados.get(progresso(ana)),[3,4,5]);
-    await importar(pedido({email:ana,versao:2,feitos:[1,2,3,4,5,6,7]}));
-    assert.deepEqual(dados.get(progresso(ana)),[3,4,5],"Reabrir uma aba não substitui o progresso já importado");
-    assert.equal((await marcar(pedido({email:ana,versao:2,passo:3,concluido:false}))).status,200);
-    assert.deepEqual(dados.get(progresso(ana)),[4,5]); assert.deepEqual(dados.get(progresso(ana,1)),[1,3,4]);
-    assert.deepEqual(dados.get(progresso(demo)),[1,2,3,4,5,6,7]);
+    assert.equal((await importar(pedido({email:ana,versao:2,feitos:[1,3,4]}))).status,403,"Começa aqui ficou exclusivo da conta de teste");
+    assert.equal((await marcar(pedido({email:ana,versao:2,passo:3,concluido:true}))).status,403);
+    assert.equal(dados.has(progresso(ana)),false,"Sem escrita para quem já não tem acesso");
+    assert.deepEqual(dados.get(progresso(ana,1)),[1,3,4],"O registo antigo da Ana mantém-se intacto");
+    assert.equal((await importar(pedido({email:demo,versao:2,feitos:[1,2,3,4,5]}))).status,200,"A conta de teste mantém o acesso");
+    assert.deepEqual(dados.get(progresso(demo)),[1,2,3,4,5,6,7],"Reabrir uma aba não substitui o progresso já importado");
+    assert.equal((await marcar(pedido({email:demo,versao:2,passo:1,concluido:false}))).status,200);
+    assert.deepEqual(dados.get(progresso(demo)),[2,3,4,5,6,7]);
     assert.equal((await importar(pedido({email:semEquipa,versao:2,feitos:[]}))).status,403);
-    console.log("OK: área única e BLACKFRIDAY para toda a equipa, fora da equipa bloqueado, reservas e comprovativos privados, metas gerais e próprias preservadas, simulação exclusiva de teste e histórico intacto. Sem rede nem dados reais alterados.");
+    console.log("OK: área única e BLACKFRIDAY para toda a equipa, Começa aqui de volta exclusivo da conta de teste, fora da equipa bloqueado, reservas e comprovativos privados, metas gerais e próprias preservadas, simulação exclusiva de teste e histórico intacto. Sem rede nem dados reais alterados.");
   } finally {pool.query=originalQuery;pool.connect=originalConnect;globalThis.fetch=originalFetch;await fecharDb();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -13,11 +13,11 @@ import { questionariosPendentes } from "../src/lib/questionarios";
 import { PATCH, POST } from "../app/api/consultor/nova-area/progresso/route";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "../src/lib/demo";
 
-assert.deepEqual(limparPrimeirosPassos([5, 3, 3, 0, 6, 8, 2, "1", null]), [2, 3, 5, 6]);
+assert.deepEqual(limparPrimeirosPassos([5, 3, 3, 0, 6, 8, 2, "1", null]), [2, 3, 5]);
 assert.deepEqual(limparPrimeirosPassos(null), []);
-assert.deepEqual(importarOnboardingTemporario(["acessos-equipa", "sessao-1", "segunda-reuniao", "inventada"]), [1, 4, 7]);
-assert.deepEqual(importarOnboardingTemporario(["formacao-inicial"]), [3, 4, 5]);
-assert.deepEqual(migrarPrimeirosPassosAnteriores([1, 2, 3, 4, 5]), [3, 4, 5]);
+assert.deepEqual(importarOnboardingTemporario(["acessos-equipa", "sessao-1", "segunda-reuniao", "inventada"]), [1, 5]);
+assert.deepEqual(importarOnboardingTemporario(["formacao-inicial"]), [3]);
+assert.deepEqual(migrarPrimeirosPassosAnteriores([1, 2, 3, 4, 5]), [3]);
 const pool = db(), original = pool.query, sql = neon(process.env.DATABASE_URL!);
 const planos: { nome: string; consulta: string; valores: unknown[] }[] = [];
 let nome = "", demo = false;
@@ -39,7 +39,7 @@ try {
   assert.equal(planos.length, antes, "Rejeita pedidos inválidos antes de consultar ou gravar dados");
   demo = true;
   const avisos = await obterAvisosConsultor(EMAIL_PAINEL_DEMONSTRACAO);
-  assert.deepEqual(avisos.map(a => a.id), ["teambuilding", "trofeus", "hotel", "equipa-outubro-2026"]);
+  assert.deepEqual(avisos.map(a => a.id), ["teambuilding", "trofeus", "hotel", "equipa-outubro-2026", "sondagem-be-a-rock", "sondagem-cruzeiro-tropa-elite", "sondagem-mindset-fevereiro"]);
   assert(avisos[3]!.anonimo);
   assert(avisos.every(a => a.href.startsWith("/consultor/")));
   demo = false;
@@ -92,7 +92,7 @@ try {
   assert.deepEqual(valor("outro-dispositivo"), [2, 3, 4]);
   assert.deepEqual(valor("concluido-persiste"), [1, 2, 3, 4, 5, 6, 7]);
   pool.query = (async () => ({ rows: porNome.get("legado-preservado")! })) as unknown as typeof pool.query;
-  assert.deepEqual(await obterProgressoConsultor("legado@example.test"), { feitos: [3, 4, 5], guardado: false });
+  assert.deepEqual(await obterProgressoConsultor("legado@example.test"), { feitos: [3], guardado: false });
   assert.deepEqual(valor("legado-preservado"), [1, 2, 3, 4, 5], "O registo antigo mantém-se intacto");
   assert.equal(porNome.get("inscrita-evento")![0]!.precisa, true);
   assert.equal(porNome.get("inscrita-trofeus")![0]!.precisa, true);
@@ -100,5 +100,5 @@ try {
   for (const tipo of ["evento", "trofeus", "hotel"]) assert.equal(porNome.get(`nao-inscrito-${tipo}`)![0]!.precisa, false);
   assert.equal(porNome.get("inscrita-questionarios")!.length, 0);
   assert.deepEqual(porNome.get("nao-inscrito-questionarios")!.map(q => q.slug), ["equipa-outubro-2026"]);
-  console.log("OK: sete checks em cinco cartões, migração da proposta e do progresso compatível, registos antigos preservados, importação sem substituir, vários dispositivos, desmarcar, permissões e avisos. Dados reais intactos; nenhum envio.");
+  console.log("OK: cinco checks em cinco cartões, sem as sessões Welcome Aboard, migração da proposta e do progresso compatível, registos antigos preservados, importação sem substituir, vários dispositivos, desmarcar, permissões e avisos. Dados reais intactos; nenhum envio.");
 } finally { pool.query = original; await fecharDb(); }

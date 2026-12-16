@@ -3,10 +3,13 @@ import { temAcessoNovaArea } from "@/lib/consultor-nova-area-servidor";
 import { buscarMembroEquipa } from "@/lib/equipa";
 import { atualizarPassoConsultor, importarProgressoConsultor } from "@/lib/progresso-consultor";
 import { TOTAL_PRIMEIROS_PASSOS } from "@/lib/primeiros-passos";
+import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
 
+/** "Começa aqui" voltou a ser exclusivo da conta de teste. */
 async function guardar(request: Request, importar: boolean): Promise<Response> {
   const corpo = await request.json().catch(() => null);
   const email = typeof corpo?.email === "string" ? corpo.email.trim().toLowerCase() : "";
+  if (email !== EMAIL_PAINEL_DEMONSTRACAO) return NextResponse.json({ erro: "Esta página ainda não está disponível para esta conta." }, { status: 403 });
   if (!(await temAcessoNovaArea(email))) return NextResponse.json({ erro: "Esta área ainda está em preparação." }, { status: 403 });
   if (corpo?.versao !== 2) return NextResponse.json({ erro: "Atualiza a página para usar os novos primeiros passos." }, { status: 400 });
   const passoValido = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= TOTAL_PRIMEIROS_PASSOS;
