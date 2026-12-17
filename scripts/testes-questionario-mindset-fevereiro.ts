@@ -105,10 +105,20 @@ async function testeRotaGravaNomeEAdminLista() {
     let respostas = await listarRespostasMindsetFevereiro();
     assert.deepEqual(respostas.map(r => r.nome), ["Ana", "Bruno"], "Lista ordenada por nome, com o nome da equipa");
 
+    // Respostas gravadas antes de existir o campo nome (16/12/2026) não podem rebentar a listagem do admin.
+    registos.set("eventos:mindset-fevereiro:2027:questionario:carla@example.com", {
+      email: "carla@example.com", interesse: INTERESSE_AUSENTE, motivoAusencia: null, familia: null,
+      acompanhantesAdultos: null, numCriancas: null, idadesCriancas: null, babysitting: null,
+      temas: [], bloqueio: null, dinamicas: [], orador: null, sugestao: null, atualizadoEm: new Date().toISOString(),
+    } as unknown as RespostaMindsetFevereiro);
+    respostas = await listarRespostasMindsetFevereiro();
+    assert.equal(respostas.length, 3, "Uma resposta antiga sem nome continua a aparecer na lista do admin");
+    assert(respostas.some(r => r.email === "carla@example.com" && !r.nome));
+
     // Responder de novo substitui a resposta anterior, sem duplicar por conta.
     await POST(pedido({ email: "ana@example.com", acao: "responder", resposta: { interesse: INTERESSE_AUSENTE, motivoAusencia: "Motivo atualizado" } }));
     respostas = await listarRespostasMindsetFevereiro();
-    assert.equal(respostas.length, 2, "Responder de novo não duplica a resposta da conta");
+    assert.equal(respostas.length, 3, "Responder de novo não duplica a resposta da conta");
     assert.equal(respostas.find(r => r.email === "ana@example.com")?.motivoAusencia, "Motivo atualizado");
 
     const consultarBruno = await POST(pedido({ email: "bruno@example.com", acao: "consultar" }));

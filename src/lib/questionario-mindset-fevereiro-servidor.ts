@@ -21,10 +21,12 @@ export async function guardarRespostaMindsetFevereiro(email: string, nome: strin
   return resposta;
 }
 
-/** Para o admin: todas as respostas, mais recentes incluídas, sem alterar nada. */
+/** Para o admin: todas as respostas, mais recentes incluídas, sem alterar nada.
+ * Respostas anteriores à gravação do nome (antes de 16/12/2026) não têm
+ * `nome`; ordena e identifica essas por email, sem deixar de as mostrar. */
 export async function listarRespostasMindsetFevereiro(): Promise<RespostaMindsetFevereiro[]> {
   const { rows } = await db().query<{ valor: RespostaMindsetFevereiro }>(
     "select valor from dashboard_config where starts_with(chave, $1)", [PREFIXO],
   );
-  return rows.map(r => r.valor).sort((a, b) => a.nome.localeCompare(b.nome, "pt-PT"));
+  return rows.map(r => r.valor).sort((a, b) => (a.nome || a.email).localeCompare(b.nome || b.email, "pt-PT"));
 }

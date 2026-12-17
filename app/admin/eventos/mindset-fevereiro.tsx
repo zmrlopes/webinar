@@ -45,7 +45,7 @@ export async function ResultadosMindsetFevereiro() {
         <div className={s.barra} aria-hidden="true"><span style={{ width: `${percentagem}%` }} /></div>
         {quantidade > 0 && <details className={s.detalhes}><summary>Ver quem respondeu &ldquo;{opcao}&rdquo;</summary><ul>{respostasOpcao.map(resposta => {
           const nota = notaResposta(resposta);
-          return <li key={resposta.email}><strong>{resposta.nome}</strong><span>{resposta.email}{nota ? ` · ${nota}` : ""}</span></li>;
+          return <li key={resposta.email}><strong>{resposta.nome || resposta.email}</strong><span>{resposta.email}{nota ? ` · ${nota}` : ""}</span></li>;
         })}</ul></details>}
       </div>;
     })}
