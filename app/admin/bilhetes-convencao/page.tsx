@@ -166,6 +166,7 @@ export default async function BilhetesConvencaoAdmin({
         <p className="bc-subtitulo">
           Pedidos feitos em <Link href="/bilhetes-convencao">/bilhetes-convencao</Link> para os packs da Sara Izza.
         </p>
+        <p className="bc-subtitulo"><Link href="/admin/bilhetes-convencao-aviso">Avisar sobre o prazo de pagamento →</Link></p>
 
         <div className="bc-totais">
           <div className="bc-total">
