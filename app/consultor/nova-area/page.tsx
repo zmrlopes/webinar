@@ -23,6 +23,7 @@ import { CalendarioConsultor } from "./calendario";
 import { CalendarioCriativo } from "./calendario-criativo";
 import { EventosPresenciais } from "./eventos";
 import { InicioNovaArea } from "./inicio";
+import { ComunicadosSeccao } from "./comunicados";
 import { TestemunhosNovaArea } from "./testemunhos";
 import { AssistenteEquipa } from "./assistente";
 import { CalculadorasNovaArea } from "./calculadoras";
@@ -293,6 +294,9 @@ export default function NovaAreaConsultor() {
               <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "inicio" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("inicio")} aria-current={seccao === "inicio" ? "page" : undefined} aria-controls="conteudo-nova-area">Início <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3V10Z" stroke="currentColor" strokeWidth="1.6" /><path d="M9 20v-7h6v7" stroke="currentColor" strokeWidth="1.6" /></svg></button>
               </div>
+              <div className={estilos.grupoMenu}>
+                <button type="button" className={seccao === "comunicados" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("comunicados")} aria-current={seccao === "comunicados" ? "page" : undefined} aria-controls="conteudo-nova-area">Comunicados <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 10 14-6v16L4 14v-4ZM4 10H2v4h2m3 1 1 6h3l-1-5m11-7 2-1m-2 8 2 1" /></svg></button>
+              </div>
               {ehContaTeste && <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "comeca-aqui" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("comeca-aqui")} aria-current={seccao === "comeca-aqui" ? "page" : undefined} aria-controls="conteudo-nova-area">Começa aqui <span>{totalFeitos === TOTAL_PRIMEIROS_PASSOS ? "✓" : TOTAL_PRIMEIROS_PASSOS - totalFeitos}</span></button>
                 {seccao === "comeca-aqui" && <div className={estilos.resumo}>
@@ -352,6 +356,7 @@ export default function NovaAreaConsultor() {
               <AdminBlackFriday email={email} />
             </>}
             {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={dados.avisos ?? []} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
+            {seccao === "comunicados" && <ComunicadosSeccao email={email} />}
             {ehContaTeste && seccao === "comeca-aqui" && <ComecaAqui
               linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
               abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}

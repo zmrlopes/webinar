@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { Comunicado } from "@/lib/comunicados";
 import css from "./comunicados.module.css";
-import estilos from "./inicio.module.css";
+import estilosInicio from "./inicio.module.css";
+import estilos from "./nova-area.module.css";
 
 function IconeComunicado() {
   return <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -32,7 +33,7 @@ function CartaoComunicado({ comunicado }: { comunicado: Comunicado }) {
   </article>;
 }
 
-export function Comunicados({ email }: { email: string }) {
+function useComunicados(email: string) {
   const [comunicados, setComunicados] = useState<Comunicado[] | null>(null);
   const [erro, setErro] = useState("");
   const [tentativa, setTentativa] = useState(0);
@@ -61,10 +62,28 @@ export function Comunicados({ email }: { email: string }) {
     return () => { controller.abort(); document.removeEventListener("visibilitychange", aoVoltar); };
   }, [email, tentativa]);
 
-  if (erro) return <div role="alert"><p>{erro}</p><button type="button" onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>;
+  return { comunicados, erro, tentarNovamente: () => setTentativa(n => n + 1) };
+}
+
+/** Usado dentro do Início (cabeçalho próprio da secção já existe à volta). */
+export function Comunicados({ email }: { email: string }) {
+  const { comunicados, erro, tentarNovamente } = useComunicados(email);
+  if (erro) return <div role="alert"><p>{erro}</p><button type="button" onClick={tentarNovamente}>Tentar novamente</button></div>;
   if (comunicados === null) return <p role="status">A carregar os comunicados…</p>;
-  if (comunicados.length === 0) return <div className={estilos.vazio}><span className={estilos.icone}><IconeComunicado /></span>
+  if (comunicados.length === 0) return <div className={estilosInicio.vazio}><span className={estilosInicio.icone}><IconeComunicado /></span>
     <div><strong>Sem comunicados de momento.</strong><p>Os comunicados da equipa vão aparecer aqui.</p></div>
   </div>;
   return <div className={css.lista}>{comunicados.map(c => <CartaoComunicado key={c.id} comunicado={c} />)}</div>;
+}
+
+/** Secção própria no menu, com o seu cabeçalho. */
+export function ComunicadosSeccao({ email }: { email: string }) {
+  return <section id="comunicados" aria-labelledby="titulo-comunicados">
+    <div className={estilos.intro}>
+      <span className={estilos.etiqueta}>NOVIDADES DA EQUIPA</span>
+      <h1 id="titulo-comunicados">Comunicados<span>.</span></h1>
+      <p>Os avisos e novidades que a equipa partilha com todos.</p>
+    </div>
+    <Comunicados email={email} />
+  </section>;
 }

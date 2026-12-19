@@ -8,7 +8,6 @@ import comuns from "./nova-area.module.css";
 import { AvisoRelatorioCore } from "./core-rank";
 import { FraseDoDia } from "./frase-do-dia";
 import { NoticiaTurismo } from "./noticia-turismo";
-import { Comunicados } from "./comunicados";
 
 function Icone({ tipo }: { tipo: AvisoInicio["icone"] }) {
   return <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -102,11 +101,6 @@ export function InicioNovaArea({ avisos, erroAvisos, feitos, aoComecar, acabadoA
       {!erroAvisos && avisos.length === 0 && <div className={estilos.vazio}>
         <span className={estilos.icone} aria-hidden="true">✓</span><div><strong>Está tudo em dia.</strong><p>Não tens questionários nem sondagens por responder neste momento.</p></div>
       </div>}
-    </section>
-
-    <section className={estilos.seccao} aria-labelledby="titulo-comunicados-inicio">
-      <div className={estilos.cabecalho}><div><span className={comuns.etiqueta}>NOVIDADES DA EQUIPA</span><h2 id="titulo-comunicados-inicio">Comunicados</h2></div></div>
-      <Comunicados email={email} />
     </section>
   </section>;
 }
