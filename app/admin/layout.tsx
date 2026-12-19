@@ -112,6 +112,7 @@ const LINKS = [
   { href: "/admin/sessoes", label: "Sessões", icon: IconSessoes },
   { href: "/admin/consultores", label: "Consultores", icon: IconConsultores },
   { href: "/admin/eventos", label: "Eventos", icon: IconEventos },
+  { href: "/admin/comunicados", label: "Comunicados", icon: IconObjecoes },
   { href: "/admin/documentos", label: "Documentos", icon: IconQuestionarios },
   { href: "/admin/operadores", label: "Atualizar FAQs", icon: IconQuestionarios },
   { href: "/admin/formacoes-gravadas", label: "Formações gravadas", icon: IconSessoes },
