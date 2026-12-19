@@ -8,12 +8,12 @@ import comuns from "./nova-area.module.css";
 import { AvisoRelatorioCore } from "./core-rank";
 import { FraseDoDia } from "./frase-do-dia";
 import { NoticiaTurismo } from "./noticia-turismo";
+import { Comunicados } from "./comunicados";
 
-function Icone({ tipo }: { tipo: AvisoInicio["icone"] | "comunicado" }) {
+function Icone({ tipo }: { tipo: AvisoInicio["icone"] }) {
   return <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {tipo === "trofeu" ? <><path d="M8 3h8v5a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-7-4h6v4H9Z" /></>
       : tipo === "hotel" ? <><path d="M4 21V4h11v17M15 10h5v11M2 21h20M7 7h1m3 0h1M7 11h1m3 0h1M7 15h1m3 0h1m-3 6v-3h3v3" /></>
-      : tipo === "comunicado" ? <><path d="m4 10 14-6v16L4 14v-4ZM4 10H2v4h2m3 1 1 6h3l-1-5m11-7 2-1m-2 8 2 1" /></>
       : <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 2h6v4H9V2ZM9 11h6m-6 4h6m-6 3h3" /></>}
   </svg>;
 }
@@ -106,9 +106,7 @@ export function InicioNovaArea({ avisos, erroAvisos, feitos, aoComecar, acabadoA
 
     <section className={estilos.seccao} aria-labelledby="titulo-comunicados-inicio">
       <div className={estilos.cabecalho}><div><span className={comuns.etiqueta}>NOVIDADES DA EQUIPA</span><h2 id="titulo-comunicados-inicio">Comunicados</h2></div></div>
-      <div className={estilos.vazio}><span className={estilos.icone}><Icone tipo="comunicado" /></span>
-        <div><strong>Sem comunicados de momento.</strong><p>Os comunicados da equipa vão aparecer aqui.</p></div>
-      </div>
+      <Comunicados email={email} />
     </section>
   </section>;
 }

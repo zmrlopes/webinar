@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Comunicado } from "@/lib/comunicados";
+import css from "./comunicados.module.css";
+import estilos from "./inicio.module.css";
+
+function IconeComunicado() {
+  return <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m4 10 14-6v16L4 14v-4ZM4 10H2v4h2m3 1 1 6h3l-1-5m11-7 2-1m-2 8 2 1" />
+  </svg>;
+}
+
+function Imagem({ comunicado }: { comunicado: Comunicado }) {
+  const [falhou, setFalhou] = useState(false);
+  if (!comunicado.temImagem || falhou) return null;
+  return <span className={css.imagem} aria-hidden="true">
+    <img src={`/api/comunicados/${comunicado.id}/imagem`} alt="" loading="lazy" decoding="async" onError={() => setFalhou(true)} />
+  </span>;
+}
+
+function CartaoComunicado({ comunicado }: { comunicado: Comunicado }) {
+  const data = new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", day: "numeric", month: "short", year: "numeric" }).format(new Date(comunicado.criadoEm));
+  return <article className={`${css.cartao} ${comunicado.temImagem ? "" : css.semImagem}`}>
+    <Imagem comunicado={comunicado} />
+    <div className={css.conteudo}>
+      <p className={css.data}>{data}</p>
+      <h3 className={css.titulo}>{comunicado.link ? <a href={comunicado.link} target="_blank" rel="noopener noreferrer">{comunicado.titulo}</a> : comunicado.titulo}</h3>
+      {comunicado.texto && <p className={css.texto}>{comunicado.texto}</p>}
+      {comunicado.link && <a className={css.abrir} href={comunicado.link} target="_blank" rel="noopener noreferrer">Abrir<span aria-label="(abre num novo separador)">↗</span></a>}
+    </div>
+  </article>;
+}
+
+export function Comunicados({ email }: { email: string }) {
+  const [comunicados, setComunicados] = useState<Comunicado[] | null>(null);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function carregar() {
+      setErro("");
+      try {
+        const resposta = await fetch("/api/consultor/nova-area/comunicados", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }), signal: controller.signal,
+        });
+        const corpo = await resposta.json();
+        if (controller.signal.aborted) return;
+        if (!resposta.ok) throw new Error(corpo.erro ?? "Não foi possível carregar os comunicados.");
+        setComunicados(corpo.comunicados);
+      } catch (falha) {
+        if (controller.signal.aborted) return;
+        setErro(falha instanceof Error ? falha.message : "Falha de ligação. Tenta novamente.");
+      }
+    }
+    void carregar();
+    const aoVoltar = () => { if (document.visibilityState === "visible") void carregar(); };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => { controller.abort(); document.removeEventListener("visibilitychange", aoVoltar); };
+  }, [email, tentativa]);
+
+  if (erro) return <div role="alert"><p>{erro}</p><button type="button" onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>;
+  if (comunicados === null) return <p role="status">A carregar os comunicados…</p>;
+  if (comunicados.length === 0) return <div className={estilos.vazio}><span className={estilos.icone}><IconeComunicado /></span>
+    <div><strong>Sem comunicados de momento.</strong><p>Os comunicados da equipa vão aparecer aqui.</p></div>
+  </div>;
+  return <div className={css.lista}>{comunicados.map(c => <CartaoComunicado key={c.id} comunicado={c} />)}</div>;
+}
