@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
 import { buscarMembroEquipa } from "@/lib/equipa";
 import { buscarQuestionario, gravarRespostaQuestionario, validarRespostas } from "@/lib/questionarios";
+import { registarQuestionarioDeTeste } from "@/lib/acoes-obrigatorias-servidor";
+import { ErroAcaoObrigatoria } from "@/lib/acoes-obrigatorias";
 
 /**
  * Recebe a resposta a um questionário anónimo. O email só serve para
@@ -20,8 +22,16 @@ export async function POST(request: Request): Promise<Response> {
   const validas = validarRespostas(q, corpo?.respostas);
   if (!validas.ok) return NextResponse.json({ erro: validas.erro }, { status: 400 });
 
-  // Conta de teste: percorre o formulário todo, mas não grava nada.
-  if (email === EMAIL_PAINEL_DEMONSTRACAO) return NextResponse.json({ ok: true, teste: true });
+  // Nunca guarda respostas de teste. Num pedido obrigatório, regista só a conclusão privada.
+  if (email === EMAIL_PAINEL_DEMONSTRACAO) {
+    try {
+      if (corpo?.acaoObrigatoria !== undefined) await registarQuestionarioDeTeste(slug, corpo.acaoObrigatoria, corpo.versaoAcao);
+      return NextResponse.json({ ok: true, teste: true });
+    } catch (erro) {
+      if (erro instanceof ErroAcaoObrigatoria) return NextResponse.json({ erro: erro.message }, { status: erro.status });
+      return NextResponse.json({ erro: "Não foi possível confirmar a conclusão. Tenta novamente." }, { status: 500 });
+    }
+  }
 
   try {
     if (!(await buscarMembroEquipa(email))) {

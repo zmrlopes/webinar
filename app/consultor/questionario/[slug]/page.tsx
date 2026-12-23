@@ -68,7 +68,7 @@ function QuestionarioFormulario() {
       const resposta = await fetch("/api/consultor/questionario", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, slug, respostas }),
+        body: JSON.stringify({ email, slug, respostas, ...(searchParams.get("acaoObrigatoria") ? { acaoObrigatoria: searchParams.get("acaoObrigatoria"), versaoAcao: Number(searchParams.get("versaoAcao")) } : {}) }),
       });
       const corpo = await resposta.json().catch(() => ({}));
       if (!resposta.ok) {

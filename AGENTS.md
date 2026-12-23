@@ -35,6 +35,26 @@ o estado. Calendário completo mantém as vistas e filtros existentes.
 Correr também `npx tsx scripts/testes-calendario-dashboard.ts` e a variante
 `--db`, que verifica os destinatários em tabelas temporárias isoladas.
 
+Por confirmação de 23/12/2026, a terceira entrega implementa ações obrigatórias
+apenas para `zmrlopes@gmail.com`. O admin gere-as em `/admin/acoes-obrigatorias`:
+tipo, conteúdo, prioridade, dias de início/fim em Lisboa, ativação, cancelamento,
+versões, conclusões e histórico. Nenhuma ação existente passa a obrigatória
+automaticamente. A criação e a ativação não enviam comunicações; o botão de
+lembrete push é manual, só para a conta de teste e apenas enquanto pendente.
+Os pop-ups impedem navegar até concluir cada ação por ordem de prioridade/prazo.
+Leituras exigem confirmação; formulários externos usam autodeclaração explícita.
+Sondagens e inscrições internas são verificadas nas fontes existentes.
+Nas formações opcionais, aceitar “Vou participar” (inscrição real) ou
+“Não tenho disponibilidade” (só uma decisão, sem inscrição). As conclusões são
+privadas, persistentes e por versão; pedidos novos mantêm o histórico anterior.
+O questionário anónimo na conta de teste continua sem guardar respostas: quando
+aberto pelo pop-up, guarda apenas a conclusão privada da ação e versão certas.
+Ações expiradas, canceladas ou com fonte retirada deixam de bloquear. Erros
+técnicos permitem acesso temporário nesta visita sem marcar a ação concluída;
+voltar à janela e atualizar a página verificam novamente o estado do servidor.
+Correr `npx tsx scripts/testes-acoes-obrigatorias.ts` e a variante `--db`, que
+repete as consultas numa transação com tabelas temporárias isoladas, sem envios.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

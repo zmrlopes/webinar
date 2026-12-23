@@ -38,6 +38,7 @@ import { PedidosOrcamentoNovaArea } from "./orcamentos";
 import { ComecaAqui } from "./onboarding";
 import { NegocioNovaArea } from "./negocio";
 import { BarraJornada } from "./jornada";
+import { AcoesObrigatorias } from "./acoes-obrigatorias";
 import { avisosAtuaisDashboard } from "@/lib/dashboard-tp-2027";
 import { MenuDashboard2027 } from "./menu-2027";
 import dashboard2027 from "./dashboard-2027.module.css";
@@ -301,6 +302,7 @@ export default function NovaAreaConsultor() {
   return (
     <div data-dashboard-2027={ehContaTeste} className={`${estilos.pagina} ${seccao === "negocio" ? estilos.paginaNegocio : ""} ${ehContaTeste ? dashboard2027.piloto : ""}`}>
       <div className={estilos.contentor}>
+        {ehContaTeste && <AcoesObrigatorias key={email} email={email} uplineEmail={dados.upline?.email} aoInscrever={atualizarInscricaoCalendario} aoAtualizarAviso={atualizarAvisoSondagem} aoSair={() => { limparEmailGuardado(); setDados(null); setEstado("sem-acesso"); }} />}
         <header className={`${estilos.topo} ${!soAdmin ? estilos.topoComJornada : ""}`}>
           <div className={estilos.marca}>
             <span className={estilos.simbolo} aria-hidden="true"><img src="/icons/icon-192.png" alt="" width="44" height="44" /></span>
