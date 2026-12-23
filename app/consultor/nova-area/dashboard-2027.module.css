@@ -27,6 +27,7 @@
 .submenu .menuItem, .submenu .menuTitulo { min-height: 40px; padding: 9px 10px; font-size: 12px; }
 .submenu .submenu { margin-left: 8px; padding-left: 9px; }
 .abrirMenu { display: none; }
+.menuTopo { display: none; }
 .inicio { min-width: 0; }
 .inicio > section:first-of-type { margin-top: 0; }
 .inicio > div[role="status"] { margin-block: 20px; }
@@ -51,6 +52,7 @@
   .acessosGrelha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
+  .menuTopo { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin-left: auto !important; padding: 8px 11px; border: 1px solid #d3d3c3; border-radius: 24px; background: transparent; color: #39452a; font: inherit; font-size: 12px; cursor: pointer; }
   .piloto .lateral { position: sticky; top: 8px; z-index: 25; padding: 8px; border-radius: 14px; }
   .abrirMenu { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; color: #f8f5ec; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .lateral[data-aberto="false"] > nav { display: none; }

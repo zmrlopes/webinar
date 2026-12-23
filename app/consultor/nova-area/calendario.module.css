@@ -74,6 +74,8 @@
 .acoes .botaoAcao { width: 100%; justify-content: center; margin: 0; text-align: center; }
 .acoes[data-categoria=icligo] .botaoAcao { background: #f0603f; border-color: #f0603f; color: #fff; }
 .botaoAcao:disabled { opacity: .6; cursor: default; }
+.adicionarCalendario { min-height: 44px; padding: 10px 14px; border: 1px solid #c9ccb9; border-radius: 12px; background: #f8f5ec; color: #39452a; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.notaCalendario { color: #66705e; font-size: 11px; text-align: center; }
 .acoes .confirmado { margin: 0; color: #4b5320; }
 .acoes .erroAcao { margin: 0; color: #b3261e; }
 @media (max-width: 700px) {

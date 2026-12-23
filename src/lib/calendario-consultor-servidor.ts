@@ -1,0 +1,65 @@
+import { db } from "./db";
+import { type AcontecimentoCalendario, diaEmPortugal } from "./calendario-consultor";
+import { juntarFormacoesIcligo, linguaDaFormacao, tituloSemBandeira } from "./formacoes-forum-icligo";
+import { listarFormacoesForumFuturas } from "./forum-icligo";
+import { eventosEquipa2027, eventosPresenciais2027 } from "./eventos-equipa-2027";
+import { proximosCompromissos } from "./calendario-dashboard";
+import { TITULO_WEBINAR_PUBLICO, TITULO_WELCOME_ABOARD } from "./webinars";
+
+export interface SessaoCalendario {
+  id: string; titulo: string; tipo: string; publico_para_leads: boolean;
+  sessao_externa_em: Date; duracao_minutos: number | null; inscrito: boolean;
+}
+export interface ExternaCalendario { id: string; titulo: string; sessao_externa_em: Date; link: string }
+
+export function acontecimentosSessoes(sessoes: SessaoCalendario[]): AcontecimentoCalendario[] {
+  return sessoes.map(s => ({
+    id: `sessao-${s.id}`, titulo: s.titulo,
+    categoria: s.titulo === TITULO_WELCOME_ABOARD ? "welcome" : s.titulo === TITULO_WEBINAR_PUBLICO || s.publico_para_leads ? "webinar" : "formacao",
+    comecaEm: s.sessao_externa_em.toISOString(),
+    terminaEm: s.duracao_minutos && s.duracao_minutos > 0 ? new Date(s.sessao_externa_em.getTime() + s.duracao_minutos * 60000).toISOString() : null,
+    diaInteiro: false, local: "Online", url: null, webinarId: s.id, inscrito: s.inscrito,
+    criadaPeloAdmin: s.tipo === "formacao",
+  }));
+}
+export function acontecimentosExternas(externas: ExternaCalendario[]): AcontecimentoCalendario[] {
+  return externas.map(f => ({
+    id: `icligo-${f.id}`, titulo: tituloSemBandeira(f.titulo), categoria: "icligo", lingua: linguaDaFormacao(f.titulo) ?? "pt",
+    comecaEm: f.sessao_externa_em.toISOString(), terminaEm: null, diaInteiro: false, local: "Online · iCliGo", url: f.link,
+  }));
+}
+
+/** Mesmas fontes e destinatários do calendário completo, sem depender do mês escolhido. */
+export async function obterProximosCompromissos(email: string, forumDoMes: AcontecimentoCalendario[], agora = new Date()): Promise<AcontecimentoCalendario[]> {
+  const [sessoes, externas, forum] = await Promise.all([
+    db().query<SessaoCalendario>(
+      `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
+         exists(select 1 from registrations r where r.webinar_id = w.id
+           and r.email = $1 and r.cancelada_em is null and r.link_pessoal is not null) as inscrito
+       from webinars w where w.cancelada_em is null
+         and (w.destinatarios_emails is null or $1 = any(w.destinatarios_emails))
+         and w.sessao_externa_em + greatest(coalesce(w.duracao_minutos, 0), 0) * interval '1 minute' >= $2::timestamptz
+       order by w.sessao_externa_em, w.id limit 8`, [email, agora.toISOString()]),
+    db().query<ExternaCalendario>(
+      `select id, titulo, sessao_externa_em, link from formacoes_externas
+       where sessao_externa_em >= $1::timestamptz order by sessao_externa_em, id`, [agora.toISOString()]),
+    listarFormacoesForumFuturas(true, agora.getTime()),
+  ]);
+  const encontros = eventosPresenciais2027(diaEmPortugal(agora));
+  const online = Array.from({ length: 12 }, (_, i) => eventosEquipa2027(`2027-${String(i + 1).padStart(2, "0")}`))
+    .flat().filter(a => !a.local?.startsWith("Presencial"));
+  const importadas = [...new Map([...forum, ...forumDoMes].map(a => [a.id, a])).values()];
+  return proximosCompromissos([
+    ...acontecimentosSessoes(sessoes.rows),
+    ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas),
+    ...encontros, ...online,
+  ], agora);
+}
+
+/** Na grelha cada dia mantém o seu lugar; o detalhe pode mostrar o intervalo completo. */
+export function comIntervaloCompleto(a: AcontecimentoCalendario): AcontecimentoCalendario {
+  if (!a.diaInteiro || a.categoria !== "evento") return a;
+  const dia = a.comecaEm.slice(0, 10);
+  const encontro = eventosPresenciais2027("2027-01-01").find(e => e.titulo === a.titulo && e.local === a.local && dia >= e.comecaEm && dia <= (e.diaFim ?? e.comecaEm));
+  return encontro ? { ...a, diaInicio: encontro.comecaEm, diaFim: encontro.diaFim ?? encontro.comecaEm, idCalendario: encontro.id } : a;
+}

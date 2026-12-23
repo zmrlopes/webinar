@@ -85,6 +85,7 @@ export default function NovaAreaConsultor() {
   const [mostrarVoltarAoMenu, setMostrarVoltarAoMenu] = useState(false);
   const [menu2027Aberto, setMenu2027Aberto] = useState(false);
   const [agoraDashboard, setAgoraDashboard] = useState(() => new Date());
+  const [entradaCalendario, setEntradaCalendario] = useState<{ mes: string; dia: string } | undefined>();
   const atualizarAvisoSondagem: AtualizarAvisoSondagem = useCallback((id, aviso) => {
     setDados(atual => atual ? {
       ...atual, avisos: [...atual.avisos.filter(a => a.id !== id), ...(aviso ? [aviso] : [])],
@@ -290,6 +291,12 @@ export default function NovaAreaConsultor() {
     if (destino === "negocio") { setVistaNegocio(vista ?? "mapas"); setPedidoNegocio(n => n + 1); }
     abrirSeccao(destino);
   }
+  function atualizarInscricaoCalendario(id: string) {
+    setDados(atual => atual ? { ...atual,
+      proximasFormacoes: atual.proximasFormacoes.map(f => f.id === id && f.tipo === "interna" ? { ...f, inscrito: true } : f),
+      proximoWebinar: atual.proximoWebinar?.id === id ? { ...atual.proximoWebinar, inscrito: true } : atual.proximoWebinar,
+    } : atual);
+  }
   const avisoRespostas = `${respostasPendentes} ${respostasPendentes === 1 ? "resposta pendente" : "respostas pendentes"}`;
   return (
     <div data-dashboard-2027={ehContaTeste} className={`${estilos.pagina} ${seccao === "negocio" ? estilos.paginaNegocio : ""} ${ehContaTeste ? dashboard2027.piloto : ""}`}>
@@ -307,11 +314,13 @@ export default function NovaAreaConsultor() {
                 <span className={estilos.numeroAvisos} aria-hidden="true">{respostasPendentes}</span>
               </button>}
             </div>
+            {ehContaTeste && <button type="button" className={dashboard2027.menuTopo} aria-label="Abrir menu da área" aria-controls="menu-nova-area" onClick={voltarAoMenu}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>Menu</button>}
             <button type="button" className={estilos.sair} onClick={() => { limparEmailGuardado(); setDados(null); setEstado("sem-acesso"); }}>Sair <Seta /></button>
           </div>
         </header>
 
         {!soAdmin && <BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />}
+        {ehContaTeste && seccao === "inicio" && <CalendarioConsultor email={email} nome={dados.nome} compacto aoInscrever={atualizarInscricaoCalendario} aoVerCompleto={entrada => { setEntradaCalendario(entrada); abrirSeccao("calendario"); }} />}
 
         <div className={estilos.layout}>
           <aside className={`${estilos.lateral} ${ehContaTeste ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>
@@ -392,7 +401,7 @@ export default function NovaAreaConsultor() {
               feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso} titulo="Onboarding"
             />}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
-            {seccao === "calendario" && <CalendarioConsultor email={email} nome={dados.nome} />}
+            {seccao === "calendario" && <CalendarioConsultor email={email} nome={dados.nome} entrada={ehContaTeste ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "calendario-criativo" && <CalendarioCriativo email={email} />}
             {seccao === "calculadoras" && <CalculadorasNovaArea />}
             {seccao === "negocio" && <NegocioNovaArea key={`${email}:${pedidoNegocio}`} email={email} vistaInicial={vistaNegocio} />}

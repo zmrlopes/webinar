@@ -16,11 +16,24 @@ com verde tropa, verde escuro, dourado, rosa e marfim, preservando o logótipo.
 Os destaques de eventos passados saem do dashboard e da contagem de pendentes,
 pelo último dia do evento em Lisboa; não apagar respostas ou histórico.
 O piloto e o menu estão em `src/lib/dashboard-tp-2027.ts`; não abrir esta alteração
-aos restantes TPs. A jornada mantém as regras e os dados atuais. Calendário compacto,
-ações obrigatórias, pesquisa global e novos acompanhamentos são tarefas seguintes,
+aos restantes TPs. A jornada mantém as regras e os dados atuais. As ações
+obrigatórias, pesquisa global e novos acompanhamentos são tarefas seguintes,
 a esclarecer uma de cada vez. Correr também
 `npx tsx scripts/testes-dashboard-tp-2027.ts` e
 `npx tsx scripts/testes-avisos-sondagens.ts`.
+
+Por confirmação de 23/12/2026, a segunda entrega do dashboard da Sara integra
+o calendário mensal compacto no Início, imediatamente abaixo da jornada,
+apenas em `zmrlopes@gmail.com`. Os próximos compromissos incluem todas as
+atividades disponíveis ao TP, também sem inscrição e de meses seguintes,
+assinalando as inscrições existentes. Reutilizar a API, fontes, destinatários
+e fluxo de inscrição do calendário completo; não criar inscrições paralelas.
+Dias mostram todas as atividades; abrir uma atividade permite ver detalhes,
+acesso/inscrição quando disponível e adicionar ao calendário pessoal.
+Atualizações e falhas preservam a última consulta; voltar à janela atualiza
+o estado. Calendário completo mantém as vistas e filtros existentes.
+Correr também `npx tsx scripts/testes-calendario-dashboard.ts` e a variante
+`--db`, que verifica os destinatários em tabelas temporárias isoladas.
 
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.

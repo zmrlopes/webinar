@@ -35,15 +35,14 @@ export async function ligarForumIcligo(cookie: string): Promise<void> {
  * formações"), não apenas as de um mês como `obterCalendarioForum`. Só lê
  * o que já está em cache (sem forçar nova consulta ao fórum).
  */
-export async function listarFormacoesForumFuturas(): Promise<AcontecimentoCalendario[]> {
+export async function listarFormacoesForumFuturas(incluirUltimaImportacao = false, agora = Date.now()): Promise<AcontecimentoCalendario[]> {
   const { rows } = await db().query<{ formacoes: AcontecimentoCalendario[] }>(
     `select valor->'formacoes' as formacoes from dashboard_config
-     where chave like $1 and valor->>'aviso' is null`,
-    [PREFIXO_CALENDARIO + "%"],
+     where chave like $1 and ($2::boolean or valor->>'aviso' is null)`,
+    [PREFIXO_CALENDARIO + "%", incluirUltimaImportacao],
   );
-  const agora = Date.now();
   return rows.flatMap(r => r.formacoes ?? [])
-    .filter(f => Number.isFinite(Date.parse(f.comecaEm)) && Date.parse(f.comecaEm) > agora)
+    .filter(f => Number.isFinite(Date.parse(f.comecaEm)) && (incluirUltimaImportacao ? Date.parse(f.terminaEm ?? f.comecaEm) >= agora : Date.parse(f.comecaEm) > agora))
     .sort((a, b) => a.comecaEm.localeCompare(b.comecaEm) || a.id.localeCompare(b.id));
 }
 

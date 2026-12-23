@@ -7,6 +7,9 @@ import s from "./calendario.module.css";
 import { EventoForm } from "../evento-form";
 import { BandeiraFormacao } from "./bandeira-formacao";
 import { LINGUAS_FORMACOES } from "@/lib/formacoes-forum-icligo";
+import { CalendarioCompacto } from "./calendario-compacto";
+import { acontecimentoPorTerminar, estadoInscricao, ficheiroCalendario, formatoAcontecimento, type DadosCalendarioConsultor } from "@/lib/calendario-dashboard";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 const CATEGORIAS = Object.keys(NOMES_CATEGORIAS) as CategoriaAcontecimento[];
 const DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -40,7 +43,7 @@ function hora(data: string): string {
 
 /** "8 a 10 de janeiro de 2027", "30 de abril a 2 de maio de 2027" ou só o dia, para os encontros presenciais. */
 function intervalo(acontecimento: AcontecimentoCalendario): string {
-  const inicio = acontecimento.comecaEm.slice(0, 10), fim = acontecimento.diaFim;
+  const inicio = acontecimento.diaInicio ?? acontecimento.comecaEm.slice(0, 10), fim = acontecimento.diaFim;
   const formatar = (dia: string, opcoes: Intl.DateTimeFormatOptions) => new Date(`${dia}T12:00:00Z`).toLocaleDateString("pt-PT", { ...opcoes, timeZone: "Europe/Lisbon" });
   if (!fim || fim === inicio) return dataLonga(inicio);
   const ultimo = formatar(fim, { day: "numeric", month: "long", year: "numeric" });
@@ -63,13 +66,19 @@ function horario(acontecimento: AcontecimentoCalendario): string {
   return `${hora(acontecimento.comecaEm)}${acontecimento.terminaEm ? ` – ${hora(acontecimento.terminaEm)}` : ""}`;
 }
 
-export function CalendarioConsultor({ email, nome }: { email: string; nome: string | null }) {
+export function CalendarioConsultor({ email, nome, compacto = false, aoVerCompleto, aoInscrever, entrada }: {
+  email: string; nome: string | null; compacto?: boolean;
+  aoVerCompleto?: (entrada: { mes: string; dia: string }) => void;
+  aoInscrever?: (id: string) => void;
+  entrada?: { mes: string; dia: string };
+}) {
+  const piloto = temDashboard2027(email);
   const hoje = diaEmPortugal();
-  const [mes, setMes] = useState(hoje.slice(0, 7));
-  const [diaSelecionado, setDiaSelecionado] = useState(hoje);
+  const [mes, setMes] = useState(entrada?.mes ?? hoje.slice(0, 7));
+  const [diaSelecionado, setDiaSelecionado] = useState(entrada?.dia ?? hoje);
   const [vista, setVista] = useState<"mes" | "agenda" | "presenciais">("mes");
   const [categorias, setCategorias] = useState(CATEGORIAS);
-  const [dados, setDados] = useState<{ mes: string; acontecimentos: AcontecimentoCalendario[]; presenciais?: AcontecimentoCalendario[]; forum?: { atualizadoEm: string | null; aviso?: string } } | null>(null);
+  const [dados, setDados] = useState<DadosCalendarioConsultor | null>(null);
   const [estado, setEstado] = useState<"carregar" | "pronto" | "erro">("carregar");
   const [erro, setErro] = useState("");
   const [tentativa, setTentativa] = useState(0);
@@ -80,6 +89,7 @@ export function CalendarioConsultor({ email, nome }: { email: string; nome: stri
   const [confirmado, setConfirmado] = useState(false);
   const [mostrarInscricaoEvento, setMostrarInscricaoEvento] = useState(false);
   const acontecimentoAtual = useRef<string | undefined>(undefined);
+  const pedidoCalendario = useRef(0);
   acontecimentoAtual.current = selecionado?.id;
 
   function abrirAcontecimento(acontecimento: AcontecimentoCalendario) {
@@ -107,7 +117,10 @@ export function CalendarioConsultor({ email, nome }: { email: string; nome: stri
         if (janela) janela.location.href = corpo.url;
         else window.location.href = corpo.url;
       } else {
-        setDados(atual => atual ? { ...atual, acontecimentos: atual.acontecimentos.map(a => a.id === acontecimento.id ? { ...a, inscrito: true } : a) } : atual);
+        pedidoCalendario.current++;
+        const atualizar = (a: AcontecimentoCalendario) => a.webinarId === acontecimento.webinarId ? { ...a, inscrito: true } : a;
+        setDados(atual => atual ? { ...atual, acontecimentos: atual.acontecimentos.map(atualizar), proximos: atual.proximos?.map(atualizar) } : atual);
+        aoInscrever?.(acontecimento.webinarId!);
         setSelecionado(atual => atual?.id === acontecimento.id ? { ...atual, inscrito: true } : atual);
         if (acontecimentoAtual.current === acontecimento.id) setConfirmado(true);
       }
@@ -119,27 +132,41 @@ export function CalendarioConsultor({ email, nome }: { email: string; nome: stri
 
   useEffect(() => {
     const controller = new AbortController();
+    let ocupado = false;
     setEstado("carregar");
     setErro("");
     async function carregar() {
+      if (ocupado) return;
+      ocupado = true;
+      const pedido = ++pedidoCalendario.current;
+      const pedidoController = new AbortController();
+      const cancelar = () => pedidoController.abort();
+      controller.signal.addEventListener("abort", cancelar, { once: true });
+      const tempoLimite = window.setTimeout(cancelar, 20000);
       try {
         const r = await fetch("/api/consultor/nova-area/calendario", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, mes }), signal: controller.signal,
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, mes, ...(compacto ? { compacto: true } : {}) }), signal: pedidoController.signal,
         });
         const corpo = await r.json();
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || pedido !== pedidoCalendario.current) return;
         if (!r.ok) throw new Error(corpo.erro ?? "Não foi possível carregar o calendário.");
+        if (corpo.mes !== mes || !Array.isArray(corpo.acontecimentos) || (compacto && !Array.isArray(corpo.proximos))) throw new Error("A consulta do calendário ficou incompleta. Tenta novamente.");
         setDados(corpo);
+        setErro("");
+        setSelecionado(atual => atual ? [...corpo.acontecimentos, ...(corpo.proximos ?? []), ...(corpo.presenciais ?? [])].find((a: AcontecimentoCalendario) => a.id === atual.id) ?? null : null);
         setEstado("pronto");
       } catch (falha) {
-        if (controller.signal.aborted) return;
-        setErro(falha instanceof Error ? falha.message : "Falha de ligação. Tenta novamente.");
+        if (controller.signal.aborted || pedido !== pedidoCalendario.current) return;
+        setErro(pedidoController.signal.aborted ? "A ligação demorou demasiado. Tenta novamente." : falha instanceof Error ? falha.message : "Falha de ligação. Tenta novamente.");
         setEstado("erro");
-      }
+      } finally { window.clearTimeout(tempoLimite); controller.signal.removeEventListener("abort", cancelar); ocupado = false; }
     }
     void carregar();
-    return () => controller.abort();
-  }, [email, mes, tentativa]);
+    const aoVoltar = () => { if (document.visibilityState === "visible") void carregar(); };
+    const intervaloAtualizacao = piloto ? window.setInterval(aoVoltar, 60_000) : null;
+    if (piloto) { window.addEventListener("focus", aoVoltar); document.addEventListener("visibilitychange", aoVoltar); }
+    return () => { controller.abort(); if (intervaloAtualizacao) window.clearInterval(intervaloAtualizacao); window.removeEventListener("focus", aoVoltar); document.removeEventListener("visibilitychange", aoVoltar); };
+  }, [email, mes, tentativa, compacto, piloto]);
 
   useEffect(() => {
     if (selecionado && !dialogo.current?.open) dialogo.current?.showModal();
@@ -182,7 +209,19 @@ export function CalendarioConsultor({ email, nome }: { email: string; nome: stri
     </button>)}</div>;
   }
 
-  return <section id="calendario" aria-label="Calendário mensal">
+  function adicionarAoCalendario(a: AcontecimentoCalendario) {
+    const url = URL.createObjectURL(new Blob([ficheiroCalendario(a)], { type: "text/calendar;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = `tropa-de-elite-${encodeURIComponent(a.id)}.ics`;
+    link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  if (compacto && !piloto) return null;
+  return <section id={compacto ? "calendario-inicio" : "calendario"} aria-label={compacto ? "Resumo do calendário da equipa" : "Calendário mensal"}>
+    {compacto ? <CalendarioCompacto dados={dados} mes={mes} hoje={hoje} diaSelecionado={diaSelecionado} aCarregar={estado === "carregar"} erro={erro}
+      aoEscolherDia={escolherDia} aoEscolherMes={escolherMes} aoAbrir={abrirAcontecimento}
+      aoVerCompleto={aoVerCompleto ? () => aoVerCompleto({ mes, dia: diaSelecionado }) : undefined}
+      aoTentar={() => setTentativa(n => n + 1)} /> : <>
     <div className={estilos.intro}>
       <span className={estilos.etiqueta}>A TUA AGENDA</span>
       <h1>Calendário<span>.</span></h1>
@@ -250,17 +289,19 @@ export function CalendarioConsultor({ email, nome }: { email: string; nome: stri
         {estado === "pronto" && !visiveis.length && <p>Sem acontecimentos para os filtros selecionados neste mês.</p>}
       </div>}
     </div>
-    <dialog ref={dialogo} className={s.dialogo} aria-labelledby="titulo-acontecimento" onCancel={() => setSelecionado(null)} onClick={e => { if (e.target === e.currentTarget) setSelecionado(null); }}>
+    </>}
+    <dialog ref={dialogo} className={s.dialogo} aria-labelledby={compacto ? "titulo-acontecimento-inicio" : "titulo-acontecimento"} onCancel={() => setSelecionado(null)} onClick={e => { if (e.target === e.currentTarget) setSelecionado(null); }}>
       {selecionado && <div>
         <button type="button" className={s.fechar} onClick={() => setSelecionado(null)} aria-label="Fechar detalhes">×</button>
         <span className={s.tipoDetalhes} data-categoria={selecionado.categoria} data-criado-pelo-admin={selecionado.criadaPeloAdmin}><MarcaAcontecimento categoria={selecionado.categoria} criadaPeloAdmin={selecionado.criadaPeloAdmin} />{NOMES_CATEGORIAS[selecionado.categoria]}</span>
-        <h2 id="titulo-acontecimento">{selecionado.titulo}</h2>
+        <h2 id={compacto ? "titulo-acontecimento-inicio" : "titulo-acontecimento"}>{selecionado.titulo}</h2>
         <p>{selecionado.diaFim ? intervalo(selecionado) : dataLonga(diaDoAcontecimento(selecionado))}</p>
         <p><strong>{horario(selecionado)}</strong>{!selecionado.diaInteiro && " · Hora de Portugal"}</p>
         {selecionado.local && <p>{selecionado.local}</p>}
+        {piloto && <p>{formatoAcontecimento(selecionado)} · <strong>{estadoInscricao(selecionado)}</strong></p>}
         {selecionado.lingua && <p className={s.linguaDetalhes}><BandeiraFormacao lingua={selecionado.lingua} /> {LINGUAS_FORMACOES[selecionado.lingua].nome}</p>}
         <div className={s.acoes} data-categoria={selecionado.categoria}>
-          {selecionado.webinarId && <button type="button" className={`${estilos.botao} ${s.botaoAcao}`} disabled={aPedir} onClick={() => void pedirAcesso()}>
+          {selecionado.webinarId && <button type="button" className={`${estilos.botao} ${s.botaoAcao}`} disabled={aPedir || (piloto && !acontecimentoPorTerminar(selecionado))} onClick={() => void pedirAcesso()}>
             {aPedir ? "A preparar o teu acesso…" : !selecionado.inscrito ? "Inscrever-me" : selecionado.categoria === "webinar" ? "Entrar no webinar" : selecionado.categoria === "welcome" ? "Entrar na sessão" : "Entrar na formação"} <span aria-hidden="true">↗</span>
           </button>}
           {selecionado.url && <a className={`${estilos.botao} ${s.botaoAcao}`} href={selecionado.url} target="_blank" rel="noopener noreferrer">{selecionado.categoria === "icligo" ? "Ir para a formação" : selecionado.id === "convencao-2027" ? "Comprar bilhetes" : "Ver evento"} <span aria-hidden="true">↗</span></a>}
@@ -270,6 +311,7 @@ export function CalendarioConsultor({ email, nome }: { email: string; nome: stri
           </>}
           {confirmado && <p role="status" className={s.confirmado}>✓ Inscrição confirmada. Já podes usar o botão para entrar.</p>}
           {erroAcao && <p role="alert" className={s.erroAcao}>{erroAcao}</p>}
+          {piloto && <><button type="button" className={s.adicionarCalendario} onClick={() => adicionarAoCalendario(selecionado)}>Adicionar ao meu calendário</button><small className={s.notaCalendario}>Adicionar ao calendário não faz a inscrição.</small></>}
         </div>
       </div>}
     </dialog>
