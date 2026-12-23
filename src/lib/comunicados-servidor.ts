@@ -44,6 +44,12 @@ export async function listarComunicadosPublicados(): Promise<Comunicado[]> {
   return rows.map(paraComunicado);
 }
 
+/** Permite abrir um resultado antigo da pesquisa, sempre sujeito à publicação atual. */
+export async function obterComunicadoPublicado(id: number): Promise<Comunicado | null> {
+  const { rows } = await db().query<LinhaComunicado>(`select ${COLUNAS} from comunicados where id = $1 and visivel`, [id]);
+  return rows[0] ? paraComunicado(rows[0]) : null;
+}
+
 function validarImagem(imagem: { tipo: string; bytes: Buffer } | null): void {
   if (!imagem) return;
   if (!TIPOS_IMAGEM_COMUNICADO.includes(imagem.tipo)) throw new ErroComunicado("A imagem tem de ser JPEG, PNG, WEBP ou GIF.");

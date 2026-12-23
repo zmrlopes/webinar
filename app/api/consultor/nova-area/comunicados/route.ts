@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { temAcessoNovaArea } from "@/lib/consultor-nova-area-servidor";
-import { listarComunicadosPublicados } from "@/lib/comunicados-servidor";
+import { listarComunicadosPublicados, obterComunicadoPublicado } from "@/lib/comunicados-servidor";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 export async function POST(request: Request): Promise<Response> {
   const corpo = await request.json().catch(() => null);
@@ -10,6 +11,11 @@ export async function POST(request: Request): Promise<Response> {
   }
   try {
     const comunicados = await listarComunicadosPublicados();
+    if (temDashboard2027(email) && Number.isSafeInteger(corpo?.comunicadoId) && corpo.comunicadoId > 0) {
+      const selecionado = await obterComunicadoPublicado(corpo.comunicadoId);
+      if (!selecionado) return NextResponse.json({ erro: "Este comunicado já não está publicado." }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+      if (!comunicados.some(c => c.id === selecionado.id)) comunicados.unshift(selecionado);
+    }
     return NextResponse.json({ comunicados }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (erro) {
     console.error("falha ao carregar os comunicados:", erro);

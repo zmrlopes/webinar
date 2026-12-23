@@ -70,7 +70,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
   email: string; nome: string | null; compacto?: boolean;
   aoVerCompleto?: (entrada: { mes: string; dia: string }) => void;
   aoInscrever?: (id: string) => void;
-  entrada?: { mes: string; dia: string };
+  entrada?: { mes: string; dia: string; acontecimentoId?: string };
 }) {
   const piloto = temDashboard2027(email);
   const hoje = diaEmPortugal();
@@ -90,6 +90,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
   const [mostrarInscricaoEvento, setMostrarInscricaoEvento] = useState(false);
   const acontecimentoAtual = useRef<string | undefined>(undefined);
   const pedidoCalendario = useRef(0);
+  const entradaAberta = useRef(false);
   acontecimentoAtual.current = selecionado?.id;
 
   function abrirAcontecimento(acontecimento: AcontecimentoCalendario) {
@@ -172,6 +173,14 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
     if (selecionado && !dialogo.current?.open) dialogo.current?.showModal();
     if (!selecionado && dialogo.current?.open) dialogo.current.close();
   }, [selecionado]);
+
+  useEffect(() => {
+    if (!piloto || !entrada?.acontecimentoId || entradaAberta.current || estado !== "pronto" || dados?.mes !== entrada.mes) return;
+    entradaAberta.current = true;
+    const acontecimento = [...dados.acontecimentos, ...(dados.proximos ?? []), ...(dados.presenciais ?? [])].find(a => a.id === entrada.acontecimentoId);
+    if (acontecimento) abrirAcontecimento(acontecimento);
+    else setErro("Esta atividade já não está disponível. Consulta as restantes atividades do calendário.");
+  }, [piloto, entrada, estado, dados]);
 
   function escolherMes(novo: string) {
     if (!/^(20\d{2})-(0[1-9]|1[0-2])$/.test(novo)) return;

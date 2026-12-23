@@ -63,3 +63,4 @@
   .acesso strong { font-size: 12px; }
   .acesso > span:not(.acessoIcone):not(.acessoSeta) { font-size: 11px; }
 }
+.topoPesquisa { flex-wrap: wrap; }

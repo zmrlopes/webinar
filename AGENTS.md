@@ -16,9 +16,8 @@ com verde tropa, verde escuro, dourado, rosa e marfim, preservando o logótipo.
 Os destaques de eventos passados saem do dashboard e da contagem de pendentes,
 pelo último dia do evento em Lisboa; não apagar respostas ou histórico.
 O piloto e o menu estão em `src/lib/dashboard-tp-2027.ts`; não abrir esta alteração
-aos restantes TPs. A jornada mantém as regras e os dados atuais. As ações
-obrigatórias, pesquisa global e novos acompanhamentos são tarefas seguintes,
-a esclarecer uma de cada vez. Correr também
+aos restantes TPs. A jornada mantém as regras e os dados atuais. Os novos
+acompanhamentos são tarefas seguintes, a esclarecer uma de cada vez. Correr também
 `npx tsx scripts/testes-dashboard-tp-2027.ts` e
 `npx tsx scripts/testes-avisos-sondagens.ts`.
 
@@ -54,6 +53,25 @@ técnicos permitem acesso temporário nesta visita sem marcar a ação concluíd
 voltar à janela e atualizar a página verificam novamente o estado do servidor.
 Correr `npx tsx scripts/testes-acoes-obrigatorias.ts` e a variante `--db`, que
 repete as consultas numa transação com tabelas temporárias isoladas, sem envios.
+
+Por confirmação de 23/12/2026, a quarta entrega integra a pesquisa global
+“O que procuras?” no topo de todas as secções, apenas para a conta de teste.
+Sugestões sem Enter, categorias, relevância, acentos, sinónimos e gralhas;
+cada resultado mostra título, resumo, categoria, caminho e acesso direto.
+Usar as secções existentes, o catálogo atual de aulas disponíveis e os seus
+resumos, documentos publicados/prontos e fragmentos de texto, comunicados
+publicados, FAQ/catálogo aprovado dos operadores e atividades futuras do
+calendário com os destinatários atuais. Não limitar estas atividades aos
+quatro destaques do Início. Comunicados antigos abrem o conteúdo escolhido,
+verificando novamente a publicação; eventos abrem o detalhe e fluxo existentes.
+Reutilizar os links privados de documentos. Não indexar históricos privados
+de leads/reservas/propostas ou dados de outras contas. A API confirma a conta
+de teste antes de ler fontes e verifica a pertença à equipa. Falhas de fontes
+identificam uma pesquisa incompleta e permitem repetir. Não guardar termos
+pesquisados nem ativar analítica nesta fase. Novos acompanhamentos e regras
+de onboarding/Core Rank continuam tarefas seguintes. Correr também
+`npx tsx scripts/testes-pesquisa-global.ts` e a variante `--db`, com tabelas
+temporárias isoladas e sem alterar os dados reais.
 
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.

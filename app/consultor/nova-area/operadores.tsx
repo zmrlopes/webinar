@@ -80,7 +80,7 @@ function CartaoOperador({ o }: { o: ResultadoOperador }) {
   </article>;
 }
 
-export function OperadoresNovaArea({ email }: { email: string }) {
+export function OperadoresNovaArea({ email, consultaInicial }: { email: string; consultaInicial?: string }) {
   const listaId = useId();
   const [inicio, setInicio] = useState<Inicio | null>(null);
   const [erroInicio, setErroInicio] = useState("");
@@ -115,6 +115,12 @@ export function OperadoresNovaArea({ email }: { email: string }) {
       setErro(e instanceof Error ? e.message : "Não foi possível pesquisar.");
     } finally { setAProcurar(false); }
   }
+
+  useEffect(() => {
+    if (consultaInicial) void pesquisar(consultaInicial);
+    // O pai remonta o painel em cada resultado escolhido da pesquisa global.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consultaInicial]);
 
   function submeter(e: FormEvent) { e.preventDefault(); void pesquisar(termo); }
 

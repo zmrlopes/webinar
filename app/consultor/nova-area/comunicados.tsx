@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Comunicado } from "@/lib/comunicados";
 import css from "./comunicados.module.css";
 import estilosInicio from "./inicio.module.css";
@@ -23,7 +23,7 @@ function Imagem({ comunicado }: { comunicado: Comunicado }) {
 
 function CartaoComunicado({ comunicado }: { comunicado: Comunicado }) {
   const data = new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", day: "numeric", month: "short", year: "numeric" }).format(new Date(comunicado.criadoEm));
-  return <article className={`${css.cartao} ${comunicado.temImagem ? "" : css.semImagem}`}>
+  return <article id={`comunicado-${comunicado.id}`} tabIndex={-1} className={`${css.cartao} ${comunicado.temImagem ? "" : css.semImagem}`}>
     <Imagem comunicado={comunicado} />
     <div className={css.conteudo}>
       <p className={css.data}>{data}</p>
@@ -34,7 +34,7 @@ function CartaoComunicado({ comunicado }: { comunicado: Comunicado }) {
   </article>;
 }
 
-function useComunicados(email: string) {
+function useComunicados(email: string, comunicadoId?: number) {
   const [comunicados, setComunicados] = useState<Comunicado[] | null>(null);
   const [erro, setErro] = useState("");
   const [tentativa, setTentativa] = useState(0);
@@ -46,7 +46,7 @@ function useComunicados(email: string) {
       try {
         const resposta = await fetch("/api/consultor/nova-area/comunicados", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }), signal: controller.signal,
+          body: JSON.stringify({ email, ...(comunicadoId ? { comunicadoId } : {}) }), signal: controller.signal,
         });
         const corpo = await resposta.json();
         if (controller.signal.aborted) return;
@@ -61,14 +61,22 @@ function useComunicados(email: string) {
     const aoVoltar = () => { if (document.visibilityState === "visible") void carregar(); };
     document.addEventListener("visibilitychange", aoVoltar);
     return () => { controller.abort(); document.removeEventListener("visibilitychange", aoVoltar); };
-  }, [email, tentativa]);
+  }, [email, tentativa, comunicadoId]);
 
   return { comunicados, erro, tentarNovamente: () => setTentativa(n => n + 1) };
 }
 
 /** Usado dentro do Início (cabeçalho próprio da secção já existe à volta). */
-export function Comunicados({ email, limite }: { email: string; limite?: number }) {
-  const { comunicados, erro, tentarNovamente } = useComunicados(email);
+export function Comunicados({ email, limite, comunicadoId }: { email: string; limite?: number; comunicadoId?: number }) {
+  const { comunicados, erro, tentarNovamente } = useComunicados(email, comunicadoId);
+  const focado = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!comunicadoId || focado.current === comunicadoId || !comunicados?.some(c => c.id === comunicadoId)) return;
+    const artigo = document.getElementById(`comunicado-${comunicadoId}`);
+    artigo?.focus({ preventScroll: true });
+    artigo?.scrollIntoView({ block: "center", behavior: "instant" });
+    focado.current = comunicadoId;
+  }, [comunicados, comunicadoId]);
   if (erro) return <div role="alert"><p>{erro}</p><button type="button" onClick={tentarNovamente}>Tentar novamente</button></div>;
   if (comunicados === null) return <p role="status">A carregar os comunicados…</p>;
   if (comunicados.length === 0) return <div className={estilosInicio.vazio}><span className={estilosInicio.icone}><IconeComunicado /></span>
@@ -78,13 +86,13 @@ export function Comunicados({ email, limite }: { email: string; limite?: number 
 }
 
 /** Secção própria no menu, com o seu cabeçalho. */
-export function ComunicadosSeccao({ email }: { email: string }) {
+export function ComunicadosSeccao({ email, comunicadoId }: { email: string; comunicadoId?: number }) {
   return <section id="comunicados" aria-labelledby="titulo-comunicados">
     <div className={estilos.intro}>
       <span className={estilos.etiqueta}>NOVIDADES DA EQUIPA</span>
       <h1 id="titulo-comunicados">Comunicados<span>.</span></h1>
       <p>Os avisos e novidades que a equipa partilha com todos.</p>
     </div>
-    <Comunicados email={email} />
+    <Comunicados email={email} comunicadoId={comunicadoId} />
   </section>;
 }

@@ -30,7 +30,7 @@ export function acontecimentosExternas(externas: ExternaCalendario[]): Acontecim
 }
 
 /** Mesmas fontes e destinatários do calendário completo, sem depender do mês escolhido. */
-export async function obterProximosCompromissos(email: string, forumDoMes: AcontecimentoCalendario[], agora = new Date()): Promise<AcontecimentoCalendario[]> {
+export async function obterProximosCompromissos(email: string, forumDoMes: AcontecimentoCalendario[], agora = new Date(), todos = false): Promise<AcontecimentoCalendario[]> {
   const [sessoes, externas, forum] = await Promise.all([
     db().query<SessaoCalendario>(
       `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
@@ -39,7 +39,7 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
        from webinars w where w.cancelada_em is null
          and (w.destinatarios_emails is null or $1 = any(w.destinatarios_emails))
          and w.sessao_externa_em + greatest(coalesce(w.duracao_minutos, 0), 0) * interval '1 minute' >= $2::timestamptz
-       order by w.sessao_externa_em, w.id limit 8`, [email, agora.toISOString()]),
+       order by w.sessao_externa_em, w.id${todos ? "" : " limit 8"}`, [email, agora.toISOString()]),
     db().query<ExternaCalendario>(
       `select id, titulo, sessao_externa_em, link from formacoes_externas
        where sessao_externa_em >= $1::timestamptz order by sessao_externa_em, id`, [agora.toISOString()]),
@@ -53,7 +53,12 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
     ...acontecimentosSessoes(sessoes.rows),
     ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas),
     ...encontros, ...online,
-  ], agora);
+  ], agora, todos ? Number.MAX_SAFE_INTEGER : 4);
+}
+
+/** A pesquisa usa as mesmas fontes e destinatários, sem o limite dos quatro destaques. */
+export async function obterAcontecimentosFuturos(email: string, agora = new Date()): Promise<AcontecimentoCalendario[]> {
+  return obterProximosCompromissos(email, [], agora, true);
 }
 
 /** Na grelha cada dia mantém o seu lugar; o detalhe pode mostrar o intervalo completo. */
