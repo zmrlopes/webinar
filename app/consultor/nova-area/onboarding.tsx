@@ -67,18 +67,19 @@ function mensagemWhatsApp(nome: string, segunda: boolean) {
   return `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`;
 }
 
-export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feitos, alternar, aGuardar, erro, titulo = "Começa aqui" }: {
+export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feitos, alternar, aGuardar, erro, titulo = "Começa aqui", embutido = false }: {
   linkGrupo: string | null; linkCurso: string; abrir: (destino: Destino) => void;
   nome: string; nomeUpline?: string | null; feitos: number[]; alternar: (numero: number) => void;
   aGuardar: number | null; erro: string;
   titulo?: string;
+  embutido?: boolean;
 }) {
   const total = TAREFAS.length;
   const feitas = TAREFAS_PRIMEIROS_PASSOS.filter((_, i) => feitos.includes(i + 1));
   return <section id="comeca-aqui" aria-label={titulo}>
     <div className={estilos.intro}>
-      <span className={estilos.etiqueta}>BEM-VINDO À EQUIPA</span>
-      <h1>{titulo}<span>.</span></h1>
+      {!embutido && <span className={estilos.etiqueta}>BEM-VINDO À EQUIPA</span>}
+      {embutido ? <h2>Os meus primeiros passos</h2> : <h1>{titulo}<span>.</span></h1>}
       <p>Segue estes cinco passos para começares com o apoio do teu upline. Marca as tarefas à medida que as concluis. <strong aria-live="polite">{feitas.length} de {total} tarefas concluídas.</strong></p>
       {aGuardar !== null && <p role="status">A guardar a tarefa…</p>}
       {erro && <p role="alert" className={estilos.erroOrganizacao}>{erro}</p>}

@@ -17,7 +17,7 @@ Os destaques de eventos passados saem do dashboard e da contagem de pendentes,
 pelo último dia do evento em Lisboa; não apagar respostas ou histórico.
 O piloto e o menu estão em `src/lib/dashboard-tp-2027.ts`; não abrir esta alteração
 aos restantes TPs. A jornada mantém as regras e os dados atuais. Os novos
-acompanhamentos são tarefas seguintes, a esclarecer uma de cada vez. Correr também
+acompanhamentos de Core Rank são tarefas seguintes, a esclarecer uma de cada vez. Correr também
 `npx tsx scripts/testes-dashboard-tp-2027.ts` e
 `npx tsx scripts/testes-avisos-sondagens.ts`.
 
@@ -72,6 +72,33 @@ pesquisados nem ativar analítica nesta fase. Novos acompanhamentos e regras
 de onboarding/Core Rank continuam tarefas seguintes. Correr também
 `npx tsx scripts/testes-pesquisa-global.ts` e a variante `--db`, com tabelas
 temporárias isoladas e sem alterar os dados reais.
+
+Por confirmação de 23/12/2026, a quinta entrega acrescenta o acompanhamento
+de Onboarding à conta de teste, preservando os cinco primeiros passos e as
+chaves existentes. Faturação própria acumulada desde a entrada do TP na
+iCliGo, importada do MyOffice pela importação da equipa (`equipa_afiliados.vendas`);
+nunca usar o total próprio + equipa de Mapas, nem valores declarados nos
+pontos de situação. Meta intermédia de 10.000 € e meta do percurso de 15.000 €;
+data de início em `data_registo`. Dados ausentes não equivalem a zero. A ficha
+mostra a data de atualização; o CSV atual não traz quantidade/lista de reservas,
+que permanecem explicitamente indisponíveis em vez de serem inferidas.
+Inclui guião de integração, tarefas práticas de formação/operadores/propostas/
+follow-up, dúvidas, bloqueios, pedido de apoio e próximos passos. Apenas o
+próprio TP assinala as novas tarefas; upline e admin podem registar orientações.
+Acompanhamento e histórico visíveis só ao próprio TP de teste, ao seu upline
+direto atual e ao admin. A vista do upline está no detalhe do TP em
+“Tenho um novo TP, e agora?”; o admin usa `/admin/onboarding`. Esta exceção dá
+acesso só ao acompanhamento da conta de teste, sem publicar o piloto para o
+upline ou para os restantes TPs. Resolver a relação atual no servidor também
+nas escritas; uma mudança de upline retira o acesso ao anterior. Atualizar ao
+voltar à janela e a cada minuto enquanto visível; erros preservam os dados,
+mas uma recusa de acesso retira-os do painel. Registos e correções guardam
+autor, data e versões; só o autor corrige, com controlo de versão e pedidos
+idempotentes. Corrigir uma nota antiga não substitui o último ponto de situação
+do TP. Não enviar comunicações, alterar grupos WhatsApp ou promover de patamar;
+Core Rank mantém as regras atuais até à próxima tarefa. Correr
+`npx tsx scripts/testes-onboarding-tp.ts` e `npx tsx scripts/testes-onboarding-tp.ts --db`
+(tabelas temporárias isoladas, sem dados reais ou envios).
 
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.

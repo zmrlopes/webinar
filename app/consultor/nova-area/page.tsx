@@ -36,6 +36,7 @@ import { PropostaNovaArea } from "./proposta";
 import { OperadoresNovaArea } from "./operadores";
 import { PedidosOrcamentoNovaArea } from "./orcamentos";
 import { ComecaAqui } from "./onboarding";
+import { AcompanhamentoOnboarding } from "./onboarding-acompanhamento";
 import { NegocioNovaArea } from "./negocio";
 import { BarraJornada } from "./jornada";
 import { AcoesObrigatorias } from "./acoes-obrigatorias";
@@ -422,11 +423,11 @@ export default function NovaAreaConsultor() {
             </>}
             {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
             {seccao === "comunicados" && <ComunicadosSeccao key={ehContaTeste ? pedidoPesquisa : undefined} email={email} comunicadoId={ehContaTeste ? destinoPesquisa?.comunicadoId : undefined} />}
-            {ehContaTeste && seccao === "comeca-aqui" && <ComecaAqui
+            {ehContaTeste && seccao === "comeca-aqui" && <AcompanhamentoOnboarding email={email} feitosAtuais={feitos} abrir={abrirSeccao}><ComecaAqui
               linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
               abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}
-              feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso} titulo="Onboarding"
-            />}
+              feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso} titulo="Onboarding" embutido
+            /></AcompanhamentoOnboarding>}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor key={ehContaTeste ? pedidoPesquisa : undefined} email={email} nome={dados.nome} entrada={ehContaTeste ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "calendario-criativo" && <CalendarioCriativo email={email} />}

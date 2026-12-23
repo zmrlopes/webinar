@@ -114,6 +114,7 @@ const LINKS = [
   { href: "/admin/eventos", label: "Eventos", icon: IconEventos },
   { href: "/admin/comunicados", label: "Comunicados", icon: IconObjecoes },
   { href: "/admin/acoes-obrigatorias", label: "Ações obrigatórias · teste", icon: IconQuestionarios },
+  { href: "/admin/onboarding", label: "Onboarding · teste", icon: IconConsultores },
   { href: "/admin/documentos", label: "Documentos", icon: IconQuestionarios },
   { href: "/admin/operadores", label: "Atualizar FAQs", icon: IconQuestionarios },
   { href: "/admin/formacoes-gravadas", label: "Formações gravadas", icon: IconSessoes },

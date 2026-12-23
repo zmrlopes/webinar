@@ -12,7 +12,7 @@ import { testemunhos, linkTestemunho } from "./testemunhos";
 import { classificarPesquisa, gruposPesquisa, urlRecursoPesquisa, type CategoriaPesquisa, type ItemPesquisa, type RespostaPesquisaGlobal } from "./pesquisa-global";
 
 const AJUDA: Record<string, string> = {
-  "comeca-aqui": "Primeiros passos, formação inicial, integração e contactos do mentor e upline.",
+  "comeca-aqui": "Primeiros passos, integração, formação prática de reservas, faturação própria até 15.000 €, dúvidas, bloqueios e acompanhamento com o upline.",
   "mentor-checklist": "Acompanhamento de um novo TP, contactos e tarefas de mentor.",
   leads: "Contactos interessados, acompanhamento e link pessoal de partilha.",
   "proximo-webinar": "Apresentação do modelo de negócio e convite para leads.",
