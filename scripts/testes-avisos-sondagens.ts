@@ -5,6 +5,7 @@ import { avisoSondagemBeARock, avisoSondagemCruzeiro, avisoSondagemMindsetFevere
 import { QUESTIONARIOS } from "../src/lib/questionarios-lista";
 import type { VotoCruzeiroTropaElite } from "../src/lib/cruzeiro-tropa-elite";
 import type { RespostaMindsetFevereiro } from "../src/lib/questionario-mindset-fevereiro";
+import { EMAIL_PAINEL_DEMONSTRACAO } from "../src/lib/demo";
 
 const agora = new Date("2026-11-23T12:00:00Z");
 const cruzeiro: VotoCruzeiroTropaElite = {
@@ -57,6 +58,10 @@ async function main() {
     registos.set(chaveCruzeiro(bruno), { ...cruzeiro, email: bruno, acompanhantes: 2 });
     registos.set(chaveMindset(bruno), { ...mindsetFevereiro, email: bruno });
     const inicial = await obterAvisosConsultor(ana, agora);
+    const avisosDemo = await obterAvisosConsultor(EMAIL_PAINEL_DEMONSTRACAO, agora);
+    assert(!avisosDemo.some(a => ["teambuilding", "trofeus", "hotel"].includes(a.id)), "O piloto deixa de destacar questionários de eventos passados, mesmo com a exceção de demonstração");
+    assert(avisosDemo.some(a => a.categoria === "equipa"));
+    assert.equal(avisosDemo.filter(a => a.categoria === "sondagem").length, 3, "Os eventos futuros continuam pendentes");
     const anteriores = inicial.filter(a => a.categoria !== "sondagem");
     assert(anteriores.some(a => a.categoria === "evento"));
     assert(anteriores.some(a => a.categoria === "equipa"));

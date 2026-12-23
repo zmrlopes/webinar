@@ -38,6 +38,9 @@ import { PedidosOrcamentoNovaArea } from "./orcamentos";
 import { ComecaAqui } from "./onboarding";
 import { NegocioNovaArea } from "./negocio";
 import { BarraJornada } from "./jornada";
+import { avisosAtuaisDashboard } from "@/lib/dashboard-tp-2027";
+import { MenuDashboard2027 } from "./menu-2027";
+import dashboard2027 from "./dashboard-2027.module.css";
 import type { AtualizarAvisoSondagem } from "@/lib/sondagens-eventos";
 import { limparPrimeirosPassos, lerProgressoLocalPrimeirosPassos, chaveProgressoLocalPrimeirosPassos, RESUMO_PRIMEIROS_PASSOS, TOTAL_PRIMEIROS_PASSOS } from "@/lib/primeiros-passos";
 
@@ -80,11 +83,22 @@ export default function NovaAreaConsultor() {
   const [pedidoNavegacao, setPedidoNavegacao] = useState(0);
   const [pedidoAvisos, setPedidoAvisos] = useState(0);
   const [mostrarVoltarAoMenu, setMostrarVoltarAoMenu] = useState(false);
+  const [menu2027Aberto, setMenu2027Aberto] = useState(false);
+  const [agoraDashboard, setAgoraDashboard] = useState(() => new Date());
   const atualizarAvisoSondagem: AtualizarAvisoSondagem = useCallback((id, aviso) => {
     setDados(atual => atual ? {
       ...atual, avisos: [...atual.avisos.filter(a => a.id !== id), ...(aviso ? [aviso] : [])],
     } : atual);
   }, []);
+
+  useEffect(() => {
+    if (email !== EMAIL_PAINEL_DEMONSTRACAO) return;
+    const atualizar = () => { if (document.visibilityState === "visible") setAgoraDashboard(new Date()); };
+    const intervalo = window.setInterval(atualizar, 60_000);
+    window.addEventListener("focus", atualizar);
+    document.addEventListener("visibilitychange", atualizar);
+    return () => { window.clearInterval(intervalo); window.removeEventListener("focus", atualizar); document.removeEventListener("visibilitychange", atualizar); };
+  }, [email]);
 
   useEffect(() => {
     if (!pedidoAvisos) return;
@@ -111,11 +125,12 @@ export default function NovaAreaConsultor() {
     const observador = new IntersectionObserver(([entrada]) => {
       setMostrarVoltarAoMenu(!!entrada && !entrada.isIntersecting && entrada.boundingClientRect.bottom < 0);
     });
-    observador.observe(menu.current);
+    observador.observe(email === EMAIL_PAINEL_DEMONSTRACAO ? menu.current.closest("aside") ?? menu.current : menu.current);
     return () => observador.disconnect();
-  }, [estado]);
+  }, [estado, email]);
 
   function abrirSeccao(proxima: typeof seccao) {
+    setMenu2027Aberto(false);
     if (proxima === "assistente") setAssistenteAberto(true);
     if (proxima === "core-rank") setCoreAberto(true);
     if (proxima === "reservas") setReservasAberto(true);
@@ -130,6 +145,14 @@ export default function NovaAreaConsultor() {
   }
 
   function voltarAoMenu() {
+    if (email === EMAIL_PAINEL_DEMONSTRACAO) {
+      setMenu2027Aberto(true);
+      requestAnimationFrame(() => {
+        menu.current?.querySelector<HTMLElement>("button[aria-current='page'], summary[data-ativo='true']")?.focus({ preventScroll: true });
+        menu.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      });
+      return;
+    }
     const ativo = menu.current?.querySelector<HTMLButtonElement>("button[aria-current='page']");
     // Com grupos dentro de grupos, foca o título do grupo fechado mais exterior.
     let grupo = ativo?.closest("details") ?? null, fechado: HTMLDetailsElement | null = null;
@@ -261,15 +284,20 @@ export default function NovaAreaConsultor() {
   const ehContaTeste = email === EMAIL_PAINEL_DEMONSTRACAO;
   const totalFeitos = feitos.length;
   const primeiroNome = dados.nome.split(" ")[0];
-  const respostasPendentes = dados.avisos?.length ?? 0;
+  const avisosVisiveis = avisosAtuaisDashboard(email, dados.avisos ?? [], agoraDashboard);
+  const respostasPendentes = avisosVisiveis.length;
+  function navegar2027(destino: SeccaoNovaArea, vista?: "mapas" | "patamar") {
+    if (destino === "negocio") { setVistaNegocio(vista ?? "mapas"); setPedidoNegocio(n => n + 1); }
+    abrirSeccao(destino);
+  }
   const avisoRespostas = `${respostasPendentes} ${respostasPendentes === 1 ? "resposta pendente" : "respostas pendentes"}`;
   return (
-    <div className={`${estilos.pagina} ${seccao === "negocio" ? estilos.paginaNegocio : ""}`}>
+    <div data-dashboard-2027={ehContaTeste} className={`${estilos.pagina} ${seccao === "negocio" ? estilos.paginaNegocio : ""} ${ehContaTeste ? dashboard2027.piloto : ""}`}>
       <div className={estilos.contentor}>
         <header className={`${estilos.topo} ${!soAdmin ? estilos.topoComJornada : ""}`}>
           <div className={estilos.marca}>
             <span className={estilos.simbolo} aria-hidden="true"><img src="/icons/icon-192.png" alt="" width="44" height="44" /></span>
-            <div><span className={estilos.etiqueta}>TROPA DE ELITE</span><p>A minha área</p></div>
+            <div><span className={estilos.etiqueta}>TROPA DE ELITE{ehContaTeste ? " · 2027" : ""}</span><p>{ehContaTeste ? "O teu próximo passo começa aqui." : "A minha área"}</p></div>
           </div>
           <div className={estilos.conta}>
             <div className={estilos.identidadeConta}>
@@ -286,9 +314,10 @@ export default function NovaAreaConsultor() {
         {!soAdmin && <BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />}
 
         <div className={estilos.layout}>
-          <aside className={estilos.lateral}>
+          <aside className={`${estilos.lateral} ${ehContaTeste ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>
+            {ehContaTeste && <button type="button" className={dashboard2027.abrirMenu} aria-expanded={menu2027Aberto} aria-controls="menu-nova-area" onClick={() => setMenu2027Aberto(aberto => !aberto)}><span>{menu2027Aberto ? "Fechar menu" : "Explorar a minha área"}</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={menu2027Aberto ? "m6 6 12 12M6 18 18 6" : "M4 6h16M4 12h16M4 18h16"} /></svg></button>}
             <nav id="menu-nova-area" ref={menu} aria-label="Secções da nova área">
-              {soAdmin ? <div className={estilos.grupoMenu}>
+              {ehContaTeste && !soAdmin ? <MenuDashboard2027 seccao={seccao} vista={vistaNegocio} aoAbrir={navegar2027} souLider={souLider} /> : soAdmin ? <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "admin" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("admin")} aria-current={seccao === "admin" ? "page" : undefined} aria-controls="conteudo-nova-area">Admin</button>
               </div> : <>
               <div className={estilos.grupoMenu}>
@@ -355,12 +384,12 @@ export default function NovaAreaConsultor() {
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />
             </>}
-            {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={dados.avisos ?? []} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
+            {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
             {seccao === "comunicados" && <ComunicadosSeccao email={email} />}
             {ehContaTeste && seccao === "comeca-aqui" && <ComecaAqui
               linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
               abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}
-              feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso}
+              feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso} titulo="Onboarding"
             />}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor email={email} nome={dados.nome} />}

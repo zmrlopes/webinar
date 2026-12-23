@@ -10,6 +10,16 @@
   line-height: 1.6;
 }
 .contentor { width: 100%; min-width: 0; margin: 0 auto; }
+.pagina[data-dashboard-2027="true"] { background: var(--dashboard-marfim); color: #24372c; }
+.pagina[data-dashboard-2027="true"] .topo { border-color: #dfd9c7; }
+.pagina[data-dashboard-2027="true"] .marca p { font-size: clamp(15px, 1.5vw, 21px); color: #1e332b; }
+.pagina[data-dashboard-2027="true"] .marca .etiqueta { color: #73551e; }
+.pagina[data-dashboard-2027="true"] .lateral { background: var(--dashboard-escuro); border-color: var(--dashboard-escuro); }
+.pagina[data-dashboard-2027="true"] .intro h1 { color: #1e332b; }
+.pagina[data-dashboard-2027="true"] .intro h1 span { color: #a87b2d; }
+.pagina[data-dashboard-2027="true"] .sair { color: #39452a; border-color: #d3d3c3; }
+.pagina[data-dashboard-2027="true"] .botao { background: #39452a; }
+.pagina[data-dashboard-2027="true"] .botao:hover { background: #273721; }
 @media (min-width: 761px) {
   .pagina.paginaNegocio { padding-inline: 20px; }
   .paginaNegocio .layout { grid-template-columns: 240px minmax(0, 1fr); gap: 20px; }
@@ -154,6 +164,7 @@
   .convitePendente { width: 100%; margin-top: 4px; text-align: left; }
 }
 @media (max-width: 760px) {
+  .pagina[data-dashboard-2027="true"] .conteudo { scroll-margin-top: 88px; }
   .pagina { padding: 18px 16px 88px; }
   .topo { flex-wrap: wrap; gap: 14px; padding: 0 0 24px; margin-bottom: 24px; }
   .simbolo { width: 42px; height: 42px; border-radius: 12px; }

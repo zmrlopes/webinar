@@ -9,6 +9,10 @@ import { AvisoRelatorioCore } from "./core-rank";
 import { FraseDoDia } from "./frase-do-dia";
 import { NoticiaTurismo } from "./noticia-turismo";
 import { Comunicados } from "./comunicados";
+import { ACESSOS_RAPIDOS_2027, temDashboard2027 } from "@/lib/dashboard-tp-2027";
+import type { SeccaoNovaArea } from "@/lib/consultor-navegacao";
+import { IconeDashboard } from "./menu-2027";
+import css2027 from "./dashboard-2027.module.css";
 
 function Icone({ tipo }: { tipo: AvisoInicio["icone"] }) {
   return <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -37,7 +41,7 @@ function CartaoQuestionario({ aviso, aoAbrirEventos }: { aviso: AvisoInicio; aoA
   </article>;
 }
 
-export function InicioNovaArea({ avisos, erroAvisos, feitos, aoComecar, acabadoAgora, email, aoAbrirCore, aoAbrirEventos }: {
+interface PropsInicio {
   avisos: AvisoInicio[];
   erroAvisos: boolean;
   feitos: number;
@@ -46,41 +50,14 @@ export function InicioNovaArea({ avisos, erroAvisos, feitos, aoComecar, acabadoA
   email: string;
   aoAbrirCore: () => void;
   aoAbrirEventos: () => void;
-}) {
+  aoAbrirSeccao?: (seccao: SeccaoNovaArea) => void;
+}
+
+function PendenciasInicio({ avisos, erroAvisos, aoAbrirEventos }: Pick<PropsInicio, "avisos" | "erroAvisos" | "aoAbrirEventos">) {
   const evento = avisos.filter(a => a.categoria === "evento");
   const equipa = avisos.filter(a => a.categoria === "equipa");
   const sondagens = avisos.filter(a => a.categoria === "sondagem");
-  return <section id="inicio-nova-area" aria-labelledby="titulo-inicio">
-    <div className={comuns.intro}>
-      <span className={comuns.etiqueta}>A TUA EQUIPA, NUM SÓ LUGAR</span>
-      <h1 id="titulo-inicio">Início<span>.</span></h1>
-      <p>Os teus avisos, questionários, sondagens e novidades da equipa.</p>
-    </div>
-
-    <section className={estilos.seccao} aria-labelledby="titulo-comunicados-inicio">
-      <div className={estilos.cabecalho}><div><span className={comuns.etiqueta}>NOVIDADES DA EQUIPA</span><h2 id="titulo-comunicados-inicio">Comunicados</h2></div></div>
-      <Comunicados email={email} />
-    </section>
-
-    <div className={estilos.destaquesDiarios}>
-      <FraseDoDia />
-      <NoticiaTurismo email={email} />
-    </div>
-    <AvisoRelatorioCore email={email} aoAbrir={aoAbrirCore} />
-    {acabadoAgora && <div role="status" className={estilos.concluido}>
-      <span aria-hidden="true">✓</span>
-      <div><strong>Primeiros passos concluídos!</strong><p>O teu arranque está feito. A partir de agora, encontras aqui as novidades e os avisos da equipa.</p></div>
-    </div>}
-
-    {aoComecar && feitos < TOTAL_PRIMEIROS_PASSOS && <div className={estilos.arranque}>
-      <div><span className={comuns.etiqueta}>ESTÁS A COMEÇAR?</span><h2>Vamos dar os primeiros passos.</h2>
-        <p>Segue as tarefas do “Começa aqui” e marca cada uma quando a concluíres.</p>
-        <span className={estilos.progresso}>{feitos} de {TOTAL_PRIMEIROS_PASSOS} tarefas concluídas</span>
-      </div>
-      <button type="button" className={comuns.botao} onClick={aoComecar}>{feitos ? "Continuar os primeiros passos" : "Começar agora"} <span aria-hidden="true">→</span></button>
-    </div>}
-
-    <section id="questionarios-inicio" className={estilos.seccao} tabIndex={-1} aria-labelledby="titulo-questionarios-inicio">
+  return <section id="questionarios-inicio" className={estilos.seccao} tabIndex={-1} aria-labelledby="titulo-questionarios-inicio">
       <div className={estilos.cabecalho}>
         <div><span className={comuns.etiqueta}>AVISOS PARA TI</span><h2 id="titulo-questionarios-inicio">Questionários e sondagens por responder</h2></div>
         {!erroAvisos && avisos.length > 0 && <span className={estilos.contador}>{avisos.length} {avisos.length === 1 ? "pendente" : "pendentes"}</span>}
@@ -107,6 +84,50 @@ export function InicioNovaArea({ avisos, erroAvisos, feitos, aoComecar, acabadoA
       {!erroAvisos && avisos.length === 0 && <div className={estilos.vazio}>
         <span className={estilos.icone} aria-hidden="true">✓</span><div><strong>Está tudo em dia.</strong><p>Não tens questionários nem sondagens por responder neste momento.</p></div>
       </div>}
-    </section>
+  </section>;
+}
+
+export function InicioNovaArea(props: PropsInicio) {
+  const { email, feitos, aoComecar, acabadoAgora, aoAbrirCore, aoAbrirSeccao } = props;
+  const piloto = temDashboard2027(email);
+  const comunicados = <section className={estilos.seccao} aria-labelledby="titulo-comunicados-inicio">
+    <div className={estilos.cabecalho}><div><span className={comuns.etiqueta}>NOVIDADES DA EQUIPA</span><h2 id="titulo-comunicados-inicio">{piloto ? "Comunicados recentes" : "Comunicados"}</h2></div>
+      {piloto && aoAbrirSeccao && <button type="button" className={css2027.verTodos} onClick={() => aoAbrirSeccao("comunicados")}>Ver todos <span aria-hidden="true">→</span></button>}
+    </div>
+    <Comunicados email={email} limite={piloto ? 3 : undefined} />
+  </section>;
+  const diarios = <div className={estilos.destaquesDiarios}><FraseDoDia /><NoticiaTurismo email={email} /></div>;
+  const arranque = <>
+    <AvisoRelatorioCore email={email} aoAbrir={aoAbrirCore} />
+    {acabadoAgora && <div role="status" className={estilos.concluido}>
+      <span aria-hidden="true">✓</span><div><strong>Primeiros passos concluídos!</strong><p>O teu arranque está feito. A partir de agora, encontras aqui as novidades e os avisos da equipa.</p></div>
+    </div>}
+    {aoComecar && feitos < TOTAL_PRIMEIROS_PASSOS && <div className={estilos.arranque}>
+      <div><span className={comuns.etiqueta}>ESTÁS A COMEÇAR?</span><h2>Vamos dar os primeiros passos.</h2>
+        <p>Segue as tarefas do “{piloto ? "Onboarding" : "Começa aqui"}” e marca cada uma quando a concluíres.</p>
+        <span className={estilos.progresso}>{feitos} de {TOTAL_PRIMEIROS_PASSOS} tarefas concluídas</span>
+      </div>
+      <button type="button" className={comuns.botao} onClick={aoComecar}>{feitos ? "Continuar os primeiros passos" : "Começar agora"} <span aria-hidden="true">→</span></button>
+    </div>}
+  </>;
+  return <section id="inicio-nova-area" aria-labelledby="titulo-inicio" className={piloto ? `${css2027.inicio} ${estilos.inicio2027}` : undefined}>
+    <div className={comuns.intro}>
+      <span className={comuns.etiqueta}>A TUA EQUIPA, NUM SÓ LUGAR</span>
+      <h1 id="titulo-inicio">Início<span>.</span></h1>
+      <p>{piloto ? "O que precisas de saber. As ferramentas para avançar." : "Os teus avisos, questionários, sondagens e novidades da equipa."}</p>
+    </div>
+    {piloto ? <>
+      <PendenciasInicio {...props} />
+      {arranque}
+      {aoAbrirSeccao && <section className={css2027.acessos} aria-labelledby="titulo-acessos-rapidos">
+        <div className={estilos.cabecalho}><div><span className={comuns.etiqueta}>À DISTÂNCIA DE UM CLIQUE</span><h2 id="titulo-acessos-rapidos">As tuas ferramentas</h2></div></div>
+        <div className={css2027.acessosGrelha}>{ACESSOS_RAPIDOS_2027.map(acesso => <button key={acesso.destino} type="button" className={css2027.acesso} aria-controls="conteudo-nova-area" onClick={() => aoAbrirSeccao(acesso.destino)}>
+          <span className={css2027.acessoIcone}><IconeDashboard tipo={acesso.icone} /></span>
+          <strong>{acesso.titulo}</strong><span>{acesso.texto}</span><span className={css2027.acessoSeta} aria-hidden="true">↗</span>
+        </button>)}</div>
+      </section>}
+      {comunicados}
+      <section className={css2027.inspiracao} aria-label="Inspiração e turismo">{diarios}</section>
+    </> : <>{comunicados}{diarios}{arranque}<PendenciasInicio {...props} /></>}
   </section>;
 }

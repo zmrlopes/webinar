@@ -8,6 +8,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 23/12/2026, implementar o documento da Sara
+`docs/Dashboard_Tropa_de_Elite_2027_Requisitos.docx` por tarefas, uma de cada vez,
+apenas na conta de teste definida em `src/lib/demo.ts` (`zmrlopes@gmail.com`).
+A primeira entrega reorganiza Início, menu e acessos rápidos conforme o documento,
+com verde tropa, verde escuro, dourado, rosa e marfim, preservando o logótipo.
+Os destaques de eventos passados saem do dashboard e da contagem de pendentes,
+pelo último dia do evento em Lisboa; não apagar respostas ou histórico.
+O piloto e o menu estão em `src/lib/dashboard-tp-2027.ts`; não abrir esta alteração
+aos restantes TPs. A jornada mantém as regras e os dados atuais. Calendário compacto,
+ações obrigatórias, pesquisa global e novos acompanhamentos são tarefas seguintes,
+a esclarecer uma de cada vez. Correr também
+`npx tsx scripts/testes-dashboard-tp-2027.ts` e
+`npx tsx scripts/testes-avisos-sondagens.ts`.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

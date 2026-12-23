@@ -5,6 +5,7 @@ import type { Comunicado } from "@/lib/comunicados";
 import css from "./comunicados.module.css";
 import estilosInicio from "./inicio.module.css";
 import estilos from "./nova-area.module.css";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 function IconeComunicado() {
   return <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -66,14 +67,14 @@ function useComunicados(email: string) {
 }
 
 /** Usado dentro do Início (cabeçalho próprio da secção já existe à volta). */
-export function Comunicados({ email }: { email: string }) {
+export function Comunicados({ email, limite }: { email: string; limite?: number }) {
   const { comunicados, erro, tentarNovamente } = useComunicados(email);
   if (erro) return <div role="alert"><p>{erro}</p><button type="button" onClick={tentarNovamente}>Tentar novamente</button></div>;
   if (comunicados === null) return <p role="status">A carregar os comunicados…</p>;
   if (comunicados.length === 0) return <div className={estilosInicio.vazio}><span className={estilosInicio.icone}><IconeComunicado /></span>
     <div><strong>Sem comunicados de momento.</strong><p>Os comunicados da equipa vão aparecer aqui.</p></div>
   </div>;
-  return <div className={css.lista}>{comunicados.map(c => <CartaoComunicado key={c.id} comunicado={c} />)}</div>;
+  return <div className={css.lista} data-dashboard-2027={temDashboard2027(email)}>{comunicados.slice(0, limite).map(c => <CartaoComunicado key={c.id} comunicado={c} />)}</div>;
 }
 
 /** Secção própria no menu, com o seu cabeçalho. */

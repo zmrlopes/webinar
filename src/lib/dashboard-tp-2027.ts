@@ -1,0 +1,73 @@
+import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
+import type { AvisoInicio } from "./consultor-nova-area";
+import type { SeccaoNovaArea } from "./consultor-navegacao";
+
+export function temDashboard2027(email: string): boolean {
+  return email.trim().toLowerCase() === EMAIL_PAINEL_DEMONSTRACAO;
+}
+
+/** Retira destaques expirados só no piloto; não altera respostas nem inscrições. */
+export function avisosAtuaisDashboard(email: string, avisos: AvisoInicio[], agora = new Date()): AvisoInicio[] {
+  if (!temDashboard2027(email)) return avisos;
+  const hoje = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(agora);
+  return avisos.filter(aviso => !aviso.eventoFim || aviso.eventoFim >= hoje);
+}
+
+export interface ItemMenu2027 {
+  titulo: string;
+  icone?: "inicio" | "pessoa" | "negocio" | "alvo" | "mala" | "marketing" | "academia" | "calendario" | "comunicado" | "assistente";
+  destino?: SeccaoNovaArea;
+  vista?: "mapas" | "patamar";
+  itens?: ItemMenu2027[];
+}
+
+/** Apenas ferramentas existentes: as novas regras de acompanhamento chegam noutra fase. */
+export const MENU_DASHBOARD_2027: ItemMenu2027[] = [
+  { titulo: "Início", icone: "inicio", destino: "inicio" },
+  { titulo: "Onboarding", icone: "pessoa", destino: "comeca-aqui" },
+  { titulo: "O meu negócio", icone: "negocio", itens: [
+    { titulo: "A minha organização", itens: [
+      { titulo: "Tenho um novo TP, e agora?", destino: "mentor-checklist" },
+      { titulo: "Leads", destino: "leads" },
+      { titulo: "Próximo webinar", destino: "proximo-webinar" },
+      { titulo: "Testemunhos", destino: "testemunhos" },
+    ] },
+    { titulo: "Gestão do negócio", itens: [
+      { titulo: "Estatísticas e projeções", destino: "negocio", vista: "mapas" },
+      { titulo: "Calculadoras", destino: "calculadoras" },
+      { titulo: "Evolução de patamar", destino: "negocio", vista: "patamar" },
+    ] },
+  ] },
+  { titulo: "Core Rank", icone: "alvo", destino: "core-rank" },
+  { titulo: "Reservas", icone: "mala", itens: [
+    { titulo: "Destino do dia", destino: "destino-dia" },
+    { titulo: "Onde posso vender?", destino: "operadores" },
+    { titulo: "Pedidos de orçamento", destino: "orcamentos" },
+    { titulo: "Propostas", destino: "propostas" },
+    { titulo: "Travel Planner", destino: "travel-planner" },
+  ] },
+  { titulo: "Promoções e Marketing", icone: "marketing", itens: [
+    { titulo: "Criar templates", destino: "reservas" },
+    { titulo: "Calendário criativo", destino: "calendario-criativo" },
+  ] },
+  { titulo: "Academia", icone: "academia", itens: [
+    { titulo: "Próximas formações", destino: "proximas-formacoes" },
+    { titulo: "Formações gravadas", destino: "formacoes-gravadas" },
+    { titulo: "Documentos e tutoriais", destino: "documentos" },
+  ] },
+  { titulo: "Calendário e Eventos", icone: "calendario", itens: [
+    { titulo: "Calendário completo", destino: "calendario" },
+    { titulo: "Eventos presenciais e sondagens", destino: "eventos-presenciais" },
+  ] },
+  { titulo: "Comunicados", icone: "comunicado", destino: "comunicados" },
+  { titulo: "Assistente IA", icone: "assistente", destino: "assistente" },
+];
+
+export const ACESSOS_RAPIDOS_2027 = [
+  { titulo: "Pedidos de orçamento", texto: "Prepara o próximo pedido de viagem.", destino: "orcamentos", icone: "mala" },
+  { titulo: "Propostas", texto: "Organiza as opções para o teu cliente.", destino: "propostas", icone: "negocio" },
+  { titulo: "Calculadoras", texto: "Consulta as ferramentas do teu negócio.", destino: "calculadoras", icone: "alvo" },
+  { titulo: "Formações gravadas", texto: "Aprende ao teu ritmo, quando precisares.", destino: "formacoes-gravadas", icone: "academia" },
+] as const;

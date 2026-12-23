@@ -75,6 +75,8 @@ export interface AvisoInicio {
   texto: string;
   href: string;
   anonimo?: boolean;
+  /** Último dia do evento em Lisboa; não expira questionários sem evento associado. */
+  eventoFim?: string;
 }
 
 /**
