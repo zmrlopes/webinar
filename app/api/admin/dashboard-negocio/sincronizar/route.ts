@@ -4,6 +4,7 @@ import { gravarConfig, lerConfig } from "@/lib/dashboard-negocio";
 import { CAMPANHA_BF, periodoBF } from "@/lib/blackfriday";
 import { configuracaoBF } from "@/lib/blackfriday-servidor";
 import type { DadosCoreDiretos } from "@/lib/core-rank-diretos";
+import { periodosRecolhaPercursoCore } from "@/lib/core-rank-acompanhamento-servidor";
 import {
   guardarBruto,
   hojeLisboa,
@@ -40,6 +41,7 @@ async function plano(): Promise<{ hoje: string; periodos: Periodo[]; anosReserva
   const reservas = await lerConfig<DadosReservasMedias>("reservas_medias");
   const anosReservas = anosReservasAPedir(reservas, Number(hoje.slice(0, 4)));
   const periodos = periodosAPedir(hoje, primeiroMes);
+  periodos.push(...await periodosRecolhaPercursoCore(hoje));
   const grupo = await lerConfig<DadosCoreDiretos>("core_rank_grupo");
   if (grupo?.grupo && grupo.desde <= hoje) periodos.push({ chave: "core-rank-grupo", inicio: grupo.desde, fim: grupo.ate < hoje ? grupo.ate : hoje });
   const configBF = await configuracaoBF();

@@ -23,8 +23,8 @@ export function IconeDashboard({ tipo }: { tipo: NonNullable<ItemMenu2027["icone
 
 type Navegar = (destino: SeccaoNovaArea, vista?: "mapas" | "patamar") => void;
 
-export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider }: {
-  seccao: SeccaoNovaArea; vista: "mapas" | "patamar"; aoAbrir: Navegar; souLider: boolean;
+export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider, onboardingConcluido = false }: {
+  seccao: SeccaoNovaArea; vista: "mapas" | "patamar"; aoAbrir: Navegar; souLider: boolean; onboardingConcluido?: boolean;
 }) {
   function ativo(item: ItemMenu2027): boolean {
     return item.itens ? item.itens.some(ativo) : item.destino === seccao && (!item.vista || item.vista === vista);
@@ -39,7 +39,7 @@ export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider }: {
   }
   return <div className={css.menuLista}>
     <span className={css.menuLegenda}>A TUA ÁREA DE TRABALHO</span>
-    {MENU_DASHBOARD_2027.map(itemMenu)}
+    {MENU_DASHBOARD_2027.filter(item => !onboardingConcluido || item.destino !== "comeca-aqui").map(itemMenu)}
     {souLider && itemMenu({ titulo: "Admin", destino: "admin", icone: "pessoa" })}
   </div>;
 }

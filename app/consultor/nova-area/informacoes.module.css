@@ -1,0 +1,19 @@
+.raiz { position: relative; }
+.sino { display: flex; gap: 4px; align-items: center; padding: 8px; border: 0; border-radius: 10px; background: #f4f0e1; color: #35471f; cursor: pointer; }
+.contagem { min-width: 18px; padding: 2px 4px; border-radius: 15px; background: #aa7830; color: white; font-size: 10px; font-weight: 800; }
+.painel { position: absolute; z-index: 70; right: 0; top: calc(100% + 10px); width: min(430px, calc(100vw - 30px)); max-height: min(650px, 75dvh); overflow: auto; padding: 18px; border: 1px solid #d5d9c7; border-radius: 16px; background: #fffef9; color: #213c2e; box-shadow: 0 15px 50px #1c30232a; box-sizing: border-box; text-align: left; }
+.painel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.painel h2 { font-size: 19px; margin: 0; }
+.painel ul { list-style: none; padding: 0; margin: 12px 0 0; }
+.painel li { padding: 14px 10px; border-top: 1px solid #e3e6d8; overflow-wrap: anywhere; }
+.painel li[data-novo=true] { background: #f1f3e8; border-radius: 8px; }
+.painel strong { display: block; font-size: 14px; }
+.painel p { font-size: 12px; margin: 6px 0; white-space: pre-wrap; }
+.painel small, .fonte { font-size: 10px; color: #65705f; }
+.fonte { display: block; text-transform: uppercase; margin-bottom: 5px; }
+.painel button, .painel a { border: 0; background: transparent; color: #4b5320; padding: 5px 0; font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
+.painel button:disabled { opacity: .6; cursor: default; }
+.acoes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.painel button.pendentes { display: block; background: #f8edcf; padding: 10px; border-radius: 8px; margin-top: 12px; width: 100%; text-align: left; }
+.raiz button:focus-visible, .raiz a:focus-visible { outline: 2px solid #a78636; outline-offset: 3px; }
+@media (max-width: 600px) { .painel { position: fixed; right: 15px; top: 110px; } }

@@ -18,7 +18,7 @@ const AJUDA: Record<string, string> = {
   "proximo-webinar": "Apresentação do modelo de negócio e convite para leads.",
   negocio: "Mapas do negócio, faturação, comissões, pontos, equipa e projeções.",
   calculadoras: "Calcular comissão de vendas, objetivo de comissões e pontos virtuais.",
-  "core-rank": "Atividade diária, progresso, fechar o dia e relatórios privados.",
+  "core-rank": "Percursos de 60 dias, 5.000 € de vendas próprias, 2 novos TPs diretos, check-ins livres e acompanhamento da linha ascendente. Arquivo do desafio 2026.",
   reservas: "Criar publicações para Instagram, stories e feed com os templates e a marca iCliGo.",
   "calendario-criativo": "Ideias de conteúdo, redes sociais, Instagram e marketing.",
   propostas: "Preparar propostas de viagem para clientes.",

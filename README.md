@@ -521,3 +521,41 @@ em nenhuma página do painel. `npm run build` corre sem erros.
 
 Isto não substitui a Fase 10 (ensaio com a sala Zoom real e pessoas a
 entrar de verdade) — essa só a sessão real do dia 20/23 de agosto permite.
+# Dashboard da Sara · piloto 2027
+
+O redesign, os acompanhamentos e as novas informações continuam limitados à conta
+de teste de `src/lib/demo.ts`. O Core Rank tem percursos opcionais de 60 dias,
+5.000 € de vendas próprias e 2 novos TPs diretos, com check-ins livres. Os valores
+declarados não validam metas. O fluxo de **Atualizar dashboard** do admin recolhe
+os intervalos exatos no MyOffice; recolhas incompletas preservam os últimos dados.
+Cada novo percurso conserva o histórico e não reutiliza dias do anterior. O desafio
+2026 mantém-se no arquivo, sem alterar o desafio dos restantes consultores.
+
+O próprio TP, toda a sua linha ascendente atual e o admin acompanham o novo Core
+Rank. A exceção da linha ascendente só permite acompanhar o TP de teste. O painel
+do admin é `/admin/core-rank-acompanhamento`; os ascendentes encontram o acesso
+em Core Rank ou em **Tenho um novo TP, e agora?**. Só o autor corrige os seus
+registos, com versões, controlo de concorrência e pedidos idempotentes.
+
+O Onboarding desaparece do menu e do acesso inicial do TP quando são confirmados
+15.000 € próprios importados. A conclusão fica persistente e o upline direto atual
+recebe um aviso dentro da plataforma. Os registos e os primeiros passos mantêm-se;
+a autorização do Onboarding continua limitada ao próprio TP, upline direto e admin.
+
+O sino mostra novidades e alterações das fontes disponíveis, pendentes e
+orientações. A primeira consulta resume os conteúdos já existentes. Novas entradas
+e versões posteriores criam avisos individuais, com leitura privada por conta.
+Conteúdos retirados e mudanças de permissões são verificados novamente. Falhas de
+fontes identificam a consulta incompleta e permitem repetir. O sino não envia email,
+push ou WhatsApp, nem conclui ações obrigatórias ao marcar uma informação como lida.
+
+`/admin/comunidades` gere os convites de Onboarding, Core Rank, Promoções e Marketing,
+Travel Partner e Leaders. Os links novos têm de ser fornecidos pelo responsável;
+não se reutilizam os convites antigos do Welcome Aboard. Cada atualização conserva
+a versão anterior. A área do TP mostra só os grupos adequados ao percurso e às
+permissões existentes. A plataforma não adiciona pessoas nem altera os grupos.
+
+Verificação adicional: `npx tsx scripts/testes-core-rank-acompanhamento.ts` e
+`npx tsx scripts/testes-informacoes-comunidades.ts`. As variantes `--db` repetem
+as consultas numa transação com tabelas temporárias isoladas, sem alterar dados
+reais ou enviar comunicações.

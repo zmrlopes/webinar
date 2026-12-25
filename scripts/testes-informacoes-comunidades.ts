@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { db, fecharDb } from "../src/lib/db";
+import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo";
+import { CHAVE_CONCLUSAO_ONBOARDING, sincronizarConclusaoOnboarding } from "../src/lib/onboarding-conclusao";
+import { GRUPOS_PILOTO, validarLinkComunidade, ErroComunidades, type DadosComunidades } from "../src/lib/comunidades-piloto";
+import { lerComunidadesAdmin, guardarComunidades, consultarComunidadesPiloto } from "../src/lib/comunidades-piloto-servidor";
+import { consultarInformacoesPiloto, planearAvisosFonte, type EstadoFontePiloto } from "../src/lib/informacoes-piloto-servidor";
+import type { FonteInformacoesPiloto } from "../src/lib/informacoes-piloto-fontes";
+import type { InformacaoPiloto } from "../src/lib/informacoes-piloto";
+import { POST as gruposAdmin } from "../app/api/admin/comunidades/route";
+import { POST as gruposTP } from "../app/api/consultor/nova-area/comunidades/route";
+import { POST as informacoesAPI } from "../app/api/consultor/nova-area/informacoes/route";
+import { podeVerAreaEquipa } from "../src/lib/lideres-equipa";
+
+for (const v of ["javascript:alert(1)", "http://chat.whatsapp.com/123456789012345678901234", "https://example.test/123456789012345678901234", "https://chat.whatsapp.com@fora.test/123456789012345678901234", "https://chat.whatsapp.com/x"]) assert.throws(() => validarLinkComunidade(v), ErroComunidades);
+assert.equal(validarLinkComunidade(""), "");
+const convite = "https://chat.whatsapp.com/123456789012345678901234";
+assert.equal(validarLinkComunidade(convite), convite);
+const destino = { tipo: "seccao" as const, seccao: "comunicados" as const };
+const info = (id: string, revisao = "v1"): InformacaoPiloto => ({ id, titulo: `Conteúdo ${id}`, descricao: "Informação publicada", destino, revisao });
+const fonte = (itens: InformacaoPiloto[]): FonteInformacoesPiloto => ({ id: "comunicados", titulo: "Comunicados", destino, itens });
+const em = "2026-12-25T12:00:00Z";
+assert.equal(planearAvisosFonte(undefined, fonte([info("um"), info("dois")]), em).length, 1, "Primeira visita resume conteúdos existentes");
+const estado: EstadoFontePiloto = { itens: [info("um")] };
+assert.equal(planearAvisosFonte(estado, fonte([info("um")]), em).length, 0);
+assert.equal(planearAvisosFonte(estado, fonte([info("um", "v2"), info("dois")]), em).length, 2);
+assert.equal(planearAvisosFonte({ itens: [{ ...info("sessao"), expiraEm: "2027-01-01T20:00:00Z" }] }, { ...fonte([]), id: "calendario" }, em).length, 1, "Retirada futura gera aviso");
+assert.equal(planearAvisosFonte({ itens: [{ ...info("sessao"), expiraEm: "2026-01-01T20:00:00Z" }] }, { ...fonte([]), id: "calendario" }, em).length, 0, "Fim natural não é cancelamento");
+const request = (c: unknown, origin?: string) => new Request("http://localhost/api", { method: "POST", headers: { "Content-Type": "application/json", ...(origin ? { origin } : {}) }, body: JSON.stringify(c) });
+for (const rota of [gruposAdmin, gruposTP, informacoesAPI]) assert.equal((await rota(request({}, "https://fora.test"))).status, 403);
+assert.equal((await gruposTP(request({ email: "fora@example.test" }))).status, 403);
+if (process.argv.includes("--db")) await import("./_env");
+process.env.DATABASE_URL ||= "postgres://test:test@localhost/test";
+const pool = db(), queryOriginal = pool.query, connectOriginal = pool.connect, fetchOriginal = globalThis.fetch;
+const mentor = "mentor@example.test", avo = "avo@example.test", novo = "novo@example.test", outro = "outro@example.test";
+const membros = new Map([[demo, { nome: "TP de teste", upline: mentor as string | null, vendas: null as number | null }], [mentor, { nome: "Mentor", upline: avo as string | null, vendas: 999999 as number | null }],
+  [avo, { nome: "Ascendente", upline: null as string | null, vendas: 999999 as number | null }], [novo, { nome: "Novo upline", upline: null as string | null, vendas: null as number | null }], [outro, { nome: "Outra equipa", upline: null as string | null, vendas: null as number | null }]]);
+const memoria = new Map<string, unknown>(), planos: { sql: string; args: unknown[]; rows: unknown[] }[] = [];
+let falha = false, copia: Map<string, unknown> | null = null, inicioPlano = 0;
+function jsonb(v: unknown): unknown { if (Array.isArray(v)) return v.map(jsonb); if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).reverse().map(([k, v]) => [k, jsonb(v)])); return v; }
+async function q(sql: string, args: unknown[] = []) {
+  if (sql.startsWith("begin")) { copia = structuredClone(memoria); inicioPlano = planos.length; return { rows: [], rowCount: 0 }; }
+  if (sql === "rollback") { if (copia) { memoria.clear(); for (const [k, v] of copia) memoria.set(k, v); planos.splice(inicioPlano); } copia = null; return { rows: [], rowCount: 0 }; }
+  if (sql === "commit") { copia = null; return { rows: [], rowCount: 0 }; }
+  if (sql.includes("pg_advisory_xact_lock")) return { rows: [], rowCount: 0 };
+  if (falha) throw Error("Falha simulada");
+  let rows: unknown[] = [];
+  if (sql.startsWith("create temp table") || sql.startsWith("insert into equipa_afiliados")) { /* fixtures */ }
+  else if (sql.startsWith("update equipa_afiliados set vendas")) membros.get(String(args[1]))!.vendas = args[0] as number | null;
+  else if (sql.startsWith("update equipa_afiliados set upline_email")) membros.get(String(args[1]))!.upline = args[0] as string | null;
+  else if (sql.startsWith("with nova as")) {
+    const m = membros.get(demo)!;
+    if (!memoria.has(String(args[0])) && m.vendas !== null && m.vendas >= Number(args[2])) memoria.set(String(args[0]), { em: new Date().toISOString(), faturacao: m.vendas, fichaAtualizadaEm: "2026-12-25T10:00:00+00:00", nome: m.nome });
+    rows = memoria.has(String(args[0])) ? [{ valor: memoria.get(String(args[0])) }] : [];
+  } else if (sql.startsWith("with recursive linha")) {
+    const vistos = new Set<string>(); let atual: string | null = demo;
+    while (atual && membros.has(atual) && !vistos.has(atual)) { vistos.add(atual); atual = membros.get(atual)!.upline; }
+    if (args[2] || vistos.has(String(args[1]))) rows = [{ email: demo, nome: membros.get(demo)!.nome, nome_ator: membros.get(String(args[1]))?.nome ?? null }];
+  } else if (sql.startsWith("select nome, upline_email")) { const m = membros.get(String(args[0])); if (m) rows = [{ nome: m.nome, upline_email: m.upline }]; }
+  else if (sql.startsWith("select nome from equipa_afiliados")) { const m = membros.get(String(args[0])); if (m) rows = [{ nome: m.nome }]; }
+  else if (sql.startsWith("select email from equipa_afiliados")) { const m = membros.get(String(args[0])); if (m && (args.length === 1 || m.upline === args[1])) rows = [{ email: args[0] }]; }
+  else if (sql.startsWith("select chave from dashboard_config")) rows = [...memoria.entries()].filter(([k, v]) => k.startsWith(String(args[0])) && (v as { pedido?: { acao?: string } }).pedido?.acao === "iniciar").slice(0, 1).map(([chave]) => ({ chave }));
+  else if (sql.startsWith("select valor from dashboard_config where chave =")) rows = memoria.has(String(args[0])) ? [{ valor: memoria.get(String(args[0])) }] : [];
+  else if (sql.startsWith("select chave, valor from dashboard_config")) rows = [...memoria.entries()].filter(([k]) => k.startsWith(String(args[0]))).map(([chave, valor]) => ({ chave, valor }));
+  else if (sql.startsWith("select valor from dashboard_config where starts_with")) rows = [...memoria.entries()].filter(([k]) => k.startsWith(String(args[0]))).sort(([ka, va], [kb, vb]) => String((vb as { em: string }).em).localeCompare(String((va as { em: string }).em)) || kb.localeCompare(ka)).map(([, valor]) => ({ valor }));
+  else if (sql.startsWith("insert into dashboard_config")) {
+    if (sql.includes("do update") || !memoria.has(String(args[0]))) memoria.set(String(args[0]), jsonb(JSON.parse(String(args[1]))));
+    else if (!sql.includes("do nothing")) throw Error("Tentativa de substituir histórico");
+  } else if (sql.startsWith("update dashboard_config")) memoria.set(String(args[0]), jsonb(JSON.parse(String(args[1]))));
+  else throw Error(`SQL inesperado: ${sql}`);
+  planos.push({ sql, args: structuredClone(args), rows: structuredClone(rows) });
+  return { rows, rowCount: rows.length };
+}
+try {
+  await q("create temp table equipa_afiliados (like public.equipa_afiliados including all)");
+  await q("create temp table dashboard_config (like public.dashboard_config including all)");
+  for (const [email, m] of membros) await q("insert into equipa_afiliados (email, nome, upline_email, vendas, atualizado_em) values ($1, $2, $3, $4, '2026-12-25T10:00:00Z')", [email, m.nome, m.upline, m.vendas]);
+  pool.query = q as unknown as typeof pool.query; pool.connect = (async () => ({ query: q, release() {} })) as unknown as typeof pool.connect;
+  globalThis.fetch = (async () => { throw Error("Sem serviços externos ou envios."); }) as typeof fetch;
+  assert.equal(await sincronizarConclusaoOnboarding(), null, "Dados ausentes não concluem");
+  await q("update equipa_afiliados set vendas = $1 where email = $2", [14999.99, demo]); assert.equal(await sincronizarConclusaoOnboarding(), null);
+  assert.equal((await lerComunidadesAdmin()).grupos.length, 5);
+  const grupos: DadosComunidades = { revisao: 0, atualizadoEm: null, grupos: GRUPOS_PILOTO.map(g => ({ ...g, link: convite, atualizadoEm: null, versao: 0 })) };
+  const guardados = await guardarComunidades(grupos); assert.equal(guardados.revisao, 1); assert(guardados.grupos.every(g => g.versao === 1));
+  await assert.rejects(guardarComunidades(grupos), (e: unknown) => e instanceof ErroComunidades && e.status === 409);
+  let visiveis = await consultarComunidadesPiloto(demo);
+  assert(visiveis.grupos.some(g => g.id === "onboarding")); assert(!visiveis.grupos.some(g => g.id === "core-rank"));
+  assert.equal(visiveis.grupos.some(g => g.id === "leaders"), podeVerAreaEquipa(demo));
+  await q("insert into dashboard_config (chave, valor) values ($1, $2::jsonb)", [`dashboard2027:core-rank:${demo}:evento:fixture`, '{"pedido":{"acao":"iniciar"}}']);
+  assert((await consultarComunidadesPiloto(demo)).grupos.some(g => g.id === "core-rank"));
+  const versao2 = await guardarComunidades({ ...guardados, grupos: guardados.grupos.map(g => g.id === "marketing" ? { ...g, link: convite + "?nova=1" } : g) });
+  assert.equal(versao2.grupos.find(g => g.id === "marketing")!.versao, 2); assert.equal(versao2.grupos.find(g => g.id === "onboarding")!.versao, 1);
+  assert(memoria.has("dashboard2027:comunidades:config:versao:1")); assert(memoria.has("dashboard2027:comunidades:config:versao:2"));
+  let lista = [info("primeiro")], fonteFalha = false, chamadas = 0;
+  const carregar = async (email: string, contexto: { acessoCore: boolean }) => {
+    chamadas++;
+    const fontes: FonteInformacoesPiloto[] = [];
+    if (email === demo && !fonteFalha) fontes.push(fonte(lista));
+    if (contexto.acessoCore) fontes.push({ ...fonte([info("core-privado")]), id: "core", titulo: "Core Rank", destino: { tipo: "seccao", seccao: "core-rank" } });
+    return { fontes, falhas: fonteFalha ? ["comunicados"] : [], pendentes: email === demo ? 2 : 0 };
+  };
+  let dados = await consultarInformacoesPiloto(demo, undefined, carregar); assert(dados.ativo); assert.equal(dados.pendentes, 2);
+  const tamanho = memoria.size; await consultarInformacoesPiloto(demo, undefined, carregar); assert.equal(memoria.size, tamanho, "Consultas não repetem avisos");
+  lista = [info("primeiro"), info("segundo")]; dados = await consultarInformacoesPiloto(demo, undefined, carregar);
+  const aviso = dados.avisos.find(a => a.itemId === "segundo")!; assert(aviso && !aviso.lidoEm);
+  await consultarInformacoesPiloto(demo, aviso.id, carregar); dados = await consultarInformacoesPiloto(demo, undefined, carregar); assert(dados.avisos.find(a => a.id === aviso.id)!.lidoEm);
+  const antes = chamadas; assert(!(await consultarInformacoesPiloto(outro, undefined, carregar)).ativo); assert.equal(chamadas, antes, "Outra equipa não lê fontes do piloto");
+  await assert.rejects(consultarInformacoesPiloto(mentor, aviso.id, carregar), "Leituras privadas por conta");
+  const ascendente = await consultarInformacoesPiloto(avo, undefined, carregar); assert(ascendente.acessoCore); assert(!ascendente.avisos.some(a => a.fonte === "comunicados"));
+  fonteFalha = true; dados = await consultarInformacoesPiloto(demo, undefined, carregar); assert(dados.fontesIndisponiveis.includes("comunicados")); assert(dados.avisos.some(a => a.id === aviso.id), "Falha preserva última consulta"); fonteFalha = false;
+  lista = [info("primeiro")]; dados = await consultarInformacoesPiloto(demo, undefined, carregar); assert(!dados.avisos.some(a => a.id === aviso.id), "Conteúdo retirado deixa de ser exposto");
+  await q("update equipa_afiliados set vendas = $1 where email = $2", [15000, demo]);
+  const conclusao = await sincronizarConclusaoOnboarding(); assert(conclusao); assert.equal(conclusao.faturacao, 15000);
+  const instante = conclusao.em; assert.equal((await sincronizarConclusaoOnboarding())?.em, instante, "Conclusão idempotente");
+  assert(memoria.has(CHAVE_CONCLUSAO_ONBOARDING));
+  dados = await consultarInformacoesPiloto(demo, undefined, carregar); assert(dados.onboardingConcluido);
+  const avisosMentor = await consultarInformacoesPiloto(mentor, undefined, carregar); assert(avisosMentor.avisos.some(a => a.fonte === "conclusao-onboarding"));
+  assert(!(await consultarInformacoesPiloto(avo, undefined, carregar)).avisos.some(a => a.fonte === "conclusao-onboarding"), "Aviso da conclusão só ao upline direto");
+  visiveis = await consultarComunidadesPiloto(demo); assert(!visiveis.grupos.some(g => g.id === "onboarding"));
+  await q("update equipa_afiliados set upline_email = $1 where email = $2", [novo, demo]);
+  const anterior = await consultarInformacoesPiloto(mentor, undefined, carregar); assert(!anterior.ativo); assert.equal(anterior.avisos.length, 0, "Mudança retira dados e aviso ao upline anterior");
+  assert((await consultarInformacoesPiloto(novo, undefined, carregar)).avisos.some(a => a.fonte === "conclusao-onboarding"));
+  await q("update equipa_afiliados set vendas = $1 where email = $2", [null, demo]); assert.equal((await sincronizarConclusaoOnboarding())?.em, instante, "Conclusão e histórico já confirmados persistem");
+  falha = true; assert.equal((await informacoesAPI(request({ email: demo, acao: "consultar" }))).status, 503); falha = false;
+  console.log("OK: conclusão aos 15.000 € próprios, aviso privado ao upline atual, comunidades por percurso e acesso Leaders existente, links validados/atualizados com versões, sino sem duplicações, leitura por conta, conteúdos retirados e falhas; sem envios externos.");
+} finally { pool.query = queryOriginal; pool.connect = connectOriginal; globalThis.fetch = fetchOriginal; await fecharDb(); }
+if (process.argv.includes("--db")) {
+  const { neon } = await import("@neondatabase/serverless"), sql = neon(process.env.DATABASE_URL!);
+  const resultados = await sql.transaction(planos.map(p => sql.query(p.sql.startsWith("create temp table") ? p.sql + " on commit drop" : p.sql, p.args)));
+  function normalizar(v: unknown, chave = ""): unknown {
+    if (chave === "em") return "<instante>";
+    if (v instanceof Date) return v.toISOString();
+    if (Array.isArray(v)) { const a = v.map(x => normalizar(x)); return a.every(x => x && typeof x === "object" && "chave" in x) ? a.sort((a, b) => String((a as { chave: string }).chave).localeCompare(String((b as { chave: string }).chave))) : a; }
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, normalizar(v, k)]));
+    if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) && Number.isFinite(Date.parse(v))) return new Date(v).toISOString();
+    return v;
+  }
+  planos.forEach((p, i) => { if (p.sql.startsWith("select") || p.sql.startsWith("with ")) assert.deepEqual(normalizar(resultados[i]), normalizar(p.rows), `SQL real diferente no passo ${i}: ${p.sql.slice(0, 90)}`); });
+  console.log(`OK DB: ${planos.length} consultas em tabelas temporárias isoladas; dados reais intactos e sem envios.`);
+}

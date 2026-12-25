@@ -27,12 +27,12 @@ export function AvisoRelatorioCore({email, aoAbrir}: {email: string; aoAbrir: ()
   </button>;
 }
 
-export function CoreRankNovaArea({email, nome, abrirRelatorios = 0}: {email: string; nome: string; abrirRelatorios?: number}) {
+export function CoreRankNovaArea({email, nome, abrirRelatorios = 0, somenteLeitura = false}: {email: string; nome: string; abrirRelatorios?: number; somenteLeitura?: boolean}) {
   const [dados, setDados] = useState<DadosCore | null>(null);
   const [data, setData] = useState(INICIO_CORE);
   const [mes, setMes] = useState("2026-10");
   const [grupo, setGrupo] = useState<GrupoCore>("core");
-  const [aba, setAba] = useState<"plano" | "historico" | "relatorios">(abrirRelatorios ? "relatorios" : "plano");
+  const [aba, setAba] = useState<"plano" | "historico" | "relatorios">(abrirRelatorios ? "relatorios" : somenteLeitura ? "historico" : "plano");
   const [rascunhos, setRascunhos] = useState<Record<string, FormularioCore>>({});
   const [camposManuais, setCamposManuais] = useState<Record<string, string[]>>({});
   const [erro, setErro] = useState("");
@@ -84,7 +84,7 @@ export function CoreRankNovaArea({email, nome, abrirRelatorios = 0}: {email: str
   const semana = semanaCore(data);
   const registoSemanal = dados.dias.find(d => (teste ? d.data === data : !d.teste) && (d.data !== data || diaFechadoCore(d)) && semanaCore(d.data) === semana && Object.keys(d.tarefas).some(id => id.startsWith("week_")));
   const atual = fechado ? guardado! : rascunho;
-  const editavel = podeGuardarDia(data, dados.dias, dados.hoje, email);
+  const editavel = !somenteLeitura && podeGuardarDia(data, dados.dias, dados.hoje, email);
   const ontem = somarDias(dados.hoje, -1);
   const ontemDisponivel = podeGuardarDia(ontem, dados.dias, dados.hoje, email);
   const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay();

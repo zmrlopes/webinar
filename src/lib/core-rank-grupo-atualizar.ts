@@ -10,7 +10,7 @@ interface Afiliado {
   subscriptionInfo?: { subscriptionStatus?: string };
 }
 
-function lerMembrosPeriodo(bruto: Bruto, periodo: Periodo): MembroCoreDiretos[] | null {
+export function lerMembrosPeriodo(bruto: Bruto, periodo: Periodo, dataEntrada = (v: string): string | null => v.slice(0, 10)): MembroCoreDiretos[] | null {
   const prefixo = `equipa-${periodo.chave}:p`;
   const paginas = Object.keys(bruto).filter(k => k.startsWith(prefixo) && /^\d+$/.test(k.slice(prefixo.length)))
     .sort((a, b) => Number(a.slice(prefixo.length)) - Number(b.slice(prefixo.length)));
@@ -27,7 +27,7 @@ function lerMembrosPeriodo(bruto: Bruto, periodo: Periodo): MembroCoreDiretos[] 
       membros.set(a.user.username.toLowerCase(), {
         username: a.user.username, nome: a.user.name, email: a.user.email ?? "",
         upline: a.upline?.username ?? "", estado: a.subscriptionInfo?.subscriptionStatus ?? "ACTIVE",
-        entrada: a.user.creationDate?.slice(0, 10) ?? null, reservas: a.stats.sales, subscricoes: a.stats.subscriptions ?? 0,
+        entrada: a.user.creationDate ? dataEntrada(a.user.creationDate) : null, reservas: a.stats.sales, subscricoes: a.stats.subscriptions ?? 0,
       });
     }
   }

@@ -64,3 +64,5 @@
   .acesso > span:not(.acessoIcone):not(.acessoSeta) { font-size: 11px; }
 }
 .topoPesquisa { flex-wrap: wrap; }
+.acompanhamentoAscendente { margin-top: 24px; border: 1px solid #d5d9c7; border-radius: 14px; padding: 18px; background: #fffef9; }
+.acompanhamentoAscendente > summary { cursor: pointer; color: #4b5320; font-weight: 700; margin-bottom: 12px; }

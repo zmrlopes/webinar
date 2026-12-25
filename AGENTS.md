@@ -100,6 +100,49 @@ Core Rank mantém as regras atuais até à próxima tarefa. Correr
 `npx tsx scripts/testes-onboarding-tp.ts` e `npx tsx scripts/testes-onboarding-tp.ts --db`
 (tabelas temporárias isoladas, sem dados reais ou envios).
 
+Por confirmação de 25/12/2026, as dúvidas restantes do documento da Sara foram
+reunidas e respondidas em conjunto. Continuar a implementar as decisões aprovadas,
+sem voltar a perguntar por cada entrega. O piloto continua apenas na conta de
+teste de `src/lib/demo.ts`. O novo Core Rank pode ser iniciado por opção do TP,
+em paralelo com o Onboarding; conta 5.000 € de vendas próprias e 2 novos TPs
+diretos importados do MyOffice nos 60 dias iniciados nesse percurso. Check-ins
+livres, sem frequência obrigatória ou estados de atraso por ausência de registo.
+Toda a linha ascendente atual e o admin podem consultar o acompanhamento e
+registar orientações; só o TP declara atividade. Resolver a hierarquia atual no
+servidor também nas escritas, tratando ciclos e retirando o acesso aos anteriores.
+Depois da conclusão ou do prazo, pode começar outro percurso com contagem separada,
+sem sobrepor dias já contados. O MyOffice filtra dias inteiros: uma conclusão
+confirmada com resultados de hoje permite iniciar o seguinte a partir de amanhã.
+O desafio 2026 fica no arquivo do piloto, preservando dados, relatórios e exportações;
+os restantes TPs mantêm o Core Rank atual. Versões, autor, data e pedidos idempotentes
+mantêm as correções rastreáveis, sem somar versões nem confundir declarações com
+resultados confirmados. Os resultados de cada intervalo são recolhidos pelo fluxo
+existente de Atualizar dashboard do admin; falhas preservam os últimos dados.
+
+Na mesma confirmação, o Onboarding desaparece do menu e do acesso inicial do TP
+após atingir 15.000 € próprios importados, com conclusão persistente e um aviso
+na plataforma para o upline direto atual. Preservar primeiros passos e histórico,
+acessíveis no acompanhamento autorizado; não alargar o Onboarding à linha indireta.
+As novas atividades continuam a ser geridas apenas pelo admin, nas fontes e no
+fluxo de inscrições existentes. O sino do piloto reúne novas informações publicadas,
+atualizações de calendário, documentos, aulas, FAQ, notícias, frase, orientações
+e convites dos grupos, além dos pendentes. Leituras privadas por conta; não dar
+ações obrigatórias como concluídas ao ler um aviso. Os ascendentes veem apenas os
+avisos do acompanhamento autorizado da conta de teste; a conclusão do Onboarding
+é comunicada só ao upline direto atual. Não acrescentar envios por email, push ou
+WhatsApp: a pergunta respondida refere-se ao sino dentro da plataforma.
+
+Os cinco grupos são Onboarding, Core Rank, Promoções e Marketing (um único),
+Travel Partner e Leaders, com convites atualizáveis em `/admin/comunidades` e
+histórico de versões. Não inferir convites novos a partir dos antigos Welcome
+Aboard. Onboarding deixa de aparecer após a conclusão; Core Rank acompanha a
+escolha do percurso; Leaders mantém as permissões de líder existentes. Não
+adicionar pessoas, enviar mensagens ou arquivar grupos no WhatsApp. O novo
+acompanhamento do admin está em `/admin/core-rank-acompanhamento`. Correr também
+`npx tsx scripts/testes-core-rank-acompanhamento.ts` e
+`npx tsx scripts/testes-informacoes-comunidades.ts`, ambos com a variante `--db`
+(transação e tabelas temporárias isoladas, sem dados reais ou envios).
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

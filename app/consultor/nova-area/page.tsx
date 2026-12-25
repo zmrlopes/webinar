@@ -41,6 +41,10 @@ import { NegocioNovaArea } from "./negocio";
 import { BarraJornada } from "./jornada";
 import { AcoesObrigatorias } from "./acoes-obrigatorias";
 import { PesquisaGlobal } from "./pesquisa-global";
+import { AcompanhamentoCoreRank } from "./core-rank-acompanhamento";
+import { ComunidadesPiloto } from "./comunidades";
+import { SinoInformacoes } from "./informacoes";
+import type { EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
 import type { DestinoPesquisa } from "@/lib/pesquisa-global";
 import { avisosAtuaisDashboard } from "@/lib/dashboard-tp-2027";
 import { MenuDashboard2027 } from "./menu-2027";
@@ -92,6 +96,11 @@ export default function NovaAreaConsultor() {
   const [entradaCalendario, setEntradaCalendario] = useState<{ mes: string; dia: string; acontecimentoId?: string } | undefined>();
   const [destinoPesquisa, setDestinoPesquisa] = useState<Extract<DestinoPesquisa, { tipo: "seccao" }> | null>(null);
   const [pedidoPesquisa, setPedidoPesquisa] = useState(0);
+  const [informacoes, setInformacoes] = useState<EstadoInformacoesPiloto | null>(null);
+  useEffect(() => { setInformacoes(null); }, [email]);
+  useEffect(() => {
+    if (email === EMAIL_PAINEL_DEMONSTRACAO && informacoes?.onboardingConcluido && seccao === "comeca-aqui") setSeccao("inicio");
+  }, [email, informacoes?.onboardingConcluido, seccao]);
   useEffect(() => {
     if (!pedidoPesquisa || !destinoPesquisa || destinoPesquisa.comunicadoId) return;
     const alvo = destinoPesquisa.ancora ? document.getElementById(destinoPesquisa.ancora) : conteudo.current;
@@ -337,7 +346,8 @@ export default function NovaAreaConsultor() {
           <div className={estilos.conta}>
             <div className={estilos.identidadeConta}>
               <div><strong>Olá, {primeiroNome}</strong><span className={estilos.emailConta}>{email}</span></div>
-              {respostasPendentes > 0 && <button type="button" className={estilos.avisosConta} aria-label={`${avisoRespostas}. Ver questionários e sondagens.`} title={avisoRespostas} aria-controls="questionarios-inicio" onClick={() => { setSeccao("inicio"); setPedidoAvisos(pedido => pedido + 1); }}>
+              <SinoInformacoes key={email} email={email} aoEstado={setInformacoes} aoAbrir={abrirPesquisa} aoPendentes={() => { setSeccao("inicio"); setPedidoAvisos(pedido => pedido + 1); }} />
+              {!informacoes?.ativo && !ehContaTeste && respostasPendentes > 0 && <button type="button" className={estilos.avisosConta} aria-label={`${avisoRespostas}. Ver questionários e sondagens.`} title={avisoRespostas} aria-controls="questionarios-inicio" onClick={() => { setSeccao("inicio"); setPedidoAvisos(pedido => pedido + 1); }}>
                 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4M12 2V1" /></svg>
                 <span className={estilos.numeroAvisos} aria-hidden="true">{respostasPendentes}</span>
               </button>}
@@ -354,7 +364,7 @@ export default function NovaAreaConsultor() {
           <aside className={`${estilos.lateral} ${ehContaTeste ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>
             {ehContaTeste && <button type="button" className={dashboard2027.abrirMenu} aria-expanded={menu2027Aberto} aria-controls="menu-nova-area" onClick={() => setMenu2027Aberto(aberto => !aberto)}><span>{menu2027Aberto ? "Fechar menu" : "Explorar a minha área"}</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={menu2027Aberto ? "m6 6 12 12M6 18 18 6" : "M4 6h16M4 12h16M4 18h16"} /></svg></button>}
             <nav id="menu-nova-area" ref={menu} aria-label="Secções da nova área">
-              {ehContaTeste && !soAdmin ? <MenuDashboard2027 seccao={seccao} vista={vistaNegocio} aoAbrir={navegar2027} souLider={souLider} /> : soAdmin ? <div className={estilos.grupoMenu}>
+              {ehContaTeste && !soAdmin ? <MenuDashboard2027 seccao={seccao} vista={vistaNegocio} aoAbrir={navegar2027} souLider={souLider} onboardingConcluido={informacoes?.onboardingConcluido} /> : soAdmin ? <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "admin" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("admin")} aria-current={seccao === "admin" ? "page" : undefined} aria-controls="conteudo-nova-area">Admin</button>
               </div> : <>
               <div className={estilos.grupoMenu}>
@@ -421,9 +431,10 @@ export default function NovaAreaConsultor() {
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />
             </>}
-            {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
+            {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste && !informacoes?.onboardingConcluido ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
+            {ehContaTeste && seccao === "inicio" && <ComunidadesPiloto key={email} email={email} />}
             {seccao === "comunicados" && <ComunicadosSeccao key={ehContaTeste ? pedidoPesquisa : undefined} email={email} comunicadoId={ehContaTeste ? destinoPesquisa?.comunicadoId : undefined} />}
-            {ehContaTeste && seccao === "comeca-aqui" && <AcompanhamentoOnboarding email={email} feitosAtuais={feitos} abrir={abrirSeccao}><ComecaAqui
+            {ehContaTeste && !informacoes?.onboardingConcluido && seccao === "comeca-aqui" && <AcompanhamentoOnboarding email={email} feitosAtuais={feitos} abrir={abrirSeccao}><ComecaAqui
               linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
               abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}
               feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso} titulo="Onboarding" embutido
@@ -439,8 +450,9 @@ export default function NovaAreaConsultor() {
             {seccao === "operadores" && <OperadoresNovaArea key={ehContaTeste ? pedidoPesquisa : undefined} email={email} consultaInicial={ehContaTeste ? destinoPesquisa?.consulta : undefined} />}
             {seccao === "orcamentos" && <PedidosOrcamentoNovaArea email={email} />}
             {seccao === "propostas" && <PropostaNovaArea email={email} abrirPlanner={() => abrirSeccao("travel-planner")} />}
-            {coreAberto && <div hidden={seccao !== "core-rank"}><CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} /></div>}
+            {coreAberto && <div hidden={seccao !== "core-rank"}>{ehContaTeste ? <AcompanhamentoCoreRank key={email} email={email} abrirArquivo={abrirRelatoriosCore} historico2026={<CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} somenteLeitura />} /> : <CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} />}</div>}
             {seccao === "mentor-checklist" && <ChecklistMentor email={email} />}
+            {!ehContaTeste && informacoes?.acessoCore && (seccao === "mentor-checklist" || seccao === "core-rank") && <details className={dashboard2027.acompanhamentoAscendente}><summary>Acompanhar Core Rank · conta de teste</summary><AcompanhamentoCoreRank key={email} email={email} /></details>}
             {seccao === "proximo-webinar" && <ProximoWebinar webinar={dados.proximoWebinar} email={email} aoInscrever={() => setDados(atual => atual?.proximoWebinar ? { ...atual, proximoWebinar: { ...atual.proximoWebinar, inscrito: true } } : atual)} />}
             {seccao === "proximas-formacoes" && <ProximasFormacoes formacoes={dados.proximasFormacoes} email={email} aoInscrever={id => setDados(atual => atual ? {
               ...atual, proximasFormacoes: atual.proximasFormacoes.map(f => f.id === id && f.tipo === "interna" ? { ...f, inscrito: true } : f),

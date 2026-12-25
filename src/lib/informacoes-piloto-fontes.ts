@@ -1,0 +1,77 @@
+import { db } from "./db";
+import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
+import { listarDocumentos, linkDocumento } from "./documentos";
+import { carregarCategoriasGravadas } from "./formacoes-gravadas-servidor";
+import { aulaTemVideo, urlDaAula } from "./formacoes-links";
+import { obterAcontecimentosFuturos } from "./calendario-consultor-servidor";
+import { diaDoAcontecimento } from "./calendario-consultor";
+import { lerCatalogoOperadores } from "./operadores-atualizacao-servidor";
+import { consultarComunidadesPiloto } from "./comunidades-piloto-servidor";
+import { eventosPercursoCore } from "./core-rank-acompanhamento-servidor";
+import { consultarOnboarding } from "./onboarding-tp-servidor";
+import { obterFraseDoDia } from "./frase-do-dia";
+import { obterNoticiaTurismo } from "./noticia-turismo-servidor";
+import type { DestinoPesquisa } from "./pesquisa-global";
+import type { InformacaoPiloto } from "./informacoes-piloto";
+export interface FonteInformacoesPiloto { id: string; titulo: string; destino: DestinoPesquisa; itens: InformacaoPiloto[]; imediata?: boolean }
+const seccao = (s: Extract<DestinoPesquisa, { tipo: "seccao" }>["seccao"]): DestinoPesquisa => ({ tipo: "seccao", seccao: s });
+const item = (id: string, titulo: string, descricao: string, destino: DestinoPesquisa, revisao: unknown): InformacaoPiloto => ({ id, titulo, descricao, destino, revisao: JSON.stringify(revisao) });
+
+export async function fontesPublicasPiloto(): Promise<{ fontes: FonteInformacoesPiloto[]; falhas: string[] }> {
+  const planos: { id: string; titulo: string; destino: DestinoPesquisa; ler: () => Promise<InformacaoPiloto[]> }[] = [
+    { id: "comunicados", titulo: "Comunicados", destino: seccao("comunicados"), ler: async () => {
+      const { rows } = await db().query<{ id: string; titulo: string; texto: string; link: string; imagem_nome: string | null }>("select id, titulo, texto, link, imagem_nome from comunicados where visivel order by criado_em desc");
+      return rows.map(c => item(c.id, c.titulo, c.texto.slice(0, 200), { tipo: "seccao", seccao: "comunicados", comunicadoId: Number(c.id) }, c));
+    } },
+    { id: "documentos", titulo: "Documentos e tutoriais", destino: seccao("documentos"), ler: async () => (await listarDocumentos()).map(d => item(d.id, d.titulo, d.descricao || d.categoria,
+      { tipo: "recurso", url: d.link_externo || linkDocumento(d.id) }, [d.titulo, d.descricao, d.nome, d.categoria, d.pasta_id, d.link_externo, d.tamanho, d.criado_em])) },
+    { id: "academia", titulo: "Academia", destino: seccao("formacoes-gravadas"), ler: async () => {
+      const categorias = await carregarCategoriasGravadas(), itens: InformacaoPiloto[] = [];
+      for (const cat of categorias.filter(c => c.disponivel)) {
+        for (const curso of [...cat.cursos, ...cat.icligo.cursos]) for (const modulo of curso.modulos) for (const aula of modulo.aulas) {
+          if (aulaTemVideo(aula)) itens.push(item(aula.id, aula.titulo, `${cat.titulo} · ${curso.titulo}`, { tipo: "recurso", url: urlDaAula(aula) }, [aula, curso.titulo, modulo.titulo]));
+        }
+        for (const curso of cat.icligo.externos) {
+          itens.push(item(`curso:${curso.id}`, curso.titulo, cat.titulo, { tipo: "recurso", url: curso.url }, [curso.titulo, curso.url]));
+          for (const modulo of curso.modulos) for (const licao of modulo.licoes) itens.push(item(licao.id, licao.titulo, `${cat.titulo} · ${curso.titulo}`, { tipo: "recurso", url: licao.url }, licao));
+        }
+      }
+      return itens;
+    } },
+    { id: "calendario", titulo: "Calendário e eventos", destino: seccao("calendario"), ler: async () => (await obterAcontecimentosFuturos(demo)).map(a => {
+      const dia = diaDoAcontecimento(a);
+      return { ...item(a.id, a.titulo, `${dia} · ${a.local ?? "Local por confirmar"}`, { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id },
+        [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas]), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
+    }) },
+    { id: "operadores", titulo: "Operadores e FAQ", destino: seccao("operadores"), ler: async () => (await lerCatalogoOperadores()).operadores.map(o => item(o.id, `${o.nome} · orientações atualizadas`, o.resumo, seccao("operadores"), o)) },
+    { id: "comunidades", titulo: "Comunidades WhatsApp", destino: seccao("inicio"), ler: async () => (await consultarComunidadesPiloto(demo)).grupos.filter(g => g.link).map(g => item(g.id, `${g.titulo} · convite atualizado`, g.descricao, { tipo: "recurso", url: g.link }, [g.link, g.versao])) },
+    { id: "frase", titulo: "Frase do dia", destino: seccao("inicio"), ler: async () => { const frase = obterFraseDoDia(); return [item("dia", "Frase do dia", frase.texto, seccao("inicio"), frase.texto)]; } },
+    { id: "noticia", titulo: "Notícia de turismo", destino: seccao("inicio"), ler: async () => { const { noticia: n } = await obterNoticiaTurismo(); return [item("destaque", n.titulo, `${n.fonte} · ${n.publicadaEm}`, { tipo: "recurso", url: n.url }, [n.titulo, n.url, n.publicadaEm])]; } },
+  ];
+  const resultados = await Promise.allSettled(planos.map(p => p.ler())), fontes: FonteInformacoesPiloto[] = [], falhas: string[] = [];
+  resultados.forEach((r, i) => { const p = planos[i]!; if (r.status === "fulfilled") fontes.push({ id: p.id, titulo: p.titulo, destino: p.destino, itens: r.value }); else falhas.push(p.id); });
+  return { fontes, falhas };
+}
+export async function fonteCorePiloto(email: string): Promise<FonteInformacoesPiloto> {
+  const eventos = await eventosPercursoCore(), vistos = new Set<string>(), itens: InformacaoPiloto[] = [];
+  for (const e of eventos) {
+    if (e.autor.email === email) continue;
+    const p = e.pedido;
+    const id = p.acao === "registo" ? `registo:${p.registoId}` : p.acao === "resultados" ? `resultados:${e.percursoId}` : e.id;
+    if (vistos.has(id)) continue; vistos.add(id);
+    itens.push(item(id, p.acao === "registo" ? `${e.autor.nome} · atualização do Core Rank` : p.acao === "resultados" ? "Core Rank · resultados atualizados" : "Novo percurso de Core Rank",
+      p.acao === "registo" ? p.ponto.proximosPassos || p.ponto.bloqueios || p.ponto.duvidas || "Nova atividade registada." : p.acao === "resultados" ? `${p.resultados.vendas.toLocaleString("pt-PT")} € de vendas próprias · ${p.resultados.novosTPs ?? "sem informação sobre"} novos TPs diretos.` : "Foi iniciado um percurso de 60 dias.",
+      seccao("core-rank"), p.acao === "resultados" ? [p.resultados.vendas, p.resultados.novosTPs, p.resultados.fim] : [e.id, p]));
+  }
+  return { id: "core", titulo: "Acompanhamento Core Rank", destino: seccao("core-rank"), itens };
+}
+export async function fonteOrientacoesOnboarding(email: string): Promise<FonteInformacoesPiloto> {
+  const dados = await consultarOnboarding({ email }), vistos = new Set<string>();
+  const itens = dados.eventos.flatMap(e => {
+    if (e.pedido.acao !== "registo" || e.autor.email === email || vistos.has(e.pedido.registoId)) return [];
+    vistos.add(e.pedido.registoId);
+    return [item(e.pedido.registoId, `${e.autor.nome} · Onboarding`, e.pedido.ponto.proximosPassos || e.pedido.ponto.duvidas || e.pedido.ponto.bloqueios,
+      seccao(email === demo ? "comeca-aqui" : "mentor-checklist"), [e.id, e.pedido])];
+  });
+  return { id: "onboarding", titulo: "Acompanhamento Onboarding", destino: seccao(email === demo ? "comeca-aqui" : "mentor-checklist"), itens };
+}

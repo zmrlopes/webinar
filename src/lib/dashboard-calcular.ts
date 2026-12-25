@@ -12,6 +12,7 @@ import type { DadosMapas } from "../../app/admin/dashboard-negocio/mapas-cliente
 import type { DadosCoreDiretos } from "./core-rank-diretos";
 import { prepararAtualizacaoCoreGrupo } from "./core-rank-grupo-atualizar";
 import { guardarAtualizacaoCoreGrupo } from "./core-rank-grupo-servidor";
+import { atualizarResultadosPercursoCore } from "./core-rank-acompanhamento-servidor";
 
 /**
  * O passo final do botão «Atualizar dashboard»: a partir das respostas do
@@ -87,7 +88,7 @@ function dataPorExtenso(iso: string): string {
 }
 
 export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
-  const bruto = (await lerBruto()) as Bruto;
+  const bruto = await lerBruto();
   const plano = bruto["plano"]?.corpo as { hoje: string; periodos: Periodo[] } | undefined;
   if (!plano) throw new Error("não há dados recolhidos — carrega primeiro no favorito no MyOffice");
   const { hoje } = plano;
@@ -390,5 +391,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
     if (novoRankingBF) await gravarConfig(CHAVE_RANKING_BF, novoRankingBF);
   }
 
+  try { avisos.push(...await atualizarResultadosPercursoCore(bruto, gravar, hoje)); }
+  catch { avisos.push("Core Rank · teste: falha de atualização; os últimos resultados foram preservados."); }
   return { hoje, avisos, resumo, gravado: gravar };
 }
