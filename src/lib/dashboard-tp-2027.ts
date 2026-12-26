@@ -49,6 +49,7 @@ export const MENU_DASHBOARD_2027: ItemMenu2027[] = [
     { titulo: "Travel Planner", destino: "travel-planner" },
   ] },
   { titulo: "Promoções e Marketing", icone: "marketing", itens: [
+    { titulo: "Promoções e recursos", destino: "marketing" },
     { titulo: "Criar templates", destino: "reservas" },
     { titulo: "Calendário criativo", destino: "calendario-criativo" },
   ] },

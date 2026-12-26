@@ -41,7 +41,7 @@ export async function fontesPublicasPiloto(): Promise<{ fontes: FonteInformacoes
     { id: "calendario", titulo: "Calendário e eventos", destino: seccao("calendario"), ler: async () => (await obterAcontecimentosFuturos(demo)).map(a => {
       const dia = diaDoAcontecimento(a);
       return { ...item(a.id, a.titulo, `${dia} · ${a.local ?? "Local por confirmar"}`, { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id },
-        [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas]), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
+        [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas, a.descricao, a.responsavel, a.formato]), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
     }) },
     { id: "operadores", titulo: "Operadores e FAQ", destino: seccao("operadores"), ler: async () => (await lerCatalogoOperadores()).operadores.map(o => item(o.id, `${o.nome} · orientações atualizadas`, o.resumo, seccao("operadores"), o)) },
     { id: "comunidades", titulo: "Comunidades WhatsApp", destino: seccao("inicio"), ler: async () => (await consultarComunidadesPiloto(demo)).grupos.filter(g => g.link).map(g => item(g.id, `${g.titulo} · convite atualizado`, g.descricao, { tipo: "recurso", url: g.link }, [g.link, g.versao])) },

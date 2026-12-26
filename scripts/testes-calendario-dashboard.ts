@@ -56,6 +56,7 @@ async function main() {
     assert(sql.trim().startsWith("select"), "Leituras do calendário não gravam inscrições nem enviam comunicações");
     consultas.push({ sql, args });
     if (sql.includes("from equipa_afiliados")) return { rows: args[0] === fora ? [] : [{ email: args[0], nome: "TP" }] };
+    if (sql.includes("chave = any($1::text[])")) return { rows: [] };
     if (sql.startsWith("select valor from dashboard_config")) return { rows: [{ valor: { mes, atualizadoEm: new Date().toISOString(), formacoes: [] } }] };
     if (sql.includes("valor->'formacoes'")) return { rows: [{ formacoes: [forum] }] };
     if (sql.includes("from webinars w")) {

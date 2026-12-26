@@ -43,6 +43,7 @@ import { AcoesObrigatorias } from "./acoes-obrigatorias";
 import { PesquisaGlobal } from "./pesquisa-global";
 import { AcompanhamentoCoreRank } from "./core-rank-acompanhamento";
 import { ComunidadesPiloto } from "./comunidades";
+import { MarketingPiloto } from "./marketing";
 import { SinoInformacoes } from "./informacoes";
 import type { EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
 import type { DestinoPesquisa } from "@/lib/pesquisa-global";
@@ -194,7 +195,7 @@ export default function NovaAreaConsultor() {
     if (!podeVerNovaArea(conta) && !souLiderConta) { setEstado("sem-acesso"); return; }
     if (souLiderConta && !podeVerNovaArea(conta)) setSeccao("admin");
     else {
-      const pedida = seccaoEntradaNovaArea(window.location.search, souLiderConta);
+      const pedida = seccaoEntradaNovaArea(window.location.search, souLiderConta, conta === EMAIL_PAINEL_DEMONSTRACAO);
       setSeccao(pedida);
       setAssistenteAberto(pedida === "assistente");
       setReservasAberto(pedida === "reservas");
@@ -434,6 +435,7 @@ export default function NovaAreaConsultor() {
             {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste && !informacoes?.onboardingConcluido ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
             {ehContaTeste && seccao === "inicio" && <ComunidadesPiloto key={email} email={email} />}
             {seccao === "comunicados" && <ComunicadosSeccao key={ehContaTeste ? pedidoPesquisa : undefined} email={email} comunicadoId={ehContaTeste ? destinoPesquisa?.comunicadoId : undefined} />}
+            {ehContaTeste && seccao === "marketing" && <MarketingPiloto key={email} email={email} abrir={abrirSeccao} abrirComunicado={id => abrirPesquisa({ tipo: "seccao", seccao: "comunicados", comunicadoId: id })} />}
             {ehContaTeste && !informacoes?.onboardingConcluido && seccao === "comeca-aqui" && <AcompanhamentoOnboarding email={email} feitosAtuais={feitos} abrir={abrirSeccao}><ComecaAqui
               linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
               abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}

@@ -8,6 +8,7 @@ import { juntarFormacoesIcligo } from "@/lib/formacoes-forum-icligo";
 import { eventosEquipa2027, eventosPresenciais2027 } from "@/lib/eventos-equipa-2027";
 import { acontecimentosSessoes, acontecimentosExternas, comIntervaloCompleto, obterProximosCompromissos, type SessaoCalendario, type ExternaCalendario } from "@/lib/calendario-consultor-servidor";
 import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
+import { aplicarDetalhesCalendario } from "@/lib/calendario-detalhes-servidor";
 
 export async function POST(request: Request): Promise<Response> {
   const corpo = await request.json().catch(() => null);
@@ -15,7 +16,7 @@ export async function POST(request: Request): Promise<Response> {
   // Publicado para todos os consultores da equipa (nova área e /consultor/calendario).
   if (!email.includes("@")) return NextResponse.json({ erro: "Identifica-te com o teu email de consultor." }, { status: 400 });
   try {
-    if (!(await temAcessoNovaArea(email))) {
+    if (!(await temAcessoNovaArea(email)) || (temDashboard2027(email) && !(await db().query("select email from equipa_afiliados where email = $1", [email])).rows.length)) {
       return NextResponse.json({ erro: "Conta não encontrada na equipa." }, { status: 403 });
     }
   } catch (erro) {
@@ -68,7 +69,10 @@ export async function POST(request: Request): Promise<Response> {
       ...eventosPresenciais2027(hoje),
     ];
     const proximos = compacto ? await obterProximosCompromissos(email, forum.formacoes) : undefined;
-    return NextResponse.json({ mes, acontecimentos: temDashboard2027(email) ? acontecimentos.map(comIntervaloCompleto) : acontecimentos, presenciais, ...(compacto ? { proximos } : {}), forum: { atualizadoEm: forum.atualizadoEm, aviso: forum.aviso } }, { headers: { "Cache-Control": "private, no-store" } });
+    const [atividadesComDetalhes, presenciaisComDetalhes] = await Promise.all([
+      aplicarDetalhesCalendario(email, temDashboard2027(email) ? acontecimentos.map(comIntervaloCompleto) : acontecimentos), aplicarDetalhesCalendario(email, presenciais),
+    ]);
+    return NextResponse.json({ mes, acontecimentos: atividadesComDetalhes, presenciais: presenciaisComDetalhes, ...(compacto ? { proximos } : {}), forum: { atualizadoEm: forum.atualizadoEm, aviso: forum.aviso } }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (erro) {
     console.error("falha ao carregar o calendário:", erro);
     return NextResponse.json({ erro: "Não foi possível carregar o calendário. Tenta novamente." }, { status: 500 });

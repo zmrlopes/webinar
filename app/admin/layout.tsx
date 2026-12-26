@@ -117,6 +117,7 @@ const LINKS = [
   { href: "/admin/onboarding", label: "Onboarding · teste", icon: IconConsultores },
   { href: "/admin/core-rank-acompanhamento", label: "Core Rank · acompanhamento", icon: IconConsultores },
   { href: "/admin/comunidades", label: "Comunidades · teste", icon: IconObjecoes },
+  { href: "/admin/calendario", label: "Calendário · teste", icon: IconSessoes },
   { href: "/admin/documentos", label: "Documentos", icon: IconQuestionarios },
   { href: "/admin/operadores", label: "Atualizar FAQs", icon: IconQuestionarios },
   { href: "/admin/formacoes-gravadas", label: "Formações gravadas", icon: IconSessoes },
@@ -141,6 +142,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   function ativo(href: string): boolean {
     if (href === "/admin") return pathname === "/admin";
     if (href === "/admin/core-rank") return pathname === href;
+    if (href === "/admin/calendario") return pathname === href;
     if (href === "/admin/sessoes") {
       return (
         pathname.startsWith("/admin/sessoes") ||

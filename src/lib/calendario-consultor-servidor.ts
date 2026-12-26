@@ -5,6 +5,7 @@ import { listarFormacoesForumFuturas } from "./forum-icligo";
 import { eventosEquipa2027, eventosPresenciais2027 } from "./eventos-equipa-2027";
 import { proximosCompromissos } from "./calendario-dashboard";
 import { TITULO_WEBINAR_PUBLICO, TITULO_WELCOME_ABOARD } from "./webinars";
+import { aplicarDetalhesCalendario } from "./calendario-detalhes-servidor";
 
 export interface SessaoCalendario {
   id: string; titulo: string; tipo: string; publico_para_leads: boolean;
@@ -49,11 +50,11 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
   const online = Array.from({ length: 12 }, (_, i) => eventosEquipa2027(`2027-${String(i + 1).padStart(2, "0")}`))
     .flat().filter(a => !a.local?.startsWith("Presencial"));
   const importadas = [...new Map([...forum, ...forumDoMes].map(a => [a.id, a])).values()];
-  return proximosCompromissos([
+  return aplicarDetalhesCalendario(email, proximosCompromissos([
     ...acontecimentosSessoes(sessoes.rows),
     ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas),
     ...encontros, ...online,
-  ], agora, todos ? Number.MAX_SAFE_INTEGER : 4);
+  ], agora, todos ? Number.MAX_SAFE_INTEGER : 4));
 }
 
 /** A pesquisa usa as mesmas fontes e destinatários, sem o limite dos quatro destaques. */

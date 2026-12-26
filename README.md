@@ -559,3 +559,29 @@ Verificação adicional: `npx tsx scripts/testes-core-rank-acompanhamento.ts` e
 `npx tsx scripts/testes-informacoes-comunidades.ts`. As variantes `--db` repetem
 as consultas numa transação com tabelas temporárias isoladas, sem alterar dados
 reais ou enviar comunicações.
+# Complemento do piloto · 26/12/2026
+
+`/admin/calendario` permite completar a descrição, o formador/responsável, o
+formato e o local das atividades já existentes, com histórico e controlo de
+versão. Os detalhes são usados só na conta de teste, nas duas vistas do
+calendário, pesquisa, sino e ficheiro iCalendar. A criação e edição das sessões,
+datas, destinatários e inscrições mantêm a gestão existente. Não se fazem
+envios ao guardar estes detalhes. Informação não fornecida fica por confirmar.
+
+O piloto tem **Promoções e Marketing → Promoções e recursos**, com pesquisa e
+categorias, reunindo documentos publicados, comunicados visíveis e formações
+disponíveis de marketing. A classificação usa os títulos, pastas, categorias e
+resumos publicados. As condições e validades são as do conteúdo original; os
+links privados de documentos e o acesso aos comunicados são reutilizados.
+Falhas preservam os últimos materiais das fontes afetadas e permitem repetir.
+
+Os cinco convites WhatsApp foram guardados na configuração em 26/12/2026.
+A lista/quantidade de reservas individuais do Onboarding permanece indisponível
+até existir uma fonte confirmada; volumes e médias da organização não a substituem.
+
+Verificações: `npx tsx scripts/testes-calendario-detalhes.ts --db` e
+`npx tsx scripts/testes-marketing-piloto.ts --db`, com tabelas temporárias.
+Os testes de BD antes pendentes passaram: ações obrigatórias pelo transporte
+HTTP e BLACKFRIDAY pelo transporte WebSocket TLS oficial da Neon. Se a ligação
+TCP local for recusada, `node --import tsx scripts/testes-blackfriday-neon.mjs`
+executa o mesmo teste de integração (Node 24+), sem alterar o código de produção.

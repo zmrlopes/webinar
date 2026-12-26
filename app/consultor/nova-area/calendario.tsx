@@ -150,7 +150,10 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
         });
         const corpo = await r.json();
         if (controller.signal.aborted || pedido !== pedidoCalendario.current) return;
-        if (!r.ok) throw new Error(corpo.erro ?? "Não foi possível carregar o calendário.");
+        if (!r.ok) {
+          if (piloto && [401, 403].includes(r.status)) { setDados(null); setSelecionado(null); }
+          throw new Error(corpo.erro ?? "Não foi possível carregar o calendário.");
+        }
         if (corpo.mes !== mes || !Array.isArray(corpo.acontecimentos) || (compacto && !Array.isArray(corpo.proximos))) throw new Error("A consulta do calendário ficou incompleta. Tenta novamente.");
         setDados(corpo);
         setErro("");
@@ -194,14 +197,14 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
     setDiaSelecionado(dia);
   }
 
-  const acontecimentos = estado !== "erro" && dados?.mes === mes ? dados.acontecimentos : [];
+  const acontecimentos = (piloto || estado !== "erro") && dados?.mes === mes ? dados.acontecimentos : [];
   const visiveis = acontecimentos.filter(a => categorias.includes(a.categoria));
   const porDia = new Map<string, AcontecimentoCalendario[]>();
   for (const a of visiveis) {
     const dia = diaDoAcontecimento(a);
     porDia.set(dia, [...(porDia.get(dia) ?? []), a]);
   }
-  const presenciais = estado !== "erro" ? dados?.presenciais ?? null : null;
+  const presenciais = piloto || estado !== "erro" ? dados?.presenciais ?? null : null;
   const presenciaisPorMes = new Map<string, AcontecimentoCalendario[]>();
   for (const a of presenciais ?? []) {
     const chave = a.comecaEm.slice(0, 7);
@@ -261,7 +264,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
       {vista === "presenciais" ? <p className={s.resumo} aria-live="polite">{estado === "erro" ? "Calendário indisponível" : presenciais === null ? "A carregar os eventos presenciais…" : `${presenciais.length} ${presenciais.length === 1 ? "evento presencial" : "eventos presenciais"} a partir de hoje`}</p> : <p className={s.resumo} aria-live="polite">{estado === "erro" ? "Calendário indisponível" : estado === "carregar" || dados?.mes !== mes ? "A carregar os acontecimentos…" : `${visiveis.length} ${visiveis.length === 1 ? "acontecimento" : "acontecimentos"} neste mês · Horas de Portugal`}</p>}
       {vista !== "presenciais" && dados?.mes === mes && dados.forum?.atualizadoEm && <p className={s.importacao}>Formações iCliGo atualizadas automaticamente · {new Date(dados.forum.atualizadoEm).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" })}</p>}
       {vista !== "presenciais" && dados?.mes === mes && dados.forum?.aviso && <p className={s.avisoImportacao} role="status">{dados.forum.aviso} As formações já importadas continuam disponíveis.</p>}
-      {estado === "erro" && <div className={s.erro} role="alert"><p>{erro}</p><button type="button" onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>}
+      {estado === "erro" && <div className={s.erro} role="alert"><p>{erro}</p>{piloto && dados && <p>A última consulta continua visível enquanto tentas atualizar.</p>}<button type="button" onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>}
       {vista === "presenciais" ? <div className={s.agendaMes}>
         {[...presenciaisPorMes.entries()].map(([chave, eventos]) => <div key={chave}>
           <h3 className={s.semMaiusculas}>{new Date(`${chave}-01T12:00:00Z`).toLocaleDateString("pt-PT", { month: "long", year: "numeric", timeZone: "Europe/Lisbon" }).replace(/^./, l => l.toUpperCase())}</h3>
@@ -308,6 +311,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
         <p><strong>{horario(selecionado)}</strong>{!selecionado.diaInteiro && " · Hora de Portugal"}</p>
         {selecionado.local && <p>{selecionado.local}</p>}
         {piloto && <p>{formatoAcontecimento(selecionado)} · <strong>{estadoInscricao(selecionado)}</strong></p>}
+        {piloto && <div className={s.descricaoDetalhes}><h3>Sobre esta atividade</h3><p>{selecionado.descricao || "Descrição ainda não disponibilizada pela organização."}</p><p><strong>Formador / responsável:</strong> {selecionado.responsavel || "Por confirmar"}</p>{selecionado.detalhesAtualizadosEm && <small>Detalhes atualizados em {new Date(selecionado.detalhesAtualizadosEm).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small>}</div>}
         {selecionado.lingua && <p className={s.linguaDetalhes}><BandeiraFormacao lingua={selecionado.lingua} /> {LINGUAS_FORMACOES[selecionado.lingua].nome}</p>}
         <div className={s.acoes} data-categoria={selecionado.categoria}>
           {selecionado.webinarId && <button type="button" className={`${estilos.botao} ${s.botaoAcao}`} disabled={aPedir || (piloto && !acontecimentoPorTerminar(selecionado))} onClick={() => void pedirAcesso()}>

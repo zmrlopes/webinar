@@ -104,3 +104,7 @@
   .agendaDia, .agendaMes { padding: 16px; }
   .dialogo { padding: 20px; }
 }
+.descricaoDetalhes { margin: 18px 0; border-top: 1px solid #d9dece; padding-top: 12px; }
+.descricaoDetalhes h3 { font-size: 15px; margin: 0 0 8px; }
+.descricaoDetalhes p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.descricaoDetalhes small { color: #65705f; font-size: 11px; }

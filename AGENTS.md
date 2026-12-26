@@ -143,6 +143,37 @@ acompanhamento do admin está em `/admin/core-rank-acompanhamento`. Correr tamb�
 `npx tsx scripts/testes-informacoes-comunidades.ts`, ambos com a variante `--db`
 (transação e tabelas temporárias isoladas, sem dados reais ou envios).
 
+Por indicação de 26/12/2026, concluir as pendências possíveis do documento da Sara.
+O calendário do piloto tem descrição, formador/responsável, formato e local,
+com gestão em `/admin/calendario` e API admin protegida, versões e pedidos
+idempotentes. Os detalhes são complementos dos mesmos registos, nunca um novo
+calendário: datas, cancelamentos, destinatários, acessos e inscrições mantêm as
+fontes e os fluxos existentes. Reutilizar os detalhes nas vistas do calendário,
+pesquisa, sino e ficheiro iCalendar, apenas para a conta de teste. Campos sem
+fonte identificam-se como por confirmar, sem inventar responsáveis ou descrições.
+Falhas preservam a última consulta também na vista completa do piloto.
+
+Promoções e Marketing reúne campanhas publicadas, materiais, guiões e formações
+na secção `marketing`, exclusiva do piloto na navegação e na API. Usar só
+documentos prontos/publicados, comunicados visíveis e aulas/cursos disponíveis;
+reutilizar links privados e o acesso original aos comunicados. Não criar
+promoções, descontos, validades, publicações ou históricos de clientes paralelos.
+A pesquisa local não guarda termos. Falhas identificam as fontes incompletas,
+preservam os últimos materiais consultados e permitem repetir; a recusa de
+acesso retira os dados do painel. Os convites WhatsApp foram fornecidos e
+guardados na configuração existente em 26/12, sem os publicar no código.
+
+A lista e a quantidade de reservas do Onboarding continuam explicitamente
+indisponíveis: nem o CSV da equipa nem os volumes/médias por subárvore constituem
+uma lista individual confirmada. Não inferir reservas a partir das médias.
+Correr também `npx tsx scripts/testes-calendario-detalhes.ts` e
+`npx tsx scripts/testes-marketing-piloto.ts`, ambos com `--db` em tabelas
+temporárias isoladas. As verificações de BD das ações obrigatórias e do
+BLACKFRIDAY foram concluídas em 26/12; para este último, quando a ligação TCP
+for recusada no ambiente local, usar `node --import tsx scripts/testes-blackfriday-neon.mjs`
+(Node 24+, transporte TLS WebSocket oficial, mesmo schema de teste isolado).
+Não alterar a ligação ou os critérios de produção para executar testes.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

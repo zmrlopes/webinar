@@ -23,6 +23,7 @@ export function proximosCompromissos(acontecimentos: AcontecimentoCalendario[], 
 }
 
 export function formatoAcontecimento(a: AcontecimentoCalendario): string {
+  if (a.formato) return { online: "Online", presencial: "Presencial", hibrido: "Presencial / online" }[a.formato];
   if (a.local?.startsWith("Presencial")) return /online/i.test(a.local) ? "Presencial / online" : "Presencial";
   if (a.local && /online/i.test(a.local)) return "Online";
   return "Formato por confirmar";
@@ -50,7 +51,7 @@ export function ficheiroCalendario(a: AcontecimentoCalendario, agora = new Date(
     if (a.terminaEm) linhas.push(`DTEND:${utc(a.terminaEm)}`);
   }
   if (a.local) linhas.push(`LOCATION:${texto(a.local)}`);
-  const notas = ["Consulta os detalhes e eventuais alterações no dashboard da Tropa de Elite.", "Adicionar ao calendário não faz a inscrição.", a.diaInteiro ? "Hora por confirmar." : !a.terminaEm ? "Hora de fim por confirmar." : ""];
+  const notas = [a.descricao, a.responsavel ? `Formador / responsável: ${a.responsavel}` : "", a.formato ? `Formato: ${formatoAcontecimento(a)}` : "", "Consulta os detalhes e eventuais alterações no dashboard da Tropa de Elite.", "Adicionar ao calendário não faz a inscrição.", a.diaInteiro ? "Hora por confirmar." : !a.terminaEm ? "Hora de fim por confirmar." : ""];
   linhas.push(`DESCRIPTION:${texto(notas.filter(Boolean).join("\n"))}`, "END:VEVENT", "END:VCALENDAR");
   const encoder = new TextEncoder();
   return linhas.map(linha => {

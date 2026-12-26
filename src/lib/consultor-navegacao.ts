@@ -12,10 +12,10 @@ export const REDIRECIONAMENTOS_AREA_ANTIGA = [
   { source: "/consultor/formacoes", destination: "/consultor/nova-area?seccao=formacoes-gravadas" },
 ];
 
-const SECCOES = ["inicio", "comeca-aqui", "calendario", "comunicados", "calendario-criativo", "leads", "mentor-checklist", "proximo-webinar", "proximas-formacoes", "formacoes-gravadas", "testemunhos", "assistente", "documentos", "eventos-presenciais", "calculadoras", "core-rank", "reservas", "destino-dia", "travel-planner", "propostas", "operadores", "negocio", "orcamentos", "admin"] as const;
+const SECCOES = ["inicio", "comeca-aqui", "calendario", "comunicados", "calendario-criativo", "leads", "mentor-checklist", "proximo-webinar", "proximas-formacoes", "formacoes-gravadas", "testemunhos", "assistente", "documentos", "eventos-presenciais", "calculadoras", "core-rank", "reservas", "destino-dia", "travel-planner", "propostas", "operadores", "negocio", "orcamentos", "marketing", "admin"] as const;
 export type SeccaoNovaArea = typeof SECCOES[number];
 
-export function seccaoEntradaNovaArea(pesquisa: string, souLider: boolean): SeccaoNovaArea {
+export function seccaoEntradaNovaArea(pesquisa: string, souLider: boolean, piloto = false): SeccaoNovaArea {
   const pedida = new URLSearchParams(pesquisa).get("seccao");
-  return SECCOES.find(seccao => seccao === pedida && (seccao !== "admin" || souLider)) ?? "inicio";
+  return SECCOES.find(seccao => seccao === pedida && (seccao !== "admin" || souLider) && (seccao !== "marketing" || piloto)) ?? "inicio";
 }

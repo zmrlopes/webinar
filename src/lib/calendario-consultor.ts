@@ -24,6 +24,11 @@ export interface AcontecimentoCalendario {
   origem?: "forum-icligo";
   /** Só para `categoria === "formacao"`: distingue as criadas no admin ("Criar formação") das sincronizadas da sala do Patrick. */
   criadaPeloAdmin?: boolean;
+  descricao?: string;
+  responsavel?: string;
+  formato?: "online" | "presencial" | "hibrido";
+  detalhesRevisao?: number;
+  detalhesAtualizadosEm?: string;
 }
 
 export const NOMES_CATEGORIAS: Record<CategoriaAcontecimento, string> = {

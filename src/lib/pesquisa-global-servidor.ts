@@ -12,6 +12,7 @@ import { testemunhos, linkTestemunho } from "./testemunhos";
 import { classificarPesquisa, gruposPesquisa, urlRecursoPesquisa, type CategoriaPesquisa, type ItemPesquisa, type RespostaPesquisaGlobal } from "./pesquisa-global";
 
 const AJUDA: Record<string, string> = {
+  marketing: "Promoções e campanhas publicadas, materiais de marketing, guiões, scripts, redes sociais, Instagram, Canva e tutoriais.",
   "comeca-aqui": "Primeiros passos, integração, formação prática de reservas, faturação própria até 15.000 €, dúvidas, bloqueios e acompanhamento com o upline.",
   "mentor-checklist": "Acompanhamento de um novo TP, contactos e tarefas de mentor.",
   leads: "Contactos interessados, acompanhamento e link pessoal de partilha.",
@@ -111,6 +112,7 @@ async function itensEventos(email: string): Promise<ItemPesquisa[]> {
     const dia = diaDoAcontecimento(a);
     return { id: `evento:${a.id}`, titulo: a.titulo, categoria: "eventos", palavras: NOMES_CATEGORIAS[a.categoria],
       descricao: `${new Date(`${dia}T12:00:00Z`).toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon" })}${a.diaFim && a.diaFim !== dia ? ` a ${new Date(`${a.diaFim}T12:00:00Z`).toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon" })}` : ""} · ${a.local ?? "Local por confirmar"}`,
+      texto: [a.descricao, a.responsavel].filter(Boolean).join(" ") || undefined,
       caminho: `Calendário e Eventos → ${NOMES_CATEGORIAS[a.categoria]} → ${a.titulo}`,
       destino: { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id } };
   });

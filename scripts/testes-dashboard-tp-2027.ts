@@ -27,8 +27,9 @@ function destinos(itens: ItemMenu2027[]): ItemMenu2027[] {
 const folhas = destinos(MENU_DASHBOARD_2027);
 for (const item of [...folhas, ...ACESSOS_RAPIDOS_2027]) {
   assert(item.destino);
-  assert.equal(seccaoEntradaNovaArea(`?seccao=${item.destino}`, false), item.destino, "Mantém destinos e favoritos existentes");
+  assert.equal(seccaoEntradaNovaArea(`?seccao=${item.destino}`, false, true), item.destino, "Mantém destinos e favoritos existentes no piloto");
 }
+assert.equal(seccaoEntradaNovaArea("?seccao=marketing", false), "inicio", "A nova área de marketing não abre fora do piloto");
 for (const seccao of ["inicio", "comeca-aqui", "calendario", "comunicados", "calendario-criativo", "leads", "mentor-checklist", "proximo-webinar", "proximas-formacoes", "formacoes-gravadas", "testemunhos", "assistente", "documentos", "eventos-presenciais", "calculadoras", "core-rank", "reservas", "destino-dia", "travel-planner", "propostas", "operadores", "negocio", "orcamentos"]) {
   assert(folhas.some(item => item.destino === seccao), `A ferramenta ${seccao} continua acessível`);
 }
