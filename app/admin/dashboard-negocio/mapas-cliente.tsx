@@ -314,7 +314,7 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
       <div className="section-label" style={{ marginTop: 26 }}>
         Próximo patamar — quando lá chegas
       </div>
-      <ProximoPatamar dados={dados} />
+      <ProximoPatamar dados={dados} fator={fator} fatorPorOmissao={fatorPorOmissao} />
 
       <div className="section-label" style={{ marginTop: 26 }}>
         Mapa de comissões
@@ -524,9 +524,46 @@ function GraficoProjecao({
   );
 }
 
-function ProximoPatamar({ dados }: { dados: DadosMapas }): React.JSX.Element {
+/** Limite da projeção (50 anos): para lá disto, ou com o ritmo a encolher, não se chega lá. */
+const MESES_MAX_PROJECAO = 600;
+
+/**
+ * Meses até juntar `falta` pontos, começando em `ritmo` pontos/mês e crescendo ao fator anual `fator`
+ * (composto mês a mês: ×fator^(1/12) por mês). Devolve null se não chega dentro do limite.
+ */
+export function mesesAteMeta(falta: number, ritmo: number, fator: number): number | null {
+  if (falta <= 0) return 0;
+  if (!(ritmo > 0) || !(fator > 0)) return null;
+  const g = Math.pow(fator, 1 / 12);
+  let soma = 0;
+  let r = ritmo;
+  for (let n = 1; n <= MESES_MAX_PROJECAO; n++) {
+    if (soma + r >= falta) return n - 1 + (falta - soma) / r;
+    soma += r;
+    r *= g;
+  }
+  return null;
+}
+
+function ProximoPatamar({
+  dados,
+  fator,
+  fatorPorOmissao,
+}: {
+  dados: DadosMapas;
+  fator: number;
+  fatorPorOmissao: boolean;
+}): React.JSX.Element {
   const nf = (v: number, d: number) => v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = dados.pat_escaloes;
+  const pctFator = (fator - 1) * 100;
+  const textoFator = `${pctFator >= 0 ? "+" : ""}${pctFator.toFixed(0)}%/ano`;
+  const mesData = (meses: number): string => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + Math.ceil(meses));
+    return `${MES_LONGO[d.getMonth()]} de ${d.getFullYear()}`;
+  };
 
   function calc(l: DadosMapas["pat_linhas"][number]) {
     let iAtual = 0;
@@ -537,16 +574,12 @@ function ProximoPatamar({ dados }: { dados: DadosMapas }): React.JSX.Element {
     const base = esc[iAtual] && esc[iAtual]!.p <= l.p ? esc[iAtual]!.p : 0;
     const ritmo = dados.pat_meses_2026 > 0 ? l.a / dados.pat_meses_2026 : 0;
     const falta = prox ? Math.max(0, prox.p - l.p) : 0;
-    const meses = prox && ritmo > 0 ? falta / ritmo : null;
-    let quando: string | null = null;
-    if (meses !== null) {
-      const d = new Date();
-      d.setDate(1);
-      d.setMonth(d.getMonth() + Math.ceil(meses));
-      quando = `${MES_LONGO[d.getMonth()]} de ${d.getFullYear()}`;
-    }
+    const meses = prox ? mesesAteMeta(falta, ritmo, fator) : null;
+    const mesesLinear = prox && ritmo > 0 ? falta / ritmo : null;
+    const quando = meses !== null ? mesData(meses) : null;
+    const quandoLinear = mesesLinear !== null ? mesData(mesesLinear) : null;
     const pct = prox ? Math.max(0, Math.min(100, ((l.p - base) / (prox.p - base)) * 100)) : 100;
-    return { atual: l.lvl || esc[iAtual]!.n, prox, falta, ritmo, quando, pct };
+    return { atual: l.lvl || esc[iAtual]!.n, prox, falta, ritmo, quando, quandoLinear, pct };
   }
 
   const eu = dados.pat_linhas.find((l) => l.eu);
@@ -578,10 +611,16 @@ function ProximoPatamar({ dados }: { dados: DadosMapas }): React.JSX.Element {
                   c.quando ? (
                     <div className="pat-quando">
                       {c.quando}
-                      <span>ao ritmo de {nf(c.ritmo, 1)} pontos por mês</span>
+                      <span>
+                        ao ritmo de {nf(c.ritmo, 1)} pontos por mês, a crescer {textoFator}
+                        {fatorPorOmissao ? " (crescimento atual)" : " (cenário simulado)"}
+                      </span>
+                      {c.quandoLinear && c.quandoLinear !== c.quando && <span>sem crescimento: {c.quandoLinear}</span>}
                     </div>
                   ) : (
-                    <div className="pat-quando pat-sem">sem ritmo para projetar</div>
+                    <div className="pat-quando pat-sem">
+                      {c.ritmo > 0 ? `não chega lá a ${textoFator}` : "sem ritmo para projetar"}
+                    </div>
                   )
                 ) : (
                   <div className="pat-quando pat-topo">já estás no topo da carreira</div>
@@ -606,7 +645,7 @@ function ProximoPatamar({ dados }: { dados: DadosMapas }): React.JSX.Element {
 
       <div className="events-card">
         <h3>
-          Os consultores ativos com mais pontos <span style={{ fontSize: "11.5px", fontWeight: 500, color: "var(--text-muted)" }}>quanto falta a cada um e quando lá chega, ao ritmo de 2026</span>
+          Os consultores ativos com mais pontos <span style={{ fontSize: "11.5px", fontWeight: 500, color: "var(--text-muted)" }}>quanto falta a cada um e quando lá chega, ao ritmo de 2026 a crescer {textoFator}</span>
         </h3>
         <div style={{ overflowX: "auto" }}>
           <table className="events-table">
@@ -651,8 +690,9 @@ function ProximoPatamar({ dados }: { dados: DadosMapas }): React.JSX.Element {
           </table>
         </div>
         <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: "10px 0 0" }}>
-          Escada oficial do plano de carreira. O ritmo é a média mensal de 2026; a previsão é quando, a esse ritmo, os
-          pontos em falta ficam feitos. É uma projeção em linha reta, não uma promessa.
+          Escada oficial do plano de carreira. O ritmo é a média mensal de 2026 e cresce mês a mês ao fator de crescimento
+          das projeções ({fatorPorOmissao ? "por omissão, o crescimento atual do negócio" : "cenário simulado"}: ×{fator} ao
+          ano); a previsão é quando, a esse ritmo, os pontos em falta ficam feitos. É uma projeção, não uma promessa.
         </p>
       </div>
     </div>
@@ -1267,6 +1307,7 @@ function MapasEstilos(): React.JSX.Element {
       .pat-hero h3 { font-size:14.5px; font-weight:700; margin:0; }
       .pat-quando { font-size:20px; font-weight:700; color:var(--brand-700); }
       .pat-quando span { font-size:11.5px; font-weight:500; color:var(--text-secondary); margin-left:6px; }
+      .pat-quando span + span { display:block; margin-left:0; margin-top:2px; text-align:right; }
       .pat-barra { position:relative; height:12px; border-radius:6px; background:var(--grid); overflow:hidden; margin:4px 0 7px; }
       .pat-barra span { display:block; height:100%; border-radius:6px; background:var(--brand-700); }
       .pat-legenda { display:flex; justify-content:space-between; gap:10px; font-size:11.5px; color:var(--text-muted); }
