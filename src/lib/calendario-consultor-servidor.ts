@@ -6,6 +6,8 @@ import { eventosEquipa2027, eventosPresenciais2027 } from "./eventos-equipa-2027
 import { proximosCompromissos } from "./calendario-dashboard";
 import { TITULO_WEBINAR_PUBLICO, TITULO_WELCOME_ABOARD } from "./webinars";
 import { aplicarDetalhesCalendario } from "./calendario-detalhes-servidor";
+import { complementarCalendarioSara } from "./calendario-sara-2027";
+import { retiradasCalendarioSara } from "./calendario-sara-servidor";
 
 export interface SessaoCalendario {
   id: string; titulo: string; tipo: string; publico_para_leads: boolean;
@@ -32,7 +34,7 @@ export function acontecimentosExternas(externas: ExternaCalendario[]): Acontecim
 
 /** Mesmas fontes e destinatários do calendário completo, sem depender do mês escolhido. */
 export async function obterProximosCompromissos(email: string, forumDoMes: AcontecimentoCalendario[], agora = new Date(), todos = false): Promise<AcontecimentoCalendario[]> {
-  const [sessoes, externas, forum] = await Promise.all([
+  const [sessoes, externas, forum, retiradas] = await Promise.all([
     db().query<SessaoCalendario>(
       `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
          exists(select 1 from registrations r where r.webinar_id = w.id
@@ -45,16 +47,17 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
       `select id, titulo, sessao_externa_em, link from formacoes_externas
        where sessao_externa_em >= $1::timestamptz order by sessao_externa_em, id`, [agora.toISOString()]),
     listarFormacoesForumFuturas(true, agora.getTime()),
+    retiradasCalendarioSara(email),
   ]);
   const encontros = eventosPresenciais2027(diaEmPortugal(agora));
   const online = Array.from({ length: 12 }, (_, i) => eventosEquipa2027(`2027-${String(i + 1).padStart(2, "0")}`))
     .flat().filter(a => !a.local?.startsWith("Presencial"));
   const importadas = [...new Map([...forum, ...forumDoMes].map(a => [a.id, a])).values()];
-  return aplicarDetalhesCalendario(email, proximosCompromissos([
+  return aplicarDetalhesCalendario(email, proximosCompromissos(complementarCalendarioSara(email, [
     ...acontecimentosSessoes(sessoes.rows),
     ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas),
     ...encontros, ...online,
-  ], agora, todos ? Number.MAX_SAFE_INTEGER : 4));
+  ], { retiradas }), agora, todos ? Number.MAX_SAFE_INTEGER : 4));
 }
 
 /** A pesquisa usa as mesmas fontes e destinatários, sem o limite dos quatro destaques. */

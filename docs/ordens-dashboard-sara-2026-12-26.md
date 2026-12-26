@@ -27,13 +27,16 @@ Piloto: apenas `zmrlopes@gmail.com`, definido em `src/lib/demo.ts`.
 | Persistência e permissões | Eventos centrais imutáveis, autoria/data/versões, idempotência, conflitos de edição e atualização a cada minuto/ao voltar. Mentor atribuído atual, upline direto e admin gerem; linha indireta conserva acompanhamento Core Rank, sem questionário ou notas exclusivas de Onboarding. Mudanças retiram acesso nos pedidos seguintes. |
 | Compatibilidade | Históricos anteriores preservados. A atividade partilhada substitui a declaração antiga do mesmo dia na leitura Core Rank; não soma ambas. Dias partilhados corrigem-se no formulário novo. |
 
-## Pontos que dependem de resposta
+## Respostas recebidas em 26/12/2026
 
-1. **Frequência:** prevalece a decisão anterior de registar quando quiser ou passa a diária/de dois em dois dias conforme o novo documento? A opção livre continua inicial, e as outras já estão implementadas no admin.
-2. **Permissões:** mantém-se toda a linha ascendente a consultar o Core Rank, como confirmado antes, ou apenas o mentor atribuído e o admin? Mantém-se a autorização anterior até à resposta. O novo mentor atribuído tem acesso só ao acompanhamento do piloto.
-3. **Comunicações:** os alertas e resumo semanal ficam no dashboard/app aberta ou devem também gerar push/email? Se houver envios, confirmar canais, destinatários e dia/hora do resumo. Não foram ativados novos envios, conforme a decisão anterior.
-4. **Validação de resultados:** manter apenas MyOffice para vendas/adesões oficiais ou autorizar a alternativa manual de mentor/admin quando não existir integração suficiente? A revisão manual de tarefas está pronta; declarações não foram promovidas a resultados confirmados.
-5. **Ativação do teste:** qual o mentor e a data de início da Missão 10K? A gestão permite registá-los; não foi escolhido um mentor nem iniciada uma Missão em nome do TP. Sem atribuição, identifica-se o upline atual como responsável de referência.
+1. **Frequência:** quando o TP quiser, sem cadência obrigatória.
+2. **Permissões:** toda a linha ascendente atual consulta o Core Rank.
+3. **Comunicações:** push semanal ao domingo às 10h de Lisboa, sem email ou envio por cada submissão.
+4. **Validação:** exclusivamente MyOffice; a revisão manual de tarefas não confirma vendas/adesões.
+5. **Ativação:** mentor V² (`v2quadrado@gmail.com`), início administrativo em 26/12/2026, por indicação expressa do utilizador, durante 60 dias até 23/02/2027.
+
+A execução destas respostas e dos dois novos PDFs está documentada em
+`sara-calendarios-decisoes-2026-12-26.md`.
 
 A lista de reservas importadas continua sem fonte confirmada. As novas referências
 são declarações de atividade, claramente identificadas; não substituem essa lista.
@@ -48,4 +51,5 @@ são declarações de atividade, claramente identificadas; não substituem essa 
   aprovadas em tabelas temporárias.
 - Regressões: Core Rank, Onboarding, Jornada, menu, notificações existentes,
   navegação, negócio e nova área; TypeScript e build de produção.
-- Não foi publicada a nova experiência para outros TPs nem iniciados percursos reais.
+- Não foi publicada a nova experiência para outros TPs. A Missão do piloto foi
+  iniciada apenas após a autorização expressa indicada acima.

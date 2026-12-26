@@ -7,6 +7,8 @@ import {
   idPublicacao, limparPublicados, type DiaCalendarioCriativo, type FaseCalendario, type IdeiaConteudo,
 } from "@/lib/calendario-criativo";
 import s from "./calendario-criativo.module.css";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
+import { CalendarioCriativoSara } from "./calendario-criativo-sara";
 
 const DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const FASES = Object.keys(NOMES_FASES) as FaseCalendario[];
@@ -35,7 +37,7 @@ function textoParaCopiar(dia: DiaCalendarioCriativo, ideia: IdeiaConteudo): stri
   return [`${NOMES_FORMATOS[ideia.formato]} — ${dia.tema}`, ...ideia.campos.map(c => `${c.rotulo}: ${c.texto}`)].join("\n");
 }
 
-export function CalendarioCriativo({ email }: { email: string }) {
+function CalendarioCriativoAnterior({ email }: { email: string }) {
   const hoje = diaEmPortugal();
   const [mes, setMes] = useState(MESES.includes(hoje.slice(0, 7)) ? hoje.slice(0, 7) : hoje < MESES[0]! ? MESES[0]! : MESES.at(-1)!);
   const [publicados, setPublicados] = useState<string[]>([]);
@@ -214,4 +216,8 @@ export function CalendarioCriativo({ email }: { email: string }) {
       {aberto && detalhe(aberto, "titulo-dia-criativo", () => setAberto(null))}
     </dialog>
   </section>;
+}
+
+export function CalendarioCriativo({ email, consultaInicial }: { email: string; consultaInicial?: string }) {
+  return temDashboard2027(email) ? <CalendarioCriativoSara email={email} consultaInicial={consultaInicial} arquivo={<CalendarioCriativoAnterior email={email} />} /> : <CalendarioCriativoAnterior email={email} />;
 }

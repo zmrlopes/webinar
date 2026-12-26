@@ -22,12 +22,13 @@ export interface DiaAtividadeIndividual {
 export interface ConfiguracaoPercursos {
   mentor: string | null; inicioMissao: string | null; diasMissao: number; diasTrabalho: number[];
   frequencia: 0 | 1 | 2; limiarExecucao: number; diasIntervencao: number;
+  pushResumo: boolean;
   metas: Record<"contactos" | "convites" | "followups" | "qualificados" | "propostas" | "stories", number>;
   sugestaoAjustada: "" | "onboarding" | "core" | "ambos";
 }
 export function configuracaoInicialPercursos(): ConfiguracaoPercursos {
   return { mentor: null, inicioMissao: null, diasMissao: 60, diasTrabalho: [1, 2, 3, 4, 5], frequencia: 0,
-    limiarExecucao: 70, diasIntervencao: 7, metas: { contactos: 16, convites: 6, followups: 5, qualificados: 2, propostas: 1, stories: 1 }, sugestaoAjustada: "" };
+    limiarExecucao: 70, diasIntervencao: 7, pushResumo: false, metas: { contactos: 16, convites: 6, followups: 5, qualificados: 2, propostas: 1, stories: 1 }, sugestaoAjustada: "" };
 }
 export interface EntradaPercursos { experiencia: string; disponibilidade: number; objetivo: string; dificuldades: string; construirEquipa: boolean }
 export interface TarefaIndividual {
@@ -124,7 +125,8 @@ export function validarPedidoIndividual(valor: unknown, hoje = dataLisboa()): Pe
     if (!Array.isArray(c.diasTrabalho) || !c.diasTrabalho.length || c.diasTrabalho.length > 7 || new Set(c.diasTrabalho).size !== c.diasTrabalho.length) throw new ErroIndividual("Escolhe os dias de trabalho.");
     if (![0, 1, 2].includes(Number(c.frequencia)) || !["", "onboarding", "core", "ambos"].includes(String(c.sugestaoAjustada))) throw new ErroIndividual("Configuração inválida.");
     const m = configuracaoInicialPercursos().metas; for (const k of Object.keys(m) as (keyof typeof m)[]) m[k] = numero(metas[k], 1, k === "stories" ? 1 : 10000);
-    return { acao: "configurar", idPedido, revisao, configuracao: { mentor, inicioMissao: dia(c.inicioMissao, true), diasMissao: numero(c.diasMissao, 1, 60), diasTrabalho: c.diasTrabalho.map(d => numero(d, 0, 6)).sort(), frequencia: numero(c.frequencia, 0, 2) as 0 | 1 | 2, limiarExecucao: numero(c.limiarExecucao, 1, 100), diasIntervencao: numero(c.diasIntervencao, 2, 60), metas: m, sugestaoAjustada: c.sugestaoAjustada as ConfiguracaoPercursos["sugestaoAjustada"] } };
+    if (c.frequencia !== 0) throw new ErroIndividual("Os registos mantêm-se livres, quando o TP quiser.");
+    return { acao: "configurar", idPedido, revisao, configuracao: { mentor, inicioMissao: dia(c.inicioMissao, true), diasMissao: numero(c.diasMissao, 1, 60), diasTrabalho: c.diasTrabalho.map(d => numero(d, 0, 6)).sort(), frequencia: 0, pushResumo: c.pushResumo === undefined ? false : booleano(c.pushResumo), limiarExecucao: numero(c.limiarExecucao, 1, 100), diasIntervencao: numero(c.diasIntervencao, 2, 60), metas: m, sugestaoAjustada: c.sugestaoAjustada as ConfiguracaoPercursos["sugestaoAjustada"] } };
   }
   if (v.acao === "iniciar-missao") return { acao: v.acao, idPedido, revisao };
   if (v.acao === "atribuir-tarefa") {
@@ -146,7 +148,7 @@ export function estadoIndividual(eventos: EventoIndividual[]) {
   const notas = new Map<string, EventoIndividual>();
   for (const e of ordem) {
     const p = e.pedido;
-    if (p.acao === "configurar") { configuracao = p.configuracao; revisaoConfig = p.revisao + 1; }
+    if (p.acao === "configurar") { configuracao = { ...configuracaoInicialPercursos(), ...p.configuracao }; revisaoConfig = p.revisao + 1; }
     if (p.acao === "entrada") { entrada = p.entrada; revisaoEntrada = p.revisao + 1; }
     if (p.acao === "iniciar-missao") inicio = configuracao.inicioMissao;
     if (p.acao === "atividade") for (const d of p.dias) dias.set(d.dia, { ...d, revisao: d.revisao + 1 });

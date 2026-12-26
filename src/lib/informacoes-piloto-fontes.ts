@@ -11,6 +11,7 @@ import { eventosPercursoCore } from "./core-rank-acompanhamento-servidor";
 import { consultarOnboarding } from "./onboarding-tp-servidor";
 import { obterFraseDoDia } from "./frase-do-dia";
 import { obterNoticiaTurismo } from "./noticia-turismo-servidor";
+import { DIAS_CRIATIVOS_SARA } from "./calendario-criativo-sara";
 import type { DestinoPesquisa } from "./pesquisa-global";
 import type { InformacaoPiloto } from "./informacoes-piloto";
 export interface FonteInformacoesPiloto { id: string; titulo: string; destino: DestinoPesquisa; itens: InformacaoPiloto[]; imediata?: boolean }
@@ -19,6 +20,7 @@ const item = (id: string, titulo: string, descricao: string, destino: DestinoPes
 
 export async function fontesPublicasPiloto(): Promise<{ fontes: FonteInformacoesPiloto[]; falhas: string[] }> {
   const planos: { id: string; titulo: string; destino: DestinoPesquisa; ler: () => Promise<InformacaoPiloto[]> }[] = [
+    { id: "criativo-sara", titulo: "Calendário criativo · janeiro 2027", destino: seccao("calendario-criativo"), ler: async () => DIAS_CRIATIVOS_SARA.map(d => item(d.data, `${d.tema} · ${d.data}`, "Cinco sugestões de conteúdos com horários e textos do calendário da Sara.", seccao("calendario-criativo"), d)) },
     { id: "comunicados", titulo: "Comunicados", destino: seccao("comunicados"), ler: async () => {
       const { rows } = await db().query<{ id: string; titulo: string; texto: string; link: string; imagem_nome: string | null }>("select id, titulo, texto, link, imagem_nome from comunicados where visivel order by criado_em desc");
       return rows.map(c => item(c.id, c.titulo, c.texto.slice(0, 200), { tipo: "seccao", seccao: "comunicados", comunicadoId: Number(c.id) }, c));

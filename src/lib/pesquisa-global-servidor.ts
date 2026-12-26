@@ -9,6 +9,7 @@ import { obterAcontecimentosFuturos } from "./calendario-consultor-servidor";
 import { diaDoAcontecimento, NOMES_CATEGORIAS } from "./calendario-consultor";
 import { lerCatalogoOperadores } from "./operadores-atualizacao-servidor";
 import { testemunhos, linkTestemunho } from "./testemunhos";
+import { DIAS_CRIATIVOS_SARA } from "./calendario-criativo-sara";
 import { classificarPesquisa, gruposPesquisa, urlRecursoPesquisa, type CategoriaPesquisa, type ItemPesquisa, type RespostaPesquisaGlobal } from "./pesquisa-global";
 
 const AJUDA: Record<string, string> = {
@@ -44,6 +45,9 @@ export function itensNavegacaoPesquisa(): ItemPesquisa[] {
     }
   }
   visitar(MENU_DASHBOARD_2027, []);
+  for (const d of DIAS_CRIATIVOS_SARA) for (const c of d.conteudos) itens.push({ id: `criativo-sara:${c.id}`, titulo: c.titulo, categoria: "ferramentas",
+    descricao: c.instrucao, texto: `${d.tema} ${c.objetivo} ${c.instrucao}`, palavras: "calendário criativo story reel carrossel janeiro conteúdos marketing",
+    caminho: `Promoções e Marketing → Calendário criativo → ${d.data} · ${c.hora}`, destino: { tipo: "seccao", seccao: "calendario-criativo", consulta: c.titulo } });
   itens.push({ id: "calculadora:comissao", titulo: "Calculadora de comissão de vendas", categoria: "ferramentas",
     descricao: "Calcula a comissão de uma venda com a margem e a percentagem indicadas.", caminho: "O meu negócio → Gestão do negócio → Calculadoras",
     destino: { tipo: "seccao", seccao: "calculadoras", ancora: "calculadora-venda" } });

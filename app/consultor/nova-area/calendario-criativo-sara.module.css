@@ -1,0 +1,15 @@
+.layout { display: grid; grid-template-columns: minmax(300px, .9fr) minmax(0, 1.1fr); gap: 22px; margin-top: 18px; }
+.grelha { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.grelha button { padding: 9px 5px; min-height: 95px; background: #f2f5e9; border: 1px solid #d2dcc2; color: #25402e; border-radius: 9px; cursor: pointer; font: inherit; text-align: left; }
+.grelha button[aria-pressed="true"] { background: #4b5320; color: white; border-color: #4b5320; }
+.grelha button span, .grelha button small { display: block; font-size: 10px; margin-top: 4px; overflow-wrap: anywhere; }
+.semana { text-align: center; color: #59694b; font-weight: 700; }
+.conteudos { display: grid; gap: 15px; min-width: 0; }
+.conteudos h3 { margin: 12px 0 7px; font-size: 19px; }
+.conteudos h2 { margin: 0; font-size: 23px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 14px; margin: 20px 0; }
+.filtros label { display: grid; gap: 5px; flex: 1; }
+.filtros input, .filtros select { padding: 10px; border: 1px solid #c2ccb5; border-radius: 8px; font: inherit; min-width: 0; }
+.grelha button:focus-visible { outline: 2px solid #ba6389; outline-offset: 2px; }
+@media (max-width: 850px) { .layout { grid-template-columns: minmax(0, 1fr); } .grelha button { min-height: 75px; } }
+@media (max-width: 500px) { .grelha button span { font-size: 9px; } .filtros input,.filtros select { font-size: 16px; } }

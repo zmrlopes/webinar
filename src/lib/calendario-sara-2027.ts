@@ -1,0 +1,74 @@
+import { diaDoAcontecimento, type AcontecimentoCalendario } from "./calendario-consultor";
+import { temDashboard2027 } from "./dashboard-tp-2027";
+import { somarDias } from "./core-rank";
+const fonte = "Fonte: calendário Elite-Pioneer enviado pela Sara, janeiro–março de 2027.";
+/** Converte a hora indicada em Lisboa, incluindo a mudança de hora em março. */
+export function instanteLisboaSara(dia: string, hora: string) {
+  const tentativa = new Date(`${dia}T${hora}:00Z`);
+  const partes = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(tentativa);
+  const local = Number(partes.find(p => p.type === "hour")!.value) * 60 + Number(partes.find(p => p.type === "minute")!.value);
+  const [h, m] = hora.split(":").map(Number);
+  return new Date(tentativa.getTime() - (local - (h! * 60 + m!)) * 60000).toISOString();
+}
+const atividade = (id: string, dia: string, titulo: string, hora: string | null, descricao = "", local = "Formato e local por confirmar", fim?: string): AcontecimentoCalendario => ({
+  id: `sara-2027-${id}`, idCalendario: `sara-2027-${id}`, titulo, categoria: local.startsWith("Presencial") ? "evento" : "formacao",
+  comecaEm: hora ? instanteLisboaSara(dia, hora) : dia, terminaEm: null, diaInteiro: !hora, ...(fim ? { diaFim: fim } : {}),
+  local, formato: local.startsWith("Presencial") ? "presencial" : undefined, url: null,
+  descricao: [descricao, hora ? `Horário: ${hora}, Lisboa.` : "Horário por confirmar.", "Acesso e inscrições aguardam confirmação nas fontes existentes.", fonte].filter(Boolean).join("\n"),
+});
+export function atividadesCalendarioSara2027(): AcontecimentoCalendario[] {
+  const itens: AcontecimentoCalendario[] = [
+    atividade("pioneer-suica", "2027-01-29", "Pioneer Suíça", null, "Encontro iCliGo de 29 a 31 de janeiro. Local exato e acesso por confirmar.", "Presencial · Suíça", "2027-01-31"),
+    atividade("pioneer-reino-unido", "2027-03-19", "Pioneer Reino Unido", null, "Encontro iCliGo de 19 a 21 de março. Local exato e acesso por confirmar.", "Presencial · Reino Unido", "2027-03-21"),
+    ...[4, 5, 6].map(d => atividade(`formadores-01-${d}`, `2027-01-0${d}`, "Formadores", null)),
+    atividade("onboarding-01-22", "2027-01-22", "Onboarding", null),
+    ...["2027-03-26", "2027-03-28"].map(dia => ({ ...atividade(`feriado-${dia}`, dia, "Feriado · a validar", null), categoria: "evento" as const, local: "Âmbito do feriado por confirmar", formato: undefined,
+      descricao: `Indicação provisória do PDF, sem confirmar o país aplicável ou o cancelamento de sessões.\n${fonte}` })),
+  ];
+  for (let d = "2027-01-04"; d <= "2027-03-31"; d = somarDias(d, 1)) {
+    const semana = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (semana === 1) itens.push(atividade(`comunidade-${d}`, d, "Comunidade InTravel", "21:00"));
+    if (d >= "2027-01-19" && semana === 2) itens.push(atividade(`terca-${d}`, d, "Be Expert ou Reservas na Prática", "21:00", "Apenas uma sessão às 21h. A escolha depende do calendário oficial iCliGo; não são duas inscrições ou duas sessões simultâneas."));
+    if (d >= "2027-01-20" && semana === 3) itens.push(atividade(`core-${d}`, d, "Core Rank · sessão de acompanhamento", "21:00"));
+    if (d >= "2027-01-21" && semana === 4) itens.push(atividade(`quinta-${d}`, d, "Be a Pro ou Café Online", "21:00", "Apenas uma sessão às 21h. A escolha depende do calendário oficial iCliGo; não são duas inscrições ou duas sessões simultâneas."));
+    if (["2027-01-29", "2027-02-05", "2027-02-19", "2027-02-26", "2027-03-05", "2027-03-12"].includes(d)) itens.push(atividade(`consultorio-${d}`, d, "Consultório", "13:00"));
+    if (d >= "2027-01-11" && d <= "2027-01-25") itens.push(atividade(`reservas-bm-${d}`, d, "Sala de reservas · Blue Monday", "19:00", "Sala de reservas diária durante a campanha de 11 a 25 de janeiro. Não indica descontos ou condições comerciais."));
+    if (d >= "2027-02-19" && d <= "2027-03-12" && semana >= 1 && semana <= 5) itens.push(atividade(`duvidas-btl-${d}`, d, "Sala de dúvidas · BTL / Open Season", null, "Sessão assinalada no calendário da Sara. Horário por confirmar; não indica descontos ou condições comerciais."));
+    if (d >= "2027-01-17" && semana === 0) {
+      const linguas = ["Português", "Inglês", "Espanhol", "Francês"], indice = Math.floor((Date.parse(d) - Date.parse("2027-01-17")) / 604800000) % 4;
+      const a = atividade(`webinar-${d}`, d, `Webinar InTravel · ${linguas[indice]}`, "21:25");
+      a.lingua = ["pt", "en", "es", "fr"][indice] as AcontecimentoCalendario["lingua"]; itens.push(a);
+    }
+  }
+  return itens;
+}
+function familia(a: AcontecimentoCalendario) {
+  const t = a.titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/be expert|reservas na pratica/.test(t)) return "terca";
+  if (/be a pro|cafe/.test(t)) return "quinta";
+  if (/webinar/.test(t)) return "webinar";
+  if (/comunidade/.test(t)) return "comunidade";
+  if (/core rank/.test(t)) return "core";
+  if (/consultorio/.test(t)) return "consultorio";
+  return t;
+}
+/** Complementos só do piloto, com preferência por sessões reais e os seus acessos. */
+export function complementarCalendarioSara(email: string, existentes: AcontecimentoCalendario[], opcoes: { mes?: string; presenciais?: boolean; retiradas?: AcontecimentoCalendario[] } = {}) {
+  if (!temDashboard2027(email)) return existentes;
+  const complementos = atividadesCalendarioSara2027().filter(a => !opcoes.presenciais || a.formato === "presencial");
+  const lista = [...existentes];
+  for (const a of complementos) {
+    const inicio = diaDoAcontecimento(a), fim = a.diaFim ?? inicio;
+    if (opcoes.mes && !(inicio.slice(0, 7) <= opcoes.mes && fim.slice(0, 7) >= opcoes.mes)) continue;
+    if (opcoes.retiradas?.some(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && familia(e) === familia(a))) continue;
+    const correspondentes = existentes.filter(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && familia(e) === familia(a));
+    if (correspondentes.length) continue;
+    if (opcoes.mes && a.diaFim) {
+      for (let dia = inicio; dia <= fim; dia = somarDias(dia, 1)) if (dia.startsWith(opcoes.mes)) lista.push({ ...a, id: `${a.id}-${dia}`, diaInicio: inicio, comecaEm: dia });
+    } else lista.push(a);
+  }
+  return lista.map(a => /be a rock/i.test(a.titulo) ? { ...a, formato: "hibrido" as const }
+    : a.titulo === "Mindset Elite" && diaDoAcontecimento(a) === "2027-02-20" ? { ...a, local: "Presencial · Fátima · dia inteiro" }
+    : a.id === "convencao-2027" ? { ...a, local: "Presencial · Exponor · Porto" } : a)
+    .sort((a, b) => a.comecaEm.localeCompare(b.comecaEm) || a.id.localeCompare(b.id));
+}

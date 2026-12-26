@@ -444,7 +444,7 @@ export default function NovaAreaConsultor() {
             /></AcompanhamentoOnboarding>}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor key={ehContaTeste ? pedidoPesquisa : undefined} email={email} nome={dados.nome} entrada={ehContaTeste ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
-            {seccao === "calendario-criativo" && <CalendarioCriativo email={email} />}
+            {seccao === "calendario-criativo" && <CalendarioCriativo key={ehContaTeste ? pedidoPesquisa : undefined} email={email} consultaInicial={ehContaTeste ? destinoPesquisa?.consulta : undefined} />}
             {seccao === "calculadoras" && <CalculadorasNovaArea />}
             {seccao === "negocio" && <NegocioNovaArea key={`${email}:${pedidoNegocio}`} email={email} vistaInicial={vistaNegocio} />}
             {seccao === "destino-dia" && <DestinoDiaNovaArea aoCriarTemplate={criarTemplateComDestinoDia} />}

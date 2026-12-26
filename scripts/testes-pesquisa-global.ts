@@ -62,6 +62,7 @@ async function main() {
     if (sql.includes("from documentos where")) return { rows: [{ id: documentoId, titulo: "Plano de vendas e incentivos", nome: "plano.pdf", categoria: "Negócio", descricao: "Plano publicado", pasta_id: null, link_externo: null }] };
     if (sql.includes("from documentos_pastas")) return { rows: [] };
     if (sql.includes("from webinars w")) {
+      if (sql.includes("w.cancelada_em is not null")) return { rows: [] };
       assert(sql.includes("w.destinatarios_emails") && sql.includes("w.cancelada_em is null"));
       assert.equal(args[0], demo);
       return { rows: Array.from({ length: 12 }, (_, i) => ({ id: `w${i}`, titulo: `Sessão ZXV ${i}`, tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date(`2090-01-${String(i + 1).padStart(2, "0")}T20:00:00Z`), duracao_minutos: 60, inscrito: false })) };

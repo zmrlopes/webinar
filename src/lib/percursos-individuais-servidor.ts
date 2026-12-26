@@ -77,12 +77,14 @@ export async function guardarIndividual(ator: AtorOnboarding, valor: unknown) {
       if (repetido.autor.email !== atorEmail(ator) || !isDeepStrictEqual(repetido.pedido, pedido)) throw new ErroIndividual("Este pedido já foi usado para outra atualização.", 409);
       await q.query("commit"); return;
     }
-    if (["entrada", "iniciar-missao", "atividade"].includes(pedido.acao) && !c.proprio) throw new ErroIndividual("Só o TP regista a sua atividade e inicia a Missão 10K.", 403);
+    if (["entrada", "atividade"].includes(pedido.acao) && !c.proprio) throw new ErroIndividual("Só o TP regista a sua atividade.", 403);
+    if (pedido.acao === "iniciar-missao" && !c.proprio && !ator.admin) throw new ErroIndividual("Só o TP ou o admin inicia a Missão 10K.", 403);
     if (["atribuir-tarefa", "nota-mentor"].includes(pedido.acao) && !c.gerir) throw new ErroIndividual("Só o mentor responsável ou o admin gere as tarefas e as revisões.", 403);
     if (pedido.acao === "configurar") {
       if (!c.gerir) throw new ErroIndividual("Configuração indisponível.", 403);
       if (pedido.revisao !== estado.revisaoConfig) throw new ErroIndividual("A configuração mudou. Atualiza antes de guardar; o formulário mantém-se.", 409);
       if (!ator.admin && (pedido.configuracao.mentor !== estado.configuracao.mentor || pedido.configuracao.inicioMissao !== estado.configuracao.inicioMissao || pedido.configuracao.diasMissao !== estado.configuracao.diasMissao)) throw new ErroIndividual("Só o admin atribui mentor e confirma o início e a duração da Missão.", 403);
+      if (!ator.admin && pedido.configuracao.pushResumo !== estado.configuracao.pushResumo) throw new ErroIndividual("Só o admin altera o resumo push.", 403);
       if (estado.inicio && (pedido.configuracao.inicioMissao !== estado.configuracao.inicioMissao || pedido.configuracao.diasMissao !== estado.configuracao.diasMissao)) throw new ErroIndividual("A Missão já começou; preserva o início e a duração do histórico.", 409);
       if (pedido.configuracao.inicioMissao && c.conta.inicio && pedido.configuracao.inicioMissao < c.conta.inicio) throw new ErroIndividual("O início não pode ser anterior à entrada na iCliGo.");
       if (pedido.configuracao.mentor) {
@@ -170,7 +172,8 @@ export async function consultarIndividual(ator: AtorOnboarding, comFormacoes = t
     const semana = somarDias(hoje, -((new Date(`${hoje}T12:00:00Z`).getUTCDay() + 6) % 7));
     const legados = resumirCheckinsCore(coreProprios.filter(e => e.pedido.acao !== "registo" || !estado.dias.some(d => e.pedido.acao === "registo" && d.dia === e.pedido.ponto.dia)));
     return { conta: { email: demo, nome: c.conta.nome }, atorEmail: atorEmail(ator), papel: c.papel, permissoes: { onboarding: c.onboarding, gerir: c.gerir, admin: !!ator.admin }, hoje,
-      configuracao: config, revisaoConfig: estado.revisaoConfig, entrada: c.onboarding ? estado.entrada : null, revisaoEntrada: c.onboarding ? estado.revisaoEntrada : 0,
+      configuracao: config, revisaoConfig: estado.revisaoConfig, pushConfigurado: ator.admin ? !!(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.CRON_SECRET) : null,
+      entrada: c.onboarding ? estado.entrada : null, revisaoEntrada: c.onboarding ? estado.revisaoEntrada : 0,
       sugestao: c.onboarding ? sugestaoPercurso(estado.entrada, config.sugestaoAjustada) : null,
       mentor: config.mentor ?? c.conta.upline_email, missao, core, tarefas, ultimaAtualizacao: [...c.eventos].sort((a, b) => b.ordem - a.ordem).find(e => e.pedido.acao === "atividade")?.em ?? null,
       dias: estado.dias.map(d => ({ ...d, tarefas: Object.fromEntries(Object.entries(d.tarefas).filter(([id]) => tarefaPermitida.has(id))) })),

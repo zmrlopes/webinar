@@ -203,6 +203,42 @@ dia não volta a somar na projeção Core Rank. Correr também
 `npx tsx scripts/testes-core-rank-fora-prazo.ts`, ambos com `--db` isolado,
 além dos testes existentes de Core Rank, Onboarding, Jornada e nova área.
 
+Por respostas explícitas de 26/12/2026, as cinco dúvidas do segundo documento
+ficaram resolvidas: check-ins quando o TP quiser, toda a linha ascendente atual
+consulta o Core Rank, só MyOffice confirma resultados, resumo por push ao domingo
+às 10h de Lisboa. O mentor V² é `v2quadrado@gmail.com`. Por indicação “começa já”,
+a Missão da conta de teste foi configurada e iniciada pelo admin em 26/12/2026,
+durante 60 dias, até 23/02/2027; conservar autoria administrativa e histórico.
+Não voltar a pedir confirmação destas decisões. Não ativar cadência obrigatória.
+O resumo usa `/api/cron/percursos`, com autenticação de cron, janela Europe/Lisbon,
+destinatários atuais do piloto/mentor/linha ascendente, registos únicos por semana
+e destinatário, repetição limitada e tag estável. Não enviar por cada check-in,
+não enviar email e não pôr números financeiros ou bloqueios no ecrã bloqueado.
+Ativar notificações exige permissão do próprio dispositivo; reutilizar o botão
+existente no acompanhamento. Não substituir as chaves VAPID existentes.
+
+Na mesma indicação, integrar `docs/Elite-Pioneer.pdf` e
+`docs/Calendario criativo.pdf`, apenas no piloto. O primeiro é um calendário de
+formações janeiro–março de 2027: Pioneer Suíça 29–31/01, Pioneer Reino Unido
+19–21/03, sessões e salas das datas do PDF. Não altera patamares. Horas, acessos,
+responsáveis, Sessão TOP e feriados sem confirmação não podem ser inventados.
+Terças/quintas têm uma só sessão, escolhida pelas fontes oficiais quando
+disponíveis; fontes reais conservam IDs, destinatários e inscrições. Sessões
+canceladas não reaparecem como sugestões do PDF. O complemento está em
+`src/lib/calendario-sara-2027.ts`; os restantes TPs mantêm o calendário anterior.
+O criativo tem 31 dias e 155 conteúdos em janeiro, cinco por dia, com três stories
+distintos por horário. Transcrição em `src/lib/calendario-criativo-sara.json`,
+script de importação e hash da fonte. A nova vista, API e marcas são exclusivas
+do piloto; arquivo/ranking/chaves de 2026 mantêm-se. Não publica nas redes.
+O estado e as perguntas que os PDFs deixam em aberto estão em
+`docs/sara-calendarios-decisoes-2026-12-26.md`. Correr também
+`npx tsx scripts/testes-sara-calendarios.ts --db` e
+`npx tsx scripts/testes-percursos-push.ts --db`, com tabelas temporárias e
+pushes simulados, além das regressões existentes.
+Se o transporte HTTP da Neon expirar na verificação longa dos percursos, usar
+`npx tsx scripts/testes-percursos-individuais.ts --db-ws`: mesmas consultas e
+comparações, numa transação temporária pelo WebSocket TLS oficial, só nos testes.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

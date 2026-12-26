@@ -61,6 +61,7 @@ async function main() {
     if (sql.includes("valor->'formacoes'")) return { rows: [{ formacoes: [forum] }] };
     if (sql.includes("from webinars w")) {
       if (falhar) throw Error("Indisponível");
+      if (sql.includes("w.cancelada_em is not null")) return { rows: [] };
       assert(sql.includes("w.cancelada_em is null")); assert(sql.includes("destinatarios_emails"));
       return { rows: [{ id: "w1", titulo: "Curso", tipo: "formacao", publico_para_leads: false, sessao_externa_em: dataSessao, duracao_minutos: 60, inscrito: args.includes(outro) }] };
     }

@@ -1,0 +1,1466 @@
+{
+  "origem": {
+    "ficheiro": "Calendario criativo.pdf",
+    "sha256": "20234e1ecabf2c1d36b2f2cd78f1957149f065968dc77aff95192e47b7a8d4bd",
+    "paginas": 31
+  },
+  "dias": [
+    {
+      "data": "2027-01-01",
+      "tema": "Novos começos",
+      "pagina": 1,
+      "conteudos": [
+        {
+          "id": "2027-01-01:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Procura-se: passaporte com falta de espaço",
+          "instrucao": "Mostra uma página em branco e pergunta que carimbo merece estreá-la."
+        },
+        {
+          "id": "2027-01-01:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O teu mapa de 2027 cabe num guardanapo",
+          "instrucao": "Desenha três colunas: onde, quando e quanto queres gastar."
+        },
+        {
+          "id": "2027-01-01:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quantas vezes vais pôr o telemóvel em modo de voo?",
+          "instrucao": "Lança uma votação: uma viagem, duas, três ou mais."
+        },
+        {
+          "id": "2027-01-01:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Sete coisas que não cabem numa mala",
+          "instrucao": "Mostra sete experiências, de ver auroras a dormir no deserto."
+        },
+        {
+          "id": "2027-01-01:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "O primeiro bilhete do ano está em branco",
+          "instrucao": "Pede que preencham a caixa de perguntas com um destino."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-02",
+      "tema": "Do sonho ao plano",
+      "pagina": 2,
+      "conteudos": [
+        {
+          "id": "2027-01-02:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O avião ainda nem saiu do sofá",
+          "instrucao": "Filma o instante em que uma fotografia te fez começar a planear."
+        },
+        {
+          "id": "2027-01-02:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Cinco razões para chegar antes da tua mala",
+          "instrucao": "Explica como a antecedência ajuda a escolher datas, voos, quartos, atividades e orçamento."
+        },
+        {
+          "id": "2027-01-02:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Uma gigante ou quatro miniaturas?",
+          "instrucao": "Põe a votos uma grande viagem ou quatro escapadinhas."
+        },
+        {
+          "id": "2027-01-02:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Quem desligou o filtro?",
+          "instrucao": "Mostra paisagens reais que parecem postais e revela onde ficam."
+        },
+        {
+          "id": "2027-01-02:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Dá-me um nome e devolvo-te um primeiro passo",
+          "instrucao": "Pede um destino e responde com uma sugestão para começar a pesquisa."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-03",
+      "tema": "Memórias de viagem",
+      "pagina": 3,
+      "conteudos": [
+        {
+          "id": "2027-01-03:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Ainda te lembras do preço daquele pôr do sol?",
+          "instrucao": "Contrasta uma compra esquecida com uma memória de viagem que guardas."
+        },
+        {
+          "id": "2027-01-03:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O mealheiro também precisa de férias",
+          "instrucao": "Mostra como dividir o orçamento anual por viagens e meses de poupança."
+        },
+        {
+          "id": "2027-01-03:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "A fotografia que salvarias se só pudesses escolher uma",
+          "instrucao": "Convida a partilhar uma imagem de viagem e a história por trás dela."
+        },
+        {
+          "id": "2027-01-03:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Cinco histórias para contar à mesa daqui a dez anos",
+          "instrucao": "Sugere cinco experiências em família, de uma noite em tenda a uma aula de cozinha."
+        },
+        {
+          "id": "2027-01-03:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "O grupo chama-se «Temos mesmo de ir» desde quando?",
+          "instrucao": "Pede que identifiquem a pessoa com quem há uma viagem por marcar."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-04",
+      "tema": "De volta à rotina",
+      "pagina": 4,
+      "conteudos": [
+        {
+          "id": "2027-01-04:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O meu antídoto para a segunda-feira tem data de partida",
+          "instrucao": "Mostra uma contagem decrescente no calendário."
+        },
+        {
+          "id": "2027-01-04:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Faz pontes sem tirar um curso de engenharia",
+          "instrucao": "Mostra no calendário de 2027 como juntar feriados e dias de férias."
+        },
+        {
+          "id": "2027-01-04:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "O mapa de férias já anda pelo escritório?",
+          "instrucao": "Sondagem: datas aprovadas, à espera ou nem pensei nisso."
+        },
+        {
+          "id": "2027-01-04:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Três dias, uma mochila e zero reuniões",
+          "instrucao": "Propõe três cidades e uma experiência para cada fim de semana."
+        },
+        {
+          "id": "2027-01-04:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Quantos quadradinhos tens livres?",
+          "instrucao": "Pede dias disponíveis e tipo de viagem para sugerir uma ideia."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-05",
+      "tema": "O preço de viajar",
+      "pagina": 5,
+      "conteudos": [
+        {
+          "id": "2027-01-05:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O mundo não pede o teu recibo de vencimento",
+          "instrucao": "Conta como ajustaste uma viagem a um orçamento mais curto."
+        },
+        {
+          "id": "2027-01-05:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Cinco ladrões disfarçados de pechincha",
+          "instrucao": "Mostra custos de malas, transferes, taxas, refeições e horários pouco práticos."
+        },
+        {
+          "id": "2027-01-05:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quanto cabe no teu envelope das férias?",
+          "instrucao": "Usa intervalos de orçamento por pessoa para uma semana de férias."
+        },
+        {
+          "id": "2027-01-05:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Uma Europa, três carteiras",
+          "instrucao": "Compara três escapadinhas com diferentes escolhas de alojamento e transporte."
+        },
+        {
+          "id": "2027-01-05:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Hoje o destino é um número",
+          "instrucao": "Convida a enviar em privado o orçamento e o aeroporto de partida."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-06",
+      "tema": "Presentes com destino",
+      "pagina": 6,
+      "conteudos": [
+        {
+          "id": "2027-01-06:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Este presente não precisa de pilhas. Talvez de passaporte.",
+          "instrucao": "Mostra um envelope com uma pista sobre uma viagem surpresa."
+        },
+        {
+          "id": "2027-01-06:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Como oferecer férias sem oferecer um problema",
+          "instrucao": "Explica como confirmar disponibilidade, documentos e condições de alteração."
+        },
+        {
+          "id": "2027-01-06:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Surpresa no aeroporto ou dinheiro no envelope?",
+          "instrucao": "Vota entre receber uma viagem surpresa e escolher como gastar o presente."
+        },
+        {
+          "id": "2027-01-06:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Cinco cidades para cinco pessoas da tua vida",
+          "instrucao": "Associa cada destino a um gosto, da música à gastronomia."
+        },
+        {
+          "id": "2027-01-06:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "A quem escrevias este cartão de embarque?",
+          "instrucao": "Pede o nome de quem levariam e o motivo da escolha."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-07",
+      "tema": "Tudo incluído",
+      "pagina": 7,
+      "conteudos": [
+        {
+          "id": "2027-01-07:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Sete dias sem ouvir «O que é o jantar?»",
+          "instrucao": "Abre com o frigorífico de casa e corta para uma mesa junto ao mar."
+        },
+        {
+          "id": "2027-01-07:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Tudo incluído. Até onde vai o «tudo»?",
+          "instrucao": "Explica como verificar bebidas, horários, restaurantes e serviços extra."
+        },
+        {
+          "id": "2027-01-07:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Pulseira no pulso ou mapa na mão?",
+          "instrucao": "Sondagem: refeições no resort ou restaurantes locais."
+        },
+        {
+          "id": "2027-01-07:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Quatro maneiras de não sair do hotel",
+          "instrucao": "Mostra resorts de praia com perfis de descanso, família, desporto e gastronomia."
+        },
+        {
+          "id": "2027-01-07:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Se o hotel não tiver isto, nem vale a pena",
+          "instrucao": "Pede a cada pessoa um requisito obrigatório para as férias."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-08",
+      "tema": "Tempo a dois",
+      "pagina": 8,
+      "conteudos": [
+        {
+          "id": "2027-01-08:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Quando foi a última vez que falaram sem ser da lista de compras?",
+          "instrucao": "Mostra um pequeno momento a dois longe das tarefas de casa."
+        },
+        {
+          "id": "2027-01-08:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "As pétalas na cama não resolvem paredes finas",
+          "instrucao": "Explica como avaliar privacidade, ruído e localização num hotel romântico."
+        },
+        {
+          "id": "2027-01-08:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quem é o ministro das férias aí em casa?",
+          "instrucao": "Vota entre eu, a outra pessoa ou decidimos em conjunto."
+        },
+        {
+          "id": "2027-01-08:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Paris pediu uma folga",
+          "instrucao": "Apresenta cinco alternativas românticas e um passeio a dois em cada uma."
+        },
+        {
+          "id": "2027-01-08:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Isto é uma indireta com bagagem de mão",
+          "instrucao": "Convida a enviar o story a quem anda a prometer uma escapadinha."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-09",
+      "tema": "Férias com crianças",
+      "pagina": 9,
+      "conteudos": [
+        {
+          "id": "2027-01-09:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Talvez não se lembre. Eu nunca me vou esquecer.",
+          "instrucao": "Conta uma primeira descoberta de uma criança em viagem."
+        },
+        {
+          "id": "2027-01-09:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Sete perguntas antes de levar a casa às costas",
+          "instrucao": "Aborda berço, refeições, voo, transfer, acessos, sombra e assistência médica."
+        },
+        {
+          "id": "2027-01-09:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "A primeira descolagem foi antes dos primeiros passos?",
+          "instrucao": "Pergunta com que idade os filhos viajaram pela primeira vez de avião."
+        },
+        {
+          "id": "2027-01-09:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Pais de férias também têm direito a férias",
+          "instrucao": "Mostra destinos com atividades infantis e espaços tranquilos para adultos."
+        },
+        {
+          "id": "2027-01-09:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Qual é o bicho-papão das férias em família?",
+          "instrucao": "Abre uma caixa de dúvidas sobre sono, refeições, voos ou logística."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-10",
+      "tema": "Domingo de escolhas",
+      "pagina": 10,
+      "conteudos": [
+        {
+          "id": "2027-01-10:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O café arrefeceu. Eu estava em Quioto.",
+          "instrucao": "Filma uma manhã de domingo a guardar ideias de viagem."
+        },
+        {
+          "id": "2027-01-10:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Tens 47 separadores abertos e zero decisões?",
+          "instrucao": "Mostra como reduzir a lista com três filtros: clima, duração e orçamento."
+        },
+        {
+          "id": "2027-01-10:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "O duelo das férias começa agora",
+          "instrucao": "Faz três votações rápidas: praia ou cidade, calor ou frio, hotel ou apartamento."
+        },
+        {
+          "id": "2027-01-10:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Dez sítios onde a Terra parece outro planeta",
+          "instrucao": "Cria um vídeo com dez paisagens invulgares e identifica cada lugar."
+        },
+        {
+          "id": "2027-01-10:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Desenha-me um domingo perfeito longe de casa",
+          "instrucao": "Pede uma descrição da manhã à noite e sugere um destino compatível."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-11",
+      "tema": "Antecedência",
+      "pagina": 11,
+      "conteudos": [
+        {
+          "id": "2027-01-11:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Há quem conte os dias. E quem ainda procure datas.",
+          "instrucao": "Mostra o prazer de ter uma viagem no calendário."
+        },
+        {
+          "id": "2027-01-11:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Reservar já ou jogar à roleta da última hora?",
+          "instrucao": "Compara os dois cenários para datas rígidas e para viajantes flexíveis."
+        },
+        {
+          "id": "2027-01-11:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "A tua mala é organizada ou vive no improviso?",
+          "instrucao": "Pergunta se costumam reservar dias, semanas ou meses antes."
+        },
+        {
+          "id": "2027-01-11:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "O quarto que desaparece primeiro",
+          "instrucao": "Explica porque quartos familiares e datas escolares podem ter menos opções."
+        },
+        {
+          "id": "2027-01-11:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Responde só com um mês",
+          "instrucao": "Pede o mês de férias e usa as respostas para sugerir épocas e destinos."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-12",
+      "tema": "Por trás da pesquisa",
+      "pagina": 12,
+      "conteudos": [
+        {
+          "id": "2027-01-12:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Quanto vale um sábado sem comparar hotéis?",
+          "instrucao": "Mostra o tempo que uma família pode dedicar a outra coisa ao delegar a pesquisa."
+        },
+        {
+          "id": "2027-01-12:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O trabalho que não aparece no preço do voo",
+          "instrucao": "Explica como cruzas horários, condições, localização e necessidades do cliente."
+        },
+        {
+          "id": "2027-01-12:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quantas horas já deste ao teu próximo hotel?",
+          "instrucao": "Faz uma sondagem sobre o tempo passado a pesquisar."
+        },
+        {
+          "id": "2027-01-12:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Anatomia de uma viagem feita à medida",
+          "instrucao": "Grava a preparação de um itinerário sem mostrar dados de clientes."
+        },
+        {
+          "id": "2027-01-12:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Que parte das férias despedias hoje?",
+          "instrucao": "Pergunta se preferiam delegar voos, hotéis, itinerário ou toda a organização."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-13",
+      "tema": "Mitos de viagem",
+      "pagina": 13,
+      "conteudos": [
+        {
+          "id": "2027-01-13:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O teu destino de sonho já sabe que o achas caro?",
+          "instrucao": "Questiona a ideia de excluir um lugar antes de pesquisar."
+        },
+        {
+          "id": "2027-01-13:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Cinco mentiras que já viajaram mais do que tu",
+          "instrucao": "Desmonta mitos sobre preços, antecedência, estrelas, seguros e bagagem."
+        },
+        {
+          "id": "2027-01-13:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Tribunal das viagens: verdade ou mito?",
+          "instrucao": "Publica três afirmações e revela as respostas no story seguinte."
+        },
+        {
+          "id": "2027-01-13:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "O lado menos fotografado dos destinos de luxo",
+          "instrucao": "Mostra alternativas de alojamento e transporte em destinos considerados caros."
+        },
+        {
+          "id": "2027-01-13:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Que país riscaste sem perguntar o preço?",
+          "instrucao": "Recolhe destinos e explica que fatores podem alterar o orçamento."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-14",
+      "tema": "Viajar com tranquilidade",
+      "pagina": 14,
+      "conteudos": [
+        {
+          "id": "2027-01-14:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Quero frio na barriga. Não suores frios.",
+          "instrucao": "Distingue a emoção de partir da ansiedade de não saber o que fazer."
+        },
+        {
+          "id": "2027-01-14:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "A letra pequena que merece um carrossel gigante",
+          "instrucao": "Explica coberturas, exclusões, franquias e assistência do seguro de viagem."
+        },
+        {
+          "id": "2027-01-14:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Qual é o teu pesadelo de aeroporto?",
+          "instrucao": "Vota entre mala perdida, atraso, ligação falhada e documentos esquecidos."
+        },
+        {
+          "id": "2027-01-14:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Cinco reviravoltas que não estavam no roteiro",
+          "instrucao": "Mostra como reagir a atrasos, doença, cancelamentos, extravios e perda de documentos."
+        },
+        {
+          "id": "2027-01-14:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Conta-me o teu maior imprevisto de viagem",
+          "instrucao": "Pede histórias e partilha uma lição útil sem identificar a pessoa."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-15",
+      "tema": "Contas de férias",
+      "pagina": 15,
+      "conteudos": [
+        {
+          "id": "2027-01-15:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O mundo pode esperar. Escolhe só um ponto no mapa.",
+          "instrucao": "Convida a escolher uma prioridade de viagem para este ano."
+        },
+        {
+          "id": "2027-01-15:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O preço que viste não almoça nem apanha táxi",
+          "instrucao": "Constrói um orçamento com transporte, estadia, refeições, atividades e margem para imprevistos."
+        },
+        {
+          "id": "2027-01-15:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Cama de sonho ou jantar inesquecível?",
+          "instrucao": "Pergunta onde preferem investir uma parte extra do orçamento."
+        },
+        {
+          "id": "2027-01-15:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "O mesmo dinheiro, duas férias que mal se reconhecem",
+          "instrucao": "Compara uma estadia curta com mais conforto e outra longa e simples."
+        },
+        {
+          "id": "2027-01-15:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Diz-me o teto. Procuramos o horizonte.",
+          "instrucao": "Pede orçamento total, número de viajantes e duração para orientar a pesquisa."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-16",
+      "tema": "Experiências de uma vida",
+      "pagina": 16,
+      "conteudos": [
+        {
+          "id": "2027-01-16:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Que história queres contar quando tiveres 80 anos?",
+          "instrucao": "Abre com uma experiência que ainda gostarias de viver."
+        },
+        {
+          "id": "2027-01-16:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O passeio ficou fora das contas. E agora?",
+          "instrucao": "Mostra como reservar parte do orçamento para experiências e deslocações."
+        },
+        {
+          "id": "2027-01-16:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Tens um bilhete. Só podes escolher uma aventura.",
+          "instrucao": "Põe a votos safari, auroras, balão ou mergulho."
+        },
+        {
+          "id": "2027-01-16:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Sete razões para pôr o despertador nas férias",
+          "instrucao": "Mostra sete experiências que começam cedo, do nascer do sol ao passeio de balão."
+        },
+        {
+          "id": "2027-01-16:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Qual destas merece sair da pasta dos guardados?",
+          "instrucao": "Pede que escolham uma experiência e indiquem em que mês iriam."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-17",
+      "tema": "Preparar a escolha",
+      "pagina": 17,
+      "conteudos": [
+        {
+          "id": "2027-01-17:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O «um dia» não aparece no calendário",
+          "instrucao": "Transforma uma intenção vaga numa semana possível de férias."
+        },
+        {
+          "id": "2027-01-17:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "A mensagem que poupa quinze mensagens",
+          "instrucao": "Mostra um pedido com datas, partida, viajantes, orçamento e preferências."
+        },
+        {
+          "id": "2027-01-17:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quantas peças faltam no teu puzzle?",
+          "instrucao": "Pergunta se já têm destino, datas e orçamento ou se falta alguma decisão."
+        },
+        {
+          "id": "2027-01-17:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Doze meses, doze lugares à janela",
+          "instrucao": "Sugere uma ideia de viagem para cada mês e explica a escolha pela estação."
+        },
+        {
+          "id": "2027-01-17:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Abre as notas do telemóvel. Vamos viajar.",
+          "instrucao": "Convida a anotar datas, viajantes e orçamento e a enviar o que já souberem."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-18",
+      "tema": "Blue Monday",
+      "pagina": 18,
+      "conteudos": [
+        {
+          "id": "2027-01-18:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Segunda-feira, muda lá esse azul",
+          "instrucao": "Faz uma transição do azul do ecrã do trabalho para o azul do mar."
+        },
+        {
+          "id": "2027-01-18:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Uma oportunidade ou só um número em letras grandes?",
+          "instrucao": "Ensina a verificar datas, serviços incluídos e condições antes de decidir."
+        },
+        {
+          "id": "2027-01-18:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Escolhe o teu azul de estimação",
+          "instrucao": "Mostra quatro imagens para votar: mar, piscina, lago ou céu."
+        },
+        {
+          "id": "2027-01-18:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "O oceano anda a testar a paleta de cores",
+          "instrucao": "Compara diferentes tons do mar e revela onde foram fotografados."
+        },
+        {
+          "id": "2027-01-18:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Se esta segunda acabasse com uma viagem no calendário…",
+          "instrucao": "Pede para completar a frase com um destino e uma companhia."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-19",
+      "tema": "Do «talvez» ao «vamos»",
+      "pagina": 19,
+      "conteudos": [
+        {
+          "id": "2027-01-19:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Quantos aniversários já fez o teu «para o ano»?",
+          "instrucao": "Fala de uma viagem adiada e do que te ajudou a avançar."
+        },
+        {
+          "id": "2027-01-19:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Ontem custava menos. O que aconteceu enquanto dormias?",
+          "instrucao": "Explica disponibilidade e classes tarifárias sem criar urgência artificial."
+        },
+        {
+          "id": "2027-01-19:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quem está a travar a tua mala?",
+          "instrucao": "Pergunta se o maior obstáculo é tempo, dinheiro, companhia ou indecisão."
+        },
+        {
+          "id": "2027-01-19:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Onde vais quando queres que o mundo baixe o volume?",
+          "instrucao": "Mostra três refúgios para abrandar, na montanha, no campo e à beira-mar."
+        },
+        {
+          "id": "2027-01-19:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Hoje podes perguntar aquilo que achas demasiado básico",
+          "instrucao": "Abre uma caixa de dúvidas e responde com exemplos simples."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-20",
+      "tema": "Comparar propostas",
+      "pagina": 20,
+      "conteudos": [
+        {
+          "id": "2027-01-20:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O barato saiu caro e ainda perdeu o voo",
+          "instrucao": "Conta um exemplo hipotético de uma ligação pouco prática e custos extra."
+        },
+        {
+          "id": "2027-01-20:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Dois preços entram. Só um orçamento sai.",
+          "instrucao": "Compara propostas com as mesmas datas, bagagem, regime e condições de alteração."
+        },
+        {
+          "id": "2027-01-20:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quanto vale para ti não fazer escala?",
+          "instrucao": "Coloca frente a frente um voo direto e outro mais barato com escala."
+        },
+        {
+          "id": "2027-01-20:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "As estrelas não dormem no quarto. Tu é que dormes.",
+          "instrucao": "Compara localização, avaliações recentes e comodidades de hotéis de quatro e cinco estrelas."
+        },
+        {
+          "id": "2027-01-20:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Antes de carregares em «confirmar»…",
+          "instrucao": "Convida a pedir uma lista de pontos a rever antes de reservar."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-21",
+      "tema": "Perfis de viajante",
+      "pagina": 21,
+      "conteudos": [
+        {
+          "id": "2027-01-21:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O teu paraíso pode ser o meu pior pesadelo",
+          "instrucao": "Contrasta um dia de silêncio na praia com um itinerário cheio de atividades."
+        },
+        {
+          "id": "2027-01-21:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "A tua manhã de férias diz muito sobre ti",
+          "instrucao": "Associa escolhas de pequeno-almoço, horário e passeio a diferentes perfis."
+        },
+        {
+          "id": "2027-01-21:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "São oito da manhã. Onde estás?",
+          "instrucao": "Faz um quiz: trilho, museu, pequeno-almoço a dois ou ainda na cama."
+        },
+        {
+          "id": "2027-01-21:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Quatro viajantes entram num aeroporto…",
+          "instrucao": "Apresenta um destino para o aventureiro, o curioso, o romântico e o fã de descanso."
+        },
+        {
+          "id": "2027-01-21:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Três palavras tuas. Uma ideia minha.",
+          "instrucao": "Pede três palavras sobre a pessoa e sugere um estilo de viagem."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-22",
+      "tema": "Escapar à rotina",
+      "pagina": 22,
+      "conteudos": [
+        {
+          "id": "2027-01-22:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Hoje saio às seis. Às nove, descolo.",
+          "instrucao": "Filma a passagem da secretária para a mochila de fim de semana."
+        },
+        {
+          "id": "2027-01-22:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Como esticar uma sexta-feira até domingo",
+          "instrucao": "Explica como escolher horários e alojamento para aproveitar o tempo no destino."
+        },
+        {
+          "id": "2027-01-22:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Qual foi a tua viagem mais «porque não»?",
+          "instrucao": "Convida a contar uma escapadinha decidida no próprio dia."
+        },
+        {
+          "id": "2027-01-22:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Cinco cidades que cabem entre duas segundas-feiras",
+          "instrucao": "Mostra cinco cidades e uma sugestão de roteiro curto para cada uma."
+        },
+        {
+          "id": "2027-01-22:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "O próximo trimestre tem espaço para uma fuga?",
+          "instrucao": "Pede uma data possível e o aeroporto mais conveniente."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-23",
+      "tema": "Verões em família",
+      "pagina": 23,
+      "conteudos": [
+        {
+          "id": "2027-01-23:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Um dia vão ser eles a escolher a música da viagem",
+          "instrucao": "Recorda um pequeno ritual familiar que mereça ser repetido nas férias."
+        },
+        {
+          "id": "2027-01-23:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O clube infantil aceita mesmo o teu filho?",
+          "instrucao": "Ensina a confirmar idades, horários, supervisão e atividades antes de reservar."
+        },
+        {
+          "id": "2027-01-23:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Hoje quem vota são os miúdos",
+          "instrucao": "Pede que escolham em família entre praia, parque aquático ou parque temático."
+        },
+        {
+          "id": "2027-01-23:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "A primeira vez que viram o mar não se repete",
+          "instrucao": "Mostra descobertas para viver em família, de andar de barco a explorar uma gruta."
+        },
+        {
+          "id": "2027-01-23:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Se os teus filhos escrevessem o roteiro…",
+          "instrucao": "Pergunta onde iriam e o que gostariam de fazer primeiro."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-24",
+      "tema": "Confiança e acompanhamento",
+      "pagina": 24,
+      "conteudos": [
+        {
+          "id": "2027-01-24:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "A mensagem que gosto de receber depois da aterragem",
+          "instrucao": "Conta o que significa para ti saber como correram as férias de um cliente."
+        },
+        {
+          "id": "2027-01-24:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Reservaste. E agora, desapareço?",
+          "instrucao": "Explica o acompanhamento que realmente prestas antes, durante e depois da viagem."
+        },
+        {
+          "id": "2027-01-24:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quem te salvou o dia longe de casa?",
+          "instrucao": "Pede uma história de atendimento memorável em viagem."
+        },
+        {
+          "id": "2027-01-24:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "O detalhe que não vinha na fotografia do hotel",
+          "instrucao": "Partilha uma experiência tua ou um testemunho real com autorização."
+        },
+        {
+          "id": "2027-01-24:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "O que te faz entregar as tuas férias a alguém?",
+          "instrucao": "Pergunta o que pesa mais: confiança, rapidez, conhecimento ou acompanhamento."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-25",
+      "tema": "Planos por concretizar",
+      "pagina": 25,
+      "conteudos": [
+        {
+          "id": "2027-01-25:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Precisamos de falar sobre as promessas de 1 de janeiro",
+          "instrucao": "Retoma uma meta de viagem do início do mês e mostra o que já avançou."
+        },
+        {
+          "id": "2027-01-25:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Do print à partida em cinco passos",
+          "instrucao": "Organiza o percurso: inspiração, datas, orçamento, comparação e reserva."
+        },
+        {
+          "id": "2027-01-25:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Em que estação está a tua viagem?",
+          "instrucao": "Vota entre sonho, pesquisa, comparação ou reserva."
+        },
+        {
+          "id": "2027-01-25:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "A pasta «Um dia» pediu para sair do telemóvel",
+          "instrucao": "Transforma três destinos guardados em ideias concretas de itinerário."
+        },
+        {
+          "id": "2027-01-25:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Falta uma data, uma resposta ou um empurrãozinho?",
+          "instrucao": "Pede que identifiquem a única decisão que ainda está pendente."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-26",
+      "tema": "Flexibilidade",
+      "pagina": 26,
+      "conteudos": [
+        {
+          "id": "2027-01-26:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "E se as férias começassem numa terça-feira?",
+          "instrucao": "Mostra no calendário como deslocar a partida pode abrir alternativas."
+        },
+        {
+          "id": "2027-01-26:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O aeroporto do lado fica mesmo mais barato?",
+          "instrucao": "Compara o custo total com combustível, portagens, estacionamento e tempo."
+        },
+        {
+          "id": "2027-01-26:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "As tuas datas são de pedra ou de elástico?",
+          "instrucao": "Pergunta se existe margem para mudar a partida um, três ou sete dias."
+        },
+        {
+          "id": "2027-01-26:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "O verão saiu. A praia ficou.",
+          "instrucao": "Mostra destinos interessantes fora da época alta e explica as diferenças de clima e serviços."
+        },
+        {
+          "id": "2027-01-26:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Dá-me um mês e uma pista de descolagem",
+          "instrucao": "Pede o mês e o aeroporto de partida para explorar alternativas."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-27",
+      "tema": "Grandes viagens",
+      "pagina": 27,
+      "conteudos": [
+        {
+          "id": "2027-01-27:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Conheço este lugar de olhos fechados. Ainda nunca lá fui.",
+          "instrucao": "Fala de um destino que imaginas há anos e do detalhe que mais te atrai."
+        },
+        {
+          "id": "2027-01-27:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Antes de atravessares meio planeta…",
+          "instrucao": "Explica como começar pelos documentos, duração, escalas e adaptação ao fuso horário."
+        },
+        {
+          "id": "2027-01-27:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Quatro envelopes. Só podes abrir um.",
+          "instrucao": "Revela Maldivas, Japão, Nova Iorque e Bali e pede um voto."
+        },
+        {
+          "id": "2027-01-27:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Cinco motivos para fazer as pazes com o assento do avião",
+          "instrucao": "Mostra uma experiência especial em cada um de cinco destinos longínquos."
+        },
+        {
+          "id": "2027-01-27:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Qual é a viagem que merece o teu próximo mealheiro?",
+          "instrucao": "Pede o destino e o ano em que gostariam de concretizar o plano."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-28",
+      "tema": "Dúvidas sem filtro",
+      "pagina": 28,
+      "conteudos": [
+        {
+          "id": "2027-01-28:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Aceitam-se planos a meio",
+          "instrucao": "Mostra que uma conversa pode começar só com uma data ou uma preferência."
+        },
+        {
+          "id": "2027-01-28:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Perguntas que ficam no rascunho do WhatsApp",
+          "instrucao": "Responde a dúvidas frequentes sobre pagamentos, alterações e documentação."
+        },
+        {
+          "id": "2027-01-28:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Qual é o ponto de interrogação maior?",
+          "instrucao": "Sondagem: preço, datas, segurança ou escolha do destino."
+        },
+        {
+          "id": "2027-01-28:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Uma praia, três maneiras de passar a semana",
+          "instrucao": "Compara alojamento simples, hotel com refeições e resort, sem divulgar preços."
+        },
+        {
+          "id": "2027-01-28:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Não sabes para onde ir? Ótimo ponto de partida.",
+          "instrucao": "Pede três coisas que a pessoa não quer nas férias e usa-as para reduzir as opções."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-29",
+      "tema": "Facilitar a decisão",
+      "pagina": 29,
+      "conteudos": [
+        {
+          "id": "2027-01-29:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "O teu eu de agosto mandou agradecer",
+          "instrucao": "Imagina a sensação de chegar ao verão com a viagem organizada."
+        },
+        {
+          "id": "2027-01-29:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "O «sim» mais importante depois de escolheres o destino",
+          "instrucao": "Revê grafia dos nomes, datas, documentos, serviços e regras de cancelamento."
+        },
+        {
+          "id": "2027-01-29:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Hoje o dedo para em que continente?",
+          "instrucao": "Lança uma votação entre Europa, África, Ásia e América."
+        },
+        {
+          "id": "2027-01-29:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Dois verões: um aqui ao lado, outro do outro lado do mundo",
+          "instrucao": "Compara experiências de verão na Europa e fora dela, incluindo tempos de viagem."
+        },
+        {
+          "id": "2027-01-29:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Uma palavra chega para começar",
+          "instrucao": "Convida a enviar «FÉRIAS» por mensagem e explica que vais perguntar pelas preferências."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-30",
+      "tema": "Dar o próximo passo",
+      "pagina": 30,
+      "conteudos": [
+        {
+          "id": "2027-01-30:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Uma carta enviada pelo teu eu de regresso",
+          "instrucao": "Escreve uma nota curta de agradecimento pela decisão de fazer a viagem."
+        },
+        {
+          "id": "2027-01-30:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Copia isto antes de pedires um orçamento",
+          "instrucao": "Cria um modelo com partida, datas, viajantes, idades, orçamento e prioridades."
+        },
+        {
+          "id": "2027-01-30:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "Microfone aberto para as dúvidas de última hora",
+          "instrucao": "Abre uma caixa de perguntas sobre o que ainda impede a decisão."
+        },
+        {
+          "id": "2027-01-30:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "O júri das férias já votou",
+          "instrucao": "Usa as respostas reais do mês para mostrar as experiências mais escolhidas."
+        },
+        {
+          "id": "2027-01-30:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "Onde é que a nossa conversa fez escala?",
+          "instrucao": "Convida quem já pediu informações a retomar a conversa com uma dúvida ou nova data."
+        }
+      ]
+    },
+    {
+      "data": "2027-01-31",
+      "tema": "Fecho do mês",
+      "pagina": 31,
+      "conteudos": [
+        {
+          "id": "2027-01-31:0900",
+          "hora": "09:00",
+          "formato": "story",
+          "objetivo": "INSPIRAÇÃO",
+          "titulo": "Ainda tens onze meses para colecionar histórias",
+          "instrucao": "Mostra o calendário de fevereiro a dezembro e assinala uma aventura possível."
+        },
+        {
+          "id": "2027-01-31:1200",
+          "hora": "12:00",
+          "formato": "carrossel",
+          "objetivo": "DICA",
+          "titulo": "Janeiro deu-nos cinco lições para levar na mala",
+          "instrucao": "Resume cinco aprendizagens sobre datas, custos, hotéis, documentos e escolhas."
+        },
+        {
+          "id": "2027-01-31:1500",
+          "hora": "15:00",
+          "formato": "story",
+          "objetivo": "INTERAÇÃO",
+          "titulo": "O teu 2027 já tem cartão de embarque?",
+          "instrucao": "Vota entre viagem marcada, quase decidida ou ainda à procura de ideias."
+        },
+        {
+          "id": "2027-01-31:1800",
+          "hora": "18:00",
+          "formato": "reel",
+          "objetivo": "DESCOBERTA",
+          "titulo": "Os destinos que fizeram o teu polegar parar",
+          "instrucao": "Recupera os conteúdos com mais respostas ou partilhas e revela os destinos."
+        },
+        {
+          "id": "2027-01-31:2100",
+          "hora": "21:00",
+          "formato": "story",
+          "objetivo": "CONVERSA",
+          "titulo": "O mês acaba aqui. Para onde seguimos?",
+          "instrucao": "Pede um destino ou uma experiência e combina o próximo passo por mensagem."
+        }
+      ]
+    }
+  ]
+}

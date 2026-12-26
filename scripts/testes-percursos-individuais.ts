@@ -44,7 +44,7 @@ assert.equal((await POST(request({ email: demo, acao: "consultar", tpEmail: "out
 assert.equal((await adminAPI(request({}, "https://fora.test"))).status, 403);
 const senha = process.env.ADMIN_PASSWORD; delete process.env.ADMIN_PASSWORD; assert.equal(proxy(new NextRequest("http://localhost/api/admin/acompanhamento")).status, 401); if (senha !== undefined) process.env.ADMIN_PASSWORD = senha;
 
-if (process.argv.includes("--db")) await import("./_env");
+if (process.argv.includes("--db") || process.argv.includes("--db-ws")) await import("./_env");
 process.env.DATABASE_URL ||= "postgres://test:test@localhost/test";
 const pool = db(), originalQuery = pool.query, originalConnect = pool.connect, originalFetch = globalThis.fetch;
 const direto = "direto@example.test", avo = "avo@example.test", atribuido = "atribuido@example.test", novo = "novo@example.test";
@@ -89,8 +89,10 @@ try {
   await guardarIndividual({ admin: true }, conf); await guardarIndividual({ admin: true }, conf);
   assert.equal((await ler(atribuido)).permissoes.gerir, true); assert.equal((await ler(atribuido)).missao?.vendas, 3500);
   const iniciar = { acao: "iniciar-missao", idPedido: randomUUID(), revisao: 1 };
-  await guardarIndividual({ email: demo }, iniciar); await guardarIndividual({ email: demo }, iniciar);
+  await assert.rejects(guardarIndividual({ email: atribuido }, iniciar), (e: unknown) => e instanceof ErroIndividual && e.status === 403);
+  await guardarIndividual({ admin: true }, iniciar); await guardarIndividual({ admin: true }, iniciar);
   assert.equal((await ler()).missao?.inicio, ontem);
+  assert.equal((await ler()).eventos.find(e => e.pedido.acao === "iniciar-missao")?.autor.papel, "admin", "Início administrativo não é atribuído ao TP");
   await assert.rejects(guardarIndividual({ admin: true }, { ...conf, idPedido: randomUUID(), revisao: 1, configuracao: { ...conf.configuracao, inicioMissao: hoje } }), (e: unknown) => e instanceof ErroIndividual && e.status === 409);
   const entrada = { acao: "entrada", idPedido: randomUUID(), revisao: 0, entrada: { experiencia: "Sem experiência", disponibilidade: 5, objetivo: "Aprender a reservar", dificuldades: "Primeira proposta", construirEquipa: true } };
   await guardarIndividual({ email: demo }, entrada); assert.equal((await ler()).sugestao, "ambos"); assert.equal((await ler(avo)).entrada, null);
@@ -128,9 +130,10 @@ try {
   assert(planos.filter(p => p.sql.startsWith("insert into dashboard_config") && String(p.args[0]).startsWith(PREFIXO_INDIVIDUAL)).every(p => !String(p.args[1]).includes("documentosClientes")));
   console.log("OK: entrada/sugestão, Missão 10K distinta dos 15K, tarefas/fases, mentor atual e revogação, atividade única partilhada, dois dias atómicos, referências únicas, ajustes/cancelamentos, zeros, versões, autoria, idempotência JSONB, estados, resumo semanal, sem alterar Jornada ou validar declarações; sem envios.");
 } finally { pool.query = originalQuery; pool.connect = originalConnect; globalThis.fetch = originalFetch; await fecharDb(); }
-if (process.argv.includes("--db")) {
+if (process.argv.includes("--db") || process.argv.includes("--db-ws")) {
   const { neon } = await import("@neondatabase/serverless"), sql = neon(process.env.DATABASE_URL!);
-  const resultados = await sql.transaction(planos.map(p => sql.query(p.sql.startsWith("create temp table") ? p.sql + " on commit drop" : p.sql, p.args)));
+  const resultados = process.argv.includes("--db-ws") ? await (await import("./_sql-temporario-neon")).executarPlanosTemporariosNeon(planos)
+    : await sql.transaction(planos.map(p => sql.query(p.sql.startsWith("create temp table") ? p.sql + " on commit drop" : p.sql, p.args)));
   const normalizar = (v: unknown): unknown => v instanceof Date ? v.toISOString() : Array.isArray(v) ? v.map(normalizar) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, valor]) => [k, normalizar(valor)])) : v;
   planos.forEach((p, i) => { if (p.sql.startsWith("select") || p.sql.startsWith("with recursive")) assert.deepEqual(normalizar(resultados[i]), normalizar(p.rows), `SQL diferente no passo ${i}`); });
   console.log(`OK DB: ${planos.length} consultas reais com tabelas temporárias isoladas, sem alterações aos dados reais ou envios.`);

@@ -9,6 +9,8 @@ import { eventosEquipa2027, eventosPresenciais2027 } from "@/lib/eventos-equipa-
 import { acontecimentosSessoes, acontecimentosExternas, comIntervaloCompleto, obterProximosCompromissos, type SessaoCalendario, type ExternaCalendario } from "@/lib/calendario-consultor-servidor";
 import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 import { aplicarDetalhesCalendario } from "@/lib/calendario-detalhes-servidor";
+import { complementarCalendarioSara } from "@/lib/calendario-sara-2027";
+import { retiradasCalendarioSara } from "@/lib/calendario-sara-servidor";
 
 export async function POST(request: Request): Promise<Response> {
   const corpo = await request.json().catch(() => null);
@@ -31,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
   if (compacto && !temDashboard2027(email)) return NextResponse.json({ erro: "Este resumo ainda está em teste." }, { status: 403 });
   try {
     const inicio = `${mes}-01`, fim = `${mudarMes(mes, 1)}-01`;
-    const [sessoes, externas, forum] = await Promise.all([
+    const [sessoes, externas, forum, retiradas] = await Promise.all([
       db().query<SessaoCalendario>(
         `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
            exists(select 1 from registrations r where r.webinar_id = w.id
@@ -49,6 +51,7 @@ export async function POST(request: Request): Promise<Response> {
          order by sessao_externa_em`, [inicio, fim],
       ),
       obterCalendarioForum(mes),
+      retiradasCalendarioSara(email),
     ]);
     const acontecimentos: AcontecimentoCalendario[] = [
       ...acontecimentosSessoes(sessoes.rows),
@@ -70,7 +73,7 @@ export async function POST(request: Request): Promise<Response> {
     ];
     const proximos = compacto ? await obterProximosCompromissos(email, forum.formacoes) : undefined;
     const [atividadesComDetalhes, presenciaisComDetalhes] = await Promise.all([
-      aplicarDetalhesCalendario(email, temDashboard2027(email) ? acontecimentos.map(comIntervaloCompleto) : acontecimentos), aplicarDetalhesCalendario(email, presenciais),
+      aplicarDetalhesCalendario(email, complementarCalendarioSara(email, temDashboard2027(email) ? acontecimentos.map(comIntervaloCompleto) : acontecimentos, { mes, retiradas })), aplicarDetalhesCalendario(email, complementarCalendarioSara(email, presenciais, { presenciais: true, retiradas }).filter(a => (a.diaFim ?? diaEmPortugal(new Date(a.comecaEm.length === 10 ? `${a.comecaEm}T12:00:00Z` : a.comecaEm))) >= hoje)),
     ]);
     return NextResponse.json({ mes, acontecimentos: atividadesComDetalhes, presenciais: presenciaisComDetalhes, ...(compacto ? { proximos } : {}), forum: { atualizadoEm: forum.atualizadoEm, aviso: forum.aviso } }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (erro) {
