@@ -239,6 +239,16 @@ Se o transporte HTTP da Neon expirar na verificação longa dos percursos, usar
 `npx tsx scripts/testes-percursos-individuais.ts --db-ws`: mesmas consultas e
 comparações, numa transação temporária pelo WebSocket TLS oficial, só nos testes.
 
+Por respostas seguintes de 26/12/2026 sobre os PDFs, Formadores de 4–6/01 e
+Onboarding de 22/01 ficam anunciados às 21h de Lisboa, com os detalhes e links
+a disponibilizar depois pelo responsável. Sala BTL / Open Season fica às 19h,
+com “Vários responsáveis” e link ainda não fornecido. Não acrescentar Sessão TOP.
+As alternativas de terça/quinta e os detalhes Pioneer continuam por confirmar;
+não voltar a perguntar até haver informação nova. Os feriados assinalados são
+de Portugal: Sexta-feira Santa em 26/03/2027 e Domingo de Páscoa em 28/03/2027,
+sem cancelar automaticamente sessões. Manter IDs, destinatários, inscrições e
+o limite de visibilidade à conta de teste.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

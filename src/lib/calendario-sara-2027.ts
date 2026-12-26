@@ -20,10 +20,10 @@ export function atividadesCalendarioSara2027(): AcontecimentoCalendario[] {
   const itens: AcontecimentoCalendario[] = [
     atividade("pioneer-suica", "2027-01-29", "Pioneer Suíça", null, "Encontro iCliGo de 29 a 31 de janeiro. Local exato e acesso por confirmar.", "Presencial · Suíça", "2027-01-31"),
     atividade("pioneer-reino-unido", "2027-03-19", "Pioneer Reino Unido", null, "Encontro iCliGo de 19 a 21 de março. Local exato e acesso por confirmar.", "Presencial · Reino Unido", "2027-03-21"),
-    ...[4, 5, 6].map(d => atividade(`formadores-01-${d}`, `2027-01-0${d}`, "Formadores", null)),
-    atividade("onboarding-01-22", "2027-01-22", "Onboarding", null),
-    ...["2027-03-26", "2027-03-28"].map(dia => ({ ...atividade(`feriado-${dia}`, dia, "Feriado · a validar", null), categoria: "evento" as const, local: "Âmbito do feriado por confirmar", formato: undefined,
-      descricao: `Indicação provisória do PDF, sem confirmar o país aplicável ou o cancelamento de sessões.\n${fonte}` })),
+    ...[4, 5, 6].map(d => atividade(`formadores-01-${d}`, `2027-01-0${d}`, "Formadores", "21:00", "Sessão prevista. Os detalhes e o link de acesso serão disponibilizados.")),
+    atividade("onboarding-01-22", "2027-01-22", "Onboarding", "21:00", "Sessão prevista. Os detalhes e o link de acesso serão disponibilizados."),
+    ...[{ dia: "2027-03-26", titulo: "Sexta-feira Santa · Portugal" }, { dia: "2027-03-28", titulo: "Domingo de Páscoa · Portugal" }].map(({ dia, titulo }) => ({ ...atividade(`feriado-${dia}`, dia, titulo, null), categoria: "evento" as const, local: "Portugal", formato: undefined,
+      descricao: `Feriado nacional em Portugal.\n${fonte}` })),
   ];
   for (let d = "2027-01-04"; d <= "2027-03-31"; d = somarDias(d, 1)) {
     const semana = new Date(`${d}T12:00:00Z`).getUTCDay();
@@ -33,7 +33,7 @@ export function atividadesCalendarioSara2027(): AcontecimentoCalendario[] {
     if (d >= "2027-01-21" && semana === 4) itens.push(atividade(`quinta-${d}`, d, "Be a Pro ou Café Online", "21:00", "Apenas uma sessão às 21h. A escolha depende do calendário oficial iCliGo; não são duas inscrições ou duas sessões simultâneas."));
     if (["2027-01-29", "2027-02-05", "2027-02-19", "2027-02-26", "2027-03-05", "2027-03-12"].includes(d)) itens.push(atividade(`consultorio-${d}`, d, "Consultório", "13:00"));
     if (d >= "2027-01-11" && d <= "2027-01-25") itens.push(atividade(`reservas-bm-${d}`, d, "Sala de reservas · Blue Monday", "19:00", "Sala de reservas diária durante a campanha de 11 a 25 de janeiro. Não indica descontos ou condições comerciais."));
-    if (d >= "2027-02-19" && d <= "2027-03-12" && semana >= 1 && semana <= 5) itens.push(atividade(`duvidas-btl-${d}`, d, "Sala de dúvidas · BTL / Open Season", null, "Sessão assinalada no calendário da Sara. Horário por confirmar; não indica descontos ou condições comerciais."));
+    if (d >= "2027-02-19" && d <= "2027-03-12" && semana >= 1 && semana <= 5) itens.push({ ...atividade(`duvidas-btl-${d}`, d, "Sala de dúvidas · BTL / Open Season", "19:00", "Sessão com vários responsáveis. O link de acesso será disponibilizado."), responsavel: "Vários responsáveis" });
     if (d >= "2027-01-17" && semana === 0) {
       const linguas = ["Português", "Inglês", "Espanhol", "Francês"], indice = Math.floor((Date.parse(d) - Date.parse("2027-01-17")) / 604800000) % 4;
       const a = atividade(`webinar-${d}`, d, `Webinar InTravel · ${linguas[indice]}`, "21:25");

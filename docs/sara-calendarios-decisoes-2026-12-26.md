@@ -33,12 +33,14 @@ escada de patamares. A Jornada mantém as regras anteriores.
 - Comunidade, Core Rank, Consultório, Formadores, Onboarding, salas Blue Monday
   e BTL e webinars por idioma nas datas/horas do PDF, sem extrapolar para abril.
 - Sala Blue Monday nos 15 dias de 11–25 de janeiro, às 19h. Sala BTL apenas nos
-  16 dias assinalados, de 19 de fevereiro a 12 de março, com horário por confirmar.
+  16 dias assinalados, de 19 de fevereiro a 12 de março, às 19h conforme a
+  confirmação posterior do utilizador.
 - Terças e quintas mostram uma única alternativa quando ainda não existe uma
   sessão oficial. Uma fonte real disponível conserva o seu ID, acesso e inscrição;
   uma sessão cancelada não reaparece a partir do PDF.
 - Be a Rock identificado como presencial/online; Fátima no Mindset e Porto na
-  Convenção. Feriados de 26/28 de março permanecem expressamente por validar.
+  Convenção. Feriados de 26/28 de março identificados como Sexta-feira Santa e
+  Domingo de Páscoa em Portugal, conforme a confirmação posterior.
 - As novas atividades estão apenas no piloto, no calendário mensal, próximos
   compromissos, presenciais, pesquisa e sino. Não foram criadas inscrições ou
   ligações de acesso fictícias. Detalhes complementares usam `/admin/calendario`.
@@ -59,16 +61,25 @@ e o calendário no sino. Nada é publicado automaticamente nas redes sociais.
 O arquivo de 2026 e o ranking anterior mantêm os seus dados e chaves. O admin
 mostra o progresso de janeiro do piloto num bloco separado, sem misturar totais.
 
-## Informações ainda não fornecidas pelos PDFs
+## Respostas seguintes de 26/12/2026
 
-1. Horários, responsáveis e acessos das sessões Formadores de 4–6 de janeiro
-   e Onboarding de 22 de janeiro.
-2. Horário, responsável e acesso da Sala de dúvidas BTL / Open Season.
-3. Data, hora, responsável e acesso da Sessão TOP.
-4. Escolha por data entre Be Expert / Reservas na Prática e Be a Pro / Café
-   nas terças/quintas ainda sem correspondência com o calendário oficial.
-5. Locais exatos, horários e acesso/inscrição dos Pioneer Suíça e Reino Unido.
-6. País a que se aplicam as indicações de feriado de 26/28 de março.
+1. Formadores de 4–6 de janeiro e Onboarding de 22 de janeiro: anunciar a
+   existência da sessão às 21h de Lisboa; detalhes e links serão acrescentados
+   depois pelo responsável.
+2. Sala de dúvidas BTL / Open Season: 19h de Lisboa, vários responsáveis;
+   link a acrescentar depois.
+3. Sessão TOP: não colocar nada por enquanto, incluindo qualquer data fictícia.
+4. Alternativas das terças/quintas: ainda não conhecidas. Continuam por confirmar
+   nas datas sem fonte oficial disponível, com uma única sessão por horário.
+5. Detalhes Pioneer: ainda não há informação. Manter apenas o que o PDF fornece.
+6. Os feriados referem-se a Portugal. Identificar 26/03/2027 como Sexta-feira Santa
+   e 28/03/2027 como Domingo de Páscoa, sem alterar as sessões previstas.
+
+A natureza dos feriados foi verificada na
+[DGAEP](https://www.dgaep.gov.pt/stap/infoPage.cfm?KeepThis=true&objid=9a36961c-71bc-40de-8ee0-5cdeb2dea832)
+e as datas no [calendário de Portugal de 2027](https://www.timeanddate.com/holidays/portugal/2027).
+Estas respostas encerram as perguntas anteriores; aguardar informação nova para
+os elementos que o responsável indicou que acrescentará depois.
 
 No momento da consulta, a conta de teste tinha duas subscrições push e a conta
 do mentor não tinha nenhuma. A vista de acompanhamento inclui agora o botão
