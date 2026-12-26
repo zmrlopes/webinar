@@ -44,6 +44,7 @@ import { PesquisaGlobal } from "./pesquisa-global";
 import { AcompanhamentoCoreRank } from "./core-rank-acompanhamento";
 import { ComunidadesPiloto } from "./comunidades";
 import { MarketingPiloto } from "./marketing";
+import { PercursoIndividualPainel, PainelGestaoPercursos } from "./percursos-individuais";
 import { SinoInformacoes } from "./informacoes";
 import type { EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
 import type { DestinoPesquisa } from "@/lib/pesquisa-global";
@@ -453,7 +454,9 @@ export default function NovaAreaConsultor() {
             {seccao === "orcamentos" && <PedidosOrcamentoNovaArea email={email} />}
             {seccao === "propostas" && <PropostaNovaArea email={email} abrirPlanner={() => abrirSeccao("travel-planner")} />}
             {coreAberto && <div hidden={seccao !== "core-rank"}>{ehContaTeste ? <AcompanhamentoCoreRank key={email} email={email} abrirArquivo={abrirRelatoriosCore} historico2026={<CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} somenteLeitura />} /> : <CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} />}</div>}
-            {seccao === "mentor-checklist" && <ChecklistMentor email={email} />}
+            {ehContaTeste && seccao === "comeca-aqui" && !informacoes?.onboardingConcluido && <PercursoIndividualPainel key={`missao:${email}`} email={email} abrir={abrirSeccao} />}
+            {ehContaTeste && seccao === "core-rank" && <PercursoIndividualPainel key={`core:${email}`} email={email} percurso="core" abrir={abrirSeccao} />}
+            {seccao === "mentor-checklist" && <><PainelGestaoPercursos key={email} email={email} /><ChecklistMentor email={email} /></>}
             {!ehContaTeste && informacoes?.acessoCore && (seccao === "mentor-checklist" || seccao === "core-rank") && <details className={dashboard2027.acompanhamentoAscendente}><summary>Acompanhar Core Rank · conta de teste</summary><AcompanhamentoCoreRank key={email} email={email} /></details>}
             {seccao === "proximo-webinar" && <ProximoWebinar webinar={dados.proximoWebinar} email={email} aoInscrever={() => setDados(atual => atual?.proximoWebinar ? { ...atual, proximoWebinar: { ...atual.proximoWebinar, inscrito: true } } : atual)} />}
             {seccao === "proximas-formacoes" && <ProximasFormacoes formacoes={dados.proximasFormacoes} email={email} aoInscrever={id => setDados(atual => atual ? {

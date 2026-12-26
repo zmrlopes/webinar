@@ -174,6 +174,35 @@ for recusada no ambiente local, usar `node --import tsx scripts/testes-blackfrid
 (Node 24+, transporte TLS WebSocket oficial, mesmo schema de teste isolado).
 Não alterar a ligação ou os critérios de produção para executar testes.
 
+Por indicação de 26/12/2026, executar também o segundo documento da Sara,
+`docs/Ordens_Dashboard_Tropa_de_Elite.docx`, avançando com tudo o que estiver
+definido e reunindo as questões restantes numa única lista no fim. O piloto
+continua apenas em `src/lib/demo.ts`; a Jornada e os patamares não mudam.
+O plano e as dúvidas estão em `docs/ordens-dashboard-sara-2026-12-26.md`.
+A Missão 10K tem configuração/início próprios até 60 dias e meta de 10.000 €;
+não muda a saída do grupo Onboarding aos 15.000 € próprios importados.
+O novo registo individual é único por TP/data e partilhado pelos percursos,
+com dois dias por pedido, referências internas únicas, cancelamentos,
+versões/idempotência e separação de declarações/resultados MyOffice.
+Não recolher dados ou documentos de clientes. Sem informação não é zero.
+Admin atribui mentor da equipa e confirma o início; o próprio TP começa.
+Questionário, tarefas por fase, metas ajustáveis, revisão por amostra de tarefas,
+ações acordadas e resumo semanal estão em `/admin/acompanhamento` e nos painéis
+autorizados. Mentores atribuídos recebem só acesso ao acompanhamento do piloto;
+resolver permissões atuais também nas escritas. A linha indireta mantém apenas
+o Core Rank, sem questionário ou notas exclusivas de Onboarding.
+Manter inicialmente os check-ins livres e os envios externos desativados,
+conforme decisões anteriores, até serem respondidas as diferenças entre os
+documentos. Frequência diária/de dois dias e estados estão configuráveis.
+Vendas/adesões oficiais continuam exclusivamente MyOffice; validar uma tarefa
+por amostra não valida uma venda. Resultados Core Rank posteriores aos 60 dias
+têm recolha suplementar própria, cortada antes de um novo percurso, e não
+substituem os resultados no prazo. Histórico anterior não é apagado e o mesmo
+dia não volta a somar na projeção Core Rank. Correr também
+`npx tsx scripts/testes-percursos-individuais.ts` e
+`npx tsx scripts/testes-core-rank-fora-prazo.ts`, ambos com `--db` isolado,
+além dos testes existentes de Core Rank, Onboarding, Jornada e nova área.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

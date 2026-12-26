@@ -1,0 +1,26 @@
+.painel { margin: 22px 0; padding: 20px; border: 1px solid #d8ddcf; border-radius: 18px; background: #fff; }
+.painel h2 { margin-top: 0; }
+.grelha { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px; margin: 16px 0; }
+.grelha label, .dia label { display: grid; gap: 5px; }
+.campo { width: 100%; box-sizing: border-box; min-height: 42px; border: 1px solid #bdc8b5; padding: 9px; border-radius: 8px; background: white; color: #213c2e; font: inherit; }
+.campo:focus-visible { outline: 2px solid #4b5320; outline-offset: 2px; }
+.estado { display: inline-block; border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 750; background: #e8f1e4; color: #254c2c; }
+.estado[data-cor="amarelo"] { background: #fff0b7; color: #665006; }
+.estado[data-cor="laranja"] { background: #ffe2c6; color: #80410b; }
+.estado[data-cor="vermelho"] { background: #ffe0dc; color: #8e2928; }
+.estado[data-cor="rosa"] { background: #fce5ef; color: #823553; }
+.indicador, .proxima { padding: 13px; border-radius: 12px; background: #edf1e6; border: 1px solid #d6dfc8; }
+.indicador strong { display: block; font-size: 26px; }
+.indicador span { font-size: 12px; }
+.proxima { border-left: 4px solid #c16a8b; }
+.acoes, .reunioes { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.reunioes span { padding: 7px; border-radius: 8px; background: #f5f4ed; }
+.dia { min-width: 0; border: 1px solid #d1d9c8; border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.referencia { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 12px 0; border-top: 1px solid #e5eadf; }
+.referencia > label { flex: 1 1 150px; }
+.tabela { overflow: auto; margin: 16px 0; }
+.tabela table { width: 100%; border-collapse: collapse; min-width: 850px; font-size: 12px; }
+.tabela th, .tabela td { text-align: left; vertical-align: top; padding: 12px; border-bottom: 1px solid #d9dfd3; }
+.tabela th { background: #eef1e7; }
+.tabela small { display: block; margin: 6px 0; }
+@media (max-width: 600px) { .painel { padding: 12px; } .campo { font-size: 16px; } .dia { padding: 10px; } .referencia { display: grid; } }

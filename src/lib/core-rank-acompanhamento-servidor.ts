@@ -8,6 +8,9 @@ import { diaValidoCore, ErroPercursoCore, estadoPercursoCore, prazoPercursoCore,
   type DadosPercursoCore, type EventoPercursoCore, type ResultadosPercursoCore } from "./core-rank-acompanhamento";
 import { lerMembrosPeriodo } from "./core-rank-grupo-atualizar";
 import type { Periodo } from "./dashboard-sincronizar";
+import { periodosCoreForaPrazo, PREFIXO_RESULTADO_TARDIO } from "./core-rank-fora-prazo";
+import { atividadePartilhadaCore } from "./atividade-partilhada-core";
+import { estadoIndividual, type EventoIndividual } from "./percursos-individuais";
 
 const PREFIXO = `dashboard2027:core-rank:${demo}:evento:`;
 const atorEmail = (a: AtorOnboarding) => a.admin ? "admin" : a.email.trim().toLowerCase();
@@ -29,12 +32,18 @@ export async function eventosPercursoCore(q: Consulta = db()): Promise<EventoPer
   const { rows } = await q.query<{ valor: EventoPercursoCore }>("select valor from dashboard_config where starts_with(chave, $1) order by (valor->>'ordem')::bigint desc", [PREFIXO]);
   return rows.map(r => r.valor);
 }
-function resumoPercurso(eventos: EventoPercursoCore[], id: string, hoje: string) {
+async function individuaisCore(q: Consulta): Promise<EventoIndividual[]> {
+  const { rows } = await q.query<{ valor: EventoIndividual }>("select valor from dashboard_config where starts_with(chave, $1) order by (valor->>'ordem')::bigint desc", [`dashboard2027:individual:${demo}:evento:`]);
+  return rows.map(r => r.valor);
+}
+function resumoPercurso(eventos: EventoPercursoCore[], id: string, hoje: string, individuais: EventoIndividual[] = []) {
   const inicio = eventos.find(e => e.id === id && e.pedido.acao === "iniciar")!;
   const dia = dataLisboa(new Date(inicio.em)), proprios = eventos.filter(e => e.percursoId === id);
   const pedido = proprios.find(e => e.pedido.acao === "resultados")?.pedido;
   const resultados = pedido?.acao === "resultados" ? pedido.resultados : null;
-  return { inicio: dia, iniciadoEm: inicio.em, fim: prazoPercursoCore(dia, hoje).fim, resultados, ...resumirCheckinsCore(proprios) };
+  const fim = prazoPercursoCore(dia, hoje).fim;
+  const limite = periodosDosEventos(eventos, hoje).find(p => p.chave === `core-rank-piloto-${id}`)?.fim ?? fim;
+  return { inicio: dia, iniciadoEm: inicio.em, fim, resultados, ...resumirCheckinsCore(atividadePartilhadaCore(proprios, individuais, id, dia, limite)) };
 }
 function podeIniciar(eventos: EventoPercursoCore[], hoje: string): boolean {
   const atual = eventos.find(e => e.pedido.acao === "iniciar");
@@ -58,11 +67,11 @@ export async function consultarPercursoCore(ator: AtorOnboarding, cursor?: unkno
   try {
     await q.query("begin isolation level repeatable read");
     const { conta, papel } = await autorizarCorePiloto(ator, q, true);
-    const eventos = await eventosPercursoCore(q), hoje = dataLisboa();
+    const eventos = await eventosPercursoCore(q), individuais = await individuaisCore(q), hoje = dataLisboa();
     const inicios = eventos.filter(e => e.pedido.acao === "iniciar"), atualId = inicios[0]?.id ?? null;
     const selecionado = percursoId === undefined ? atualId : percursoId;
     if (selecionado !== null && !inicios.some(e => e.id === selecionado)) throw new ErroPercursoCore("Percurso não encontrado.", 404);
-    const resumo = selecionado ? resumoPercurso(eventos, String(selecionado), hoje) : { inicio: null, iniciadoEm: null, fim: null, resultados: null, ...resumirCheckinsCore([]) };
+    const resumo = selecionado ? resumoPercurso(eventos, String(selecionado), hoje, individuais) : { inicio: null, iniciadoEm: null, fim: null, resultados: null, ...resumirCheckinsCore([]) };
     const pagina = eventos.filter(e => e.percursoId === selecionado && (cursor === undefined || e.ordem < Number(cursor)));
     await q.query("commit");
     return { conta: { email: conta.email, nome: conta.nome }, papel, atorEmail: atorEmail(ator), hoje, ...resumo,
@@ -95,6 +104,7 @@ export async function guardarPercursoCore(ator: AtorOnboarding, valor: unknown):
       if (!inicioPedido) throw new ErroPercursoCore("Inicia o Core Rank antes de registar o acompanhamento.", 409);
       const periodo = periodosDosEventos(eventos, hoje).find(p => p.chave === `core-rank-piloto-${pedido.percursoId}`);
       if (!periodo || pedido.ponto.dia < periodo.inicio || pedido.ponto.dia > periodo.fim) throw new ErroPercursoCore("Escolhe um dia decorrido dentro deste percurso.");
+      if (papel === "tp" && estadoIndividual(await individuaisCore(q)).dias.some(d => d.dia === pedido.ponto.dia)) throw new ErroPercursoCore("Este dia usa o registo partilhado. Corrige-o em Atualizar atividade, sem duplicar o dia no formulário anterior.", 409);
       if (papel !== "tp" && (pedido.ponto.pedirApoio || Object.values(pedido.ponto.atividade).some(v => v !== null) || Object.values(pedido.ponto.tarefas).some(Boolean))) throw new ErroPercursoCore("Só o TP regista a sua atividade, as tarefas e os pedidos de apoio. A linha ascendente e o admin registam orientações.", 403);
       const atual = eventos.find(e => e.pedido.acao === "registo" && e.pedido.registoId === pedido.registoId);
       if (atual && (atual.autor.email !== atorEmail(ator) || atual.percursoId !== pedido.percursoId)) throw new ErroPercursoCore("Só podes corrigir os teus próprios registos neste percurso.", 403);
@@ -113,7 +123,8 @@ export async function guardarPercursoCore(ator: AtorOnboarding, valor: unknown):
   finally { q.release(); }
 }
 export async function periodosRecolhaPercursoCore(hoje = dataLisboa()): Promise<Periodo[]> {
-  return periodosDosEventos(await eventosPercursoCore(), hoje);
+  const eventos = await eventosPercursoCore();
+  return [...periodosDosEventos(eventos, hoje), ...periodosCoreForaPrazo(eventos, hoje)];
 }
 export type BrutoPercursoCore = Record<string, { corpo: unknown; recebidoEm: string }>;
 /** A coluna sales é própria e respeita o filtro. Nunca repartir o acumulado nem somar a equipa. */
@@ -154,6 +165,17 @@ export async function atualizarResultadosPercursoCore(bruto: BrutoPercursoCore, 
         const evento: EventoPercursoCore = { id: randomUUID(), percursoId, ordem: ++ordem, ordemInicial: ordem, em: new Date().toISOString(),
           autor: { email: "admin", nome: "Importação MyOffice", papel: "admin" }, pedido: { acao: "resultados", resultados } };
         await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb)", [PREFIXO + evento.id, JSON.stringify(evento)]);
+      }
+    }
+    for (const periodo of periodosCoreForaPrazo(eventos, hoje)) {
+      const resultados = prepararResultadosPercursoCore(bruto, periodo), id = periodo.chave.slice("core-rank-tardio-".length), chave = PREFIXO_RESULTADO_TARDIO + id;
+      if (!resultados) { avisos.push(`Core Rank · após o prazo (${periodo.inicio}): recolha incompleta; mantêm-se os últimos dados.`); continue; }
+      const { rows } = await q.query<{ valor: ResultadosPercursoCore }>("select valor from dashboard_config where chave = $1", [chave]);
+      const anterior = rows[0]?.valor;
+      if (anterior && (anterior.fim > resultados.fim || anterior.atualizadoEm >= resultados.atualizadoEm)) continue;
+      if (gravar) {
+        await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()", [chave, JSON.stringify(resultados)]);
+        await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb)", [`${chave}:historico:${randomUUID()}`, JSON.stringify(resultados)]);
       }
     }
     await q.query("commit"); return avisos;
