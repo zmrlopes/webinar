@@ -264,6 +264,19 @@ exceção temporária perante erros técnicos, sem concluir nada. Atualizar de
 na conta de teste; correr `scripts/testes-informacoes-comunidades.ts`, também
 com `--db`, e as regressões de ações obrigatórias, avisos, dashboard e nova área.
 
+Por autorização de 27/12/2026, publicar para toda a equipa apenas o sino e os
+pop-ups de novas informações, com confirmação individual de leitura e respostas
+verificadas nas fontes existentes. A API confirma a pertença à equipa antes
+de consultar fontes; calendário usa os destinatários da própria conta. Não
+alargar o menu, pesquisa, Onboarding, Missão, Core Rank novo, comunidades ou os
+calendários da Sara. Os acompanhamentos privados mantêm as permissões atuais.
+Preservar leituras e histórico por conta. Preparar a referência das contas no
+lançamento com `scripts/inicializar-notificacoes-equipa.ts --aplicar`, depois
+da verificação `--verificar-bd` em tabelas temporárias; não redefinir referências
+existentes nem gerar avisos dos conteúdos antigos. A primeira visita de uma
+conta nova começa em silêncio. Correr também o teste de Chrome
+`node scripts/testes-notificacoes-popup.mjs --equipa` e as regressões existentes.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

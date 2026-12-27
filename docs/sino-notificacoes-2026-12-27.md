@@ -1,6 +1,8 @@
 # Sino e confirmação das novas informações
 
-Decisão de 27/12/2026, aplicada apenas à conta de teste de `src/lib/demo.ts`.
+Decisão de 27/12/2026, inicialmente aplicada à conta de teste de `src/lib/demo.ts`.
+Por autorização posterior do mesmo dia, o sino e os pop-ups são publicados para
+toda a equipa. O restante dashboard da Sara continua no piloto.
 
 - O lançamento estabelece uma referência dos conteúdos já existentes, sem os
   transformar em notificações. Os antigos avisos e leituras ficam preservados.
@@ -24,13 +26,25 @@ Decisão de 27/12/2026, aplicada apenas à conta de teste de `src/lib/demo.ts`.
 
 ## Lançamento
 
-A versão `v2` das chaves do sino é exclusiva do piloto. Antes de entregar o
-dashboard, consultar `/api/consultor/nova-area/informacoes` com a conta de teste
-e `acao: "consultar"`, confirmando que `fontesIndisponiveis` está vazio e que o
-sino começa sem avisos. Esta consulta inicial é o ponto de partida: alterações
-seguintes são novidades mesmo que o TP esteja ausente. Repetir a consulta não
-limpa avisos já criados, não redefine essa referência e não marca leituras.
-Não apagar chaves nem simular respostas para preparar o lançamento.
+A versão `v2` das chaves do sino guarda as referências e leituras por conta.
+No lançamento para a equipa, executar primeiro
+`node --import tsx scripts/inicializar-notificacoes-equipa.ts --verificar-bd`,
+que verifica a preparação em tabelas temporárias, incluindo a separação de
+destinatários. Depois executar a variante `--aplicar` antes da publicação.
+Sem estas opções o script apenas consulta e apresenta a preparação. Guarda
+também um plano temporário local, válido por dez minutos, que pode ser reutilizado
+com `--usar-plano <ficheiro>` na verificação e na aplicação. O plano não deve ser
+versionado. O código só ativa os pop-ups da equipa quando o marcador de lançamento
+estiver guardado; preparar e ativar é uma única transação, sem período intermédio
+com avisos históricos a bloquear as contas.
+
+A preparação insere referências dos conteúdos existentes para os membros da
+equipa, preservando as chaves já existentes. O calendário tem uma referência
+por destinatário e os questionários respeitam as respostas de cada TP nas
+consultas seguintes. Nenhum aviso ou leitura é criado pela preparação; não há
+envios. O marcador de lançamento impede redefinir as referências. Alterações
+posteriores são novidades mesmo para quem só entrar na plataforma mais tarde.
+Contas criadas depois do lançamento começam em silêncio na primeira visita.
 
 ## Verificação
 
@@ -70,3 +84,8 @@ por `CHROME_BIN`). O script usa um servidor e perfil locais temporários e APIs
 simuladas com dois comunicados. Verifica um único comunicado e check por janela,
 a leitura individual, o check desmarcado no seguinte, o bloqueio até concluir
 ambos e a lista completa na secção. Não consulta a BD nem envia comunicações.
+Repetir com `--equipa` verifica uma conta normal e confirma que o menu do piloto
+não foi publicado. A API recusa contas exteriores à equipa antes de ler fontes;
+as leituras de um TP não concluem notificações de outro. Fontes exclusivamente
+do piloto, como os convites das comunidades e o calendário criativo da Sara,
+continuam excluídas das notificações das restantes contas.

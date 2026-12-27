@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DadosInformacoesPiloto, EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
 import type { DestinoPesquisa } from "@/lib/pesquisa-global";
-import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
 import { usePainelPiloto } from "./use-painel-piloto";
 import c from "./informacoes.module.css";
 import modal from "./acoes-obrigatorias.module.css";
@@ -15,13 +14,12 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
   email: string; aoEstado: (estado: EstadoInformacoesPiloto) => void;
   aoAbrir: (destino: Exclude<DestinoPesquisa, { tipo: "recurso" }>) => void; aoSair: () => void;
 }) {
-  const piloto = email === EMAIL_PAINEL_DEMONSTRACAO;
   const { dados, erro, aCarregar, aGuardar, carregar, executar } = usePainelPiloto<DadosInformacoesPiloto>("/api/consultor/nova-area/informacoes", email, {}, true, 15_000);
   const [aberto, setAberto] = useState(false), raiz = useRef<HTMLDivElement>(null), botao = useRef<HTMLButtonElement>(null);
   const [confirmacaoId, setConfirmacaoId] = useState<string | null>(null), [adiado, setAdiado] = useState(false);
   const dialogo = useRef<HTMLDialogElement>(null), titulo = useRef<HTMLHeadingElement>(null);
   const novos = dados?.avisos.filter(a => !a.lidoEm) ?? [], primeiro = novos[0];
-  const bloquear = piloto && !adiado && (!!primeiro || (!dados && (aCarregar || !!erro)));
+  const bloquear = !adiado && (!!primeiro || (!dados && (aCarregar || !!erro)));
   const aoResponder = useCallback(() => { void carregar(); }, [carregar]);
   useEffect(() => { setConfirmacaoId(null); titulo.current?.focus(); }, [primeiro?.id]);
   useEffect(() => {
@@ -41,7 +39,7 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
     document.addEventListener("pointerdown", clicar); document.addEventListener("keydown", tecla);
     return () => { document.removeEventListener("pointerdown", clicar); document.removeEventListener("keydown", tecla); };
   }, [aberto]);
-  if (!dados?.ativo && email !== EMAIL_PAINEL_DEMONSTRACAO) return null;
+  if (dados && !dados.ativo) return null;
   const quantidade = dados?.naoLidos ?? 0;
   const comunicadoId = primeiro?.destino.tipo === "seccao" ? primeiro.destino.comunicadoId : undefined;
   let urlResposta = primeiro?.resposta?.url ?? "";
@@ -52,10 +50,10 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
       {erro && <p role="alert">{erro} <button onClick={() => void carregar()}>Tentar novamente</button></p>}
       {!!dados?.fontesIndisponiveis.length && <p role="alert">Consulta incompleta: {dados.fontesIndisponiveis.join(", ")}. <button onClick={() => void carregar()}>Repetir</button></p>}
       {!novos.length && <p>Estás em dia. As novas informações vão aparecer aqui.</p>}
-      <ul>{novos.map(a => <li key={a.id} data-novo><span className={c.fonte}>{a.fonte.replaceAll("-", " ")}</span><strong>{a.titulo}</strong><p>{a.descricao}</p><small>{new Date(a.em).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small><div className={c.acoes}>{a.destino.tipo === "recurso" ? <a href={a.destino.url} target="_blank" rel="noopener noreferrer">Abrir ↗</a> : <button onClick={() => { if (a.destino.tipo !== "recurso") aoAbrir(a.destino); setAberto(false); }}>Abrir →</button>}{!piloto && !a.resposta && <button disabled={aGuardar} onClick={() => void executar({ acao: "ler", id: a.id })}>Marcar como lida</button>}</div></li>)}</ul>
+      <ul>{novos.map(a => <li key={a.id} data-novo><span className={c.fonte}>{a.fonte.replaceAll("-", " ")}</span><strong>{a.titulo}</strong><p>{a.descricao}</p><small>{new Date(a.em).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small><div className={c.acoes}>{a.destino.tipo === "recurso" ? <a href={a.destino.url} target="_blank" rel="noopener noreferrer">Abrir ↗</a> : <button onClick={() => { if (a.destino.tipo !== "recurso") aoAbrir(a.destino); setAberto(false); }}>Abrir →</button>}</div></li>)}</ul>
     </section>}
     {adiado && <button type="button" className={c.retomar} onClick={() => { setAdiado(false); void carregar(); }}>Retomar notificações</button>}
-    {piloto && <dialog ref={dialogo} className={modal.dialogo} aria-labelledby="titulo-notificacao" onCancel={e => e.preventDefault()}
+    <dialog ref={dialogo} className={modal.dialogo} aria-labelledby="titulo-notificacao" onCancel={e => e.preventDefault()}
       onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); } }}
       onClose={() => { if (bloquear && dialogo.current?.isConnected && !dialogo.current.open) dialogo.current.showModal(); }}>
       <span className={modal.etiqueta}>{primeiro ? `${novos.length} ${novos.length === 1 ? "NOVA INFORMAÇÃO" : "NOVAS INFORMAÇÕES"}` : "NOTIFICAÇÕES"}</span>
@@ -64,7 +62,7 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
         {!comunicadoId && <p className={modal.descricao}>{primeiro.descricao}</p>}
         <p className={modal.prazo}>Lê ou responde a esta informação para continuar no dashboard.</p>
         {comunicadoId && <Comunicados email={email} comunicadoId={comunicadoId} apenasSelecionado />}
-        {primeiro.destino.tipo === "calendario" && <CalendarioConsultor email={email} nome={null} compacto entrada={primeiro.destino} />}
+        {primeiro.destino.tipo === "calendario" && <CalendarioConsultor email={email} nome={null} entrada={primeiro.destino} />}
         {primeiro.resposta?.referencia === "sondagem-be-a-rock" ? <SondagemBeARock email={email} aoAtualizarAviso={aoResponder} />
           : primeiro.resposta?.referencia === "sondagem-cruzeiro-tropa-elite" ? <SondagemCruzeiroTropaElite email={email} aoAtualizarAviso={aoResponder} />
           : primeiro.resposta?.referencia === "sondagem-mindset-fevereiro" ? <QuestionarioMindsetFevereiro email={email} aoAtualizarAviso={aoResponder} />
@@ -77,6 +75,6 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
       </div>}
       {(erro || !!dados?.fontesIndisponiveis.length) && <div className={modal.erro} role="alert"><p>{erro || `Consulta incompleta: ${dados?.fontesIndisponiveis.join(", ")}.`}</p><button type="button" onClick={() => void carregar()}>Tentar novamente</button><p>O erro não conclui a notificação. Podes aceder temporariamente enquanto resolves a ligação.</p><button type="button" onClick={() => setAdiado(true)}>Continuar temporariamente</button></div>}
       <button type="button" className={modal.sair} onClick={aoSair}>Sair da área</button>
-    </dialog>}
+    </dialog>
   </div>;
 }

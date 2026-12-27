@@ -6,11 +6,12 @@ import { autorizarCorePiloto } from "./core-rank-acompanhamento-servidor";
 import { ErroPercursoCore } from "./core-rank-acompanhamento";
 import { obterAcoesPendentes } from "./acoes-obrigatorias-servidor";
 import { obterAvisosConsultor } from "./avisos-consultor";
-import { avisosAtuaisDashboard } from "./dashboard-tp-2027";
-import { fontesPublicasPiloto, fonteCorePiloto, fonteOrientacoesOnboarding, type FonteInformacoesPiloto } from "./informacoes-piloto-fontes";
+import { fontesPublicasPiloto, fonteCorePiloto, fonteOrientacoesOnboarding, fonteRespostasInformacoes, type FonteInformacoesPiloto } from "./informacoes-piloto-fontes";
+import { eventoTerminou } from "./sondagens-eventos";
 import type { AvisoInformacaoPiloto, DadosInformacoesPiloto, InformacaoPiloto } from "./informacoes-piloto";
 
 export class ErroInformacoes extends Error { constructor(mensagem: string, public status = 400) { super(mensagem); } }
+export const CHAVE_LANCAMENTO_NOTIFICACOES = "notificacoes:equipa:lancamento:v1";
 const hash = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
 export interface EstadoFontePiloto { itens: InformacaoPiloto[] }
 /** O piloto começa com uma referência silenciosa. O histórico anterior fica nas chaves antigas. */
@@ -37,21 +38,15 @@ export function planearAvisosFonte(anterior: EstadoFontePiloto | undefined, font
 interface ContextoFontes { acessoCore: boolean; direto: boolean; onboardingConcluido: boolean }
 export async function carregarFontesInformacoes(email: string, contexto: ContextoFontes) {
   const fontes: FonteInformacoesPiloto[] = [], falhas: string[] = [];
-  if (email === demo) { const publicas = await fontesPublicasPiloto(); fontes.push(...publicas.fontes); falhas.push(...publicas.falhas); }
+  const publicas = await fontesPublicasPiloto(email); fontes.push(...publicas.fontes); falhas.push(...publicas.falhas);
   if (contexto.acessoCore) fontes.push(await fonteCorePiloto(email));
   if ((email === demo && !contexto.onboardingConcluido) || contexto.direto) fontes.push(await fonteOrientacoesOnboarding(email));
   let pendentes = 0;
   if (email === demo) {
-    const resultados = await Promise.allSettled([obterAcoesPendentes(email), obterAvisosConsultor(email)]);
-    const acoes = resultados[0], avisos = resultados[1];
-    if (acoes.status === "fulfilled") pendentes += acoes.value.length; else falhas.push("acoes-obrigatorias");
-    if (avisos.status === "fulfilled") fontes.push({
-      id: "questionarios-sondagens", titulo: "Questionários e sondagens", destino: { tipo: "seccao", seccao: "inicio" },
-      itens: avisosAtuaisDashboard(email, avisos.value).map(a => ({ id: a.id, titulo: a.titulo, descricao: a.texto,
-        destino: { tipo: "recurso", url: a.href }, revisao: JSON.stringify([a.titulo, a.href, a.eventoFim]),
-        resposta: { referencia: a.id, url: a.href } })),
-    }); else falhas.push("questionarios-sondagens");
+    try { pendentes = (await obterAcoesPendentes(email)).length; } catch { falhas.push("acoes-obrigatorias"); }
   }
+  try { fontes.push(fonteRespostasInformacoes((await obterAvisosConsultor(email)).filter(a => !a.eventoFim || !eventoTerminou(a.eventoFim, new Date())))); }
+  catch { falhas.push("questionarios-sondagens"); }
   return { fontes, falhas, pendentes };
 }
 export async function consultarInformacoesPiloto(email: string, lidoId?: unknown, carregar = carregarFontesInformacoes, respostaQuestionario?: { id: unknown; slug: string }): Promise<DadosInformacoesPiloto> {
@@ -59,27 +54,25 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
   if (lidoId !== undefined && (typeof lidoId !== "string" || !/^[a-f0-9]{64}$/.test(lidoId))) throw new ErroInformacoes("Notificação inválida.");
   const { rows } = await db().query<{ nome: string }>("select nome from equipa_afiliados where email = $1", [email]);
   if (!rows[0]) throw new ErroInformacoes("Conta não encontrada na equipa.", 403);
+  const publicado = email === demo || !!(await db().query("select valor from dashboard_config where chave = $1", [CHAVE_LANCAMENTO_NOTIFICACOES])).rows[0];
   let acessoCore = false;
   try { await autorizarCorePiloto({ email }); acessoCore = true; } catch (e) { if (!(e instanceof ErroPercursoCore) || e.status !== 403) throw e; }
-  if (email !== demo && !acessoCore) return { ativo: false, onboardingConcluido: false, acessoCore: false, avisos: [], naoLidos: 0, pendentes: 0, fontesIndisponiveis: [] };
   const { rows: tp } = await db().query<{ nome: string; upline_email: string | null }>("select nome, upline_email from equipa_afiliados where email = $1", [demo]);
   const direto = tp[0]?.upline_email === email && email !== demo;
   const conclusao = email === demo || direto ? await sincronizarConclusaoOnboarding() : null;
-  const ativo = email === demo || acessoCore || !!(direto && conclusao);
-  if (!ativo) return { ativo: false, onboardingConcluido: false, acessoCore: false, avisos: [], naoLidos: 0, pendentes: 0, fontesIndisponiveis: [] };
   const { fontes, falhas, pendentes } = await carregar(email, { acessoCore, direto, onboardingConcluido: !!conclusao });
   if (conclusao && (direto || email === demo)) fontes.push({ id: "conclusao-onboarding", titulo: "Onboarding concluído", imediata: true,
     destino: { tipo: "seccao", seccao: direto ? "mentor-checklist" : "inicio" }, itens: [{ id: "conclusao", titulo: direto ? `${conclusao.nome} concluiu o Onboarding` : "Concluíste o Onboarding",
       descricao: "Foi atingida a meta de 15.000 € de faturação própria importada do MyOffice. O histórico do acompanhamento foi preservado.",
       revisao: conclusao.em, destino: { tipo: "seccao", seccao: direto ? "mentor-checklist" : "inicio" } }] });
-  const prefixo = `dashboard2027:sino:${email}:${email === demo ? "v2:" : ""}`, q = await db().connect();
+  const prefixo = `dashboard2027:sino:${email}:v2:`, q = await db().connect();
   try {
     await q.query("begin isolation level repeatable read"); await q.query("select pg_advisory_xact_lock(hashtext($1))", [prefixo]);
     if (!(await q.query("select email from equipa_afiliados where email = $1 for share", [email])).rows.length) throw new ErroInformacoes("Conta não encontrada na equipa.", 403);
     // Verifica novamente a hierarquia, também antes de devolver avisos já guardados de outra visita.
     if (acessoCore) {
       try { await autorizarCorePiloto({ email }, q, true); }
-      catch (e) { if (!(e instanceof ErroPercursoCore) || e.status !== 403) throw e; acessoCore = false; fontes.splice(fontes.findIndex(f => f.id === "core"), 1); }
+      catch (e) { if (!(e instanceof ErroPercursoCore) || e.status !== 403) throw e; acessoCore = false; const indice = fontes.findIndex(f => f.id === "core"); if (indice >= 0) fontes.splice(indice, 1); }
     }
     if (direto) {
       const atual = await q.query("select email from equipa_afiliados where email = $1 and upline_email = $2 for share", [demo, email]);
@@ -91,7 +84,7 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
     const existentes = await q.query<{ valor: AvisoInformacaoPiloto }>("select valor from dashboard_config where starts_with(chave, $1) order by valor->>'em' desc, chave desc", [prefixo + "aviso:"]);
     let ordem = existentes.rows.reduce((maior, r) => Math.max(maior, r.valor.ordem ?? 0), 0);
     for (const fonte of fontes) {
-      for (const aviso of planearAvisosFonte(porFonte.get(fonte.id), fonte, em, email === demo).reverse()) await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do nothing", [prefixo + "aviso:" + aviso.id, JSON.stringify({ ...aviso, ordem: ++ordem })]);
+      for (const aviso of (publicado ? planearAvisosFonte(porFonte.get(fonte.id), fonte, em, !fonte.imediata) : []).reverse()) await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do nothing", [prefixo + "aviso:" + aviso.id, JSON.stringify({ ...aviso, ordem: ++ordem })]);
       await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()", [prefixo + "fonte:" + fonte.id, JSON.stringify({ itens: fonte.itens })]);
     }
     const registos = await q.query<{ valor: AvisoInformacaoPiloto }>("select valor from dashboard_config where starts_with(chave, $1) order by valor->>'em' desc, chave desc", [prefixo + "aviso:"]);
@@ -103,7 +96,7 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
       if (vistos.has(identidade)) return [];
       vistos.add(identidade);
       // Falhas públicas preservam o último aviso, com ligação para a secção e indicação de leitura incompleta.
-      if (!f) return email === demo && falhas.includes(a.fonte) ? [{ ...a, destino: { tipo: "seccao" as const, seccao: "inicio" as const } }] : [];
+      if (!f) return falhas.includes(a.fonte) ? [{ ...a, destino: { tipo: "seccao" as const, seccao: "inicio" as const } }] : [];
       const atual = a.itemId ? f.itens.find(i => i.id === a.itemId) : null;
       if (a.itemId && !atual) return [];
       if (atual && a.revisao && a.revisao !== atual.revisao) return [];
@@ -123,7 +116,7 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
       }
     }
     await q.query("commit");
-    return { ativo: email === demo || acessoCore || fontes.some(f => f.id === "conclusao-onboarding"), onboardingConcluido: email === demo && !!conclusao, acessoCore,
+    return { ativo: publicado, onboardingConcluido: email === demo && !!conclusao, acessoCore,
       avisos: avisos.sort((a, b) => Number(!!a.lidoEm) - Number(!!b.lidoEm) || b.em.localeCompare(a.em) || (b.ordem ?? 0) - (a.ordem ?? 0)), naoLidos: avisos.filter(a => !a.lidoEm).length, pendentes, fontesIndisponiveis: falhas };
   } catch (e) { await q.query("rollback").catch(() => {}); throw e; } finally { q.release(); }
 }

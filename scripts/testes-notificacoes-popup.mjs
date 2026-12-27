@@ -5,7 +5,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
-import { EMAIL_PAINEL_DEMONSTRACAO as email } from "../src/lib/demo.ts";
+import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
+const email = process.argv.includes("--equipa") ? "tp-popup@example.test" : demo;
 
 const base = "http://127.0.0.1:3048", depuracao = "http://127.0.0.1:9438";
 const perfil = await mkdtemp(join(tmpdir(), "codex-notificacoes-"));
@@ -89,7 +90,8 @@ try {
   assert.deepEqual(leituras, avisos.map(a => a.id));
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
   await esperar(() => avaliar('document.querySelectorAll("#comunicados article").length === 2'), "A secção completa perdeu comunicados.");
-  console.log("OK Chrome: um comunicado por pop-up, check independente e desmarcado no seguinte, leitura só do ID certo, bloqueio até concluir ambos e lista completa preservada. APIs simuladas, sem BD ou envios.");
+  if (email !== demo) assert.equal(await avaliar('document.querySelector("[data-dashboard-2027]")?.getAttribute("data-dashboard-2027")'), "false", "O pop-up não publica o dashboard da Sara");
+  console.log(`OK Chrome (${email === demo ? "piloto" : "TP da equipa"}): um comunicado por pop-up, check independente e desmarcado no seguinte, leitura só do ID certo, bloqueio até concluir ambos e lista completa preservada. APIs simuladas, sem BD ou envios.`);
 } finally {
   if (ws?.readyState === WebSocket.OPEN) { try { await cdp("Browser.close"); } catch {} ws.close(); }
   for (const pedido of pedidos.values()) { clearTimeout(pedido.timer); pedido.resolve({}); } pedidos.clear();

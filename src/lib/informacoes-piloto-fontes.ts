@@ -4,7 +4,7 @@ import { listarDocumentos, linkDocumento } from "./documentos";
 import { carregarCategoriasGravadas } from "./formacoes-gravadas-servidor";
 import { aulaTemVideo, urlDaAula } from "./formacoes-links";
 import { obterAcontecimentosFuturos } from "./calendario-consultor-servidor";
-import { diaDoAcontecimento } from "./calendario-consultor";
+import { diaDoAcontecimento, type AcontecimentoCalendario } from "./calendario-consultor";
 import { lerCatalogoOperadores } from "./operadores-atualizacao-servidor";
 import { consultarComunidadesPiloto } from "./comunidades-piloto-servidor";
 import { eventosPercursoCore } from "./core-rank-acompanhamento-servidor";
@@ -14,11 +14,24 @@ import { obterNoticiaTurismo } from "./noticia-turismo-servidor";
 import { DIAS_CRIATIVOS_SARA } from "./calendario-criativo-sara";
 import type { DestinoPesquisa } from "./pesquisa-global";
 import type { InformacaoPiloto } from "./informacoes-piloto";
+import type { AvisoInicio } from "./consultor-nova-area";
+import type { NoticiaTurismo } from "./noticia-turismo";
 export interface FonteInformacoesPiloto { id: string; titulo: string; destino: DestinoPesquisa; itens: InformacaoPiloto[]; imediata?: boolean }
 const seccao = (s: Extract<DestinoPesquisa, { tipo: "seccao" }>["seccao"]): DestinoPesquisa => ({ tipo: "seccao", seccao: s });
 const item = (id: string, titulo: string, descricao: string, destino: DestinoPesquisa, revisao: unknown): InformacaoPiloto => ({ id, titulo, descricao, destino, revisao: JSON.stringify(revisao) });
 
-export async function fontesPublicasPiloto(): Promise<{ fontes: FonteInformacoesPiloto[]; falhas: string[] }> {
+export function informacaoCalendario(a: AcontecimentoCalendario): InformacaoPiloto {
+  const dia = diaDoAcontecimento(a);
+  return { ...item(a.id, a.titulo, `${dia} · ${a.local ?? "Local por confirmar"}`, { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id },
+    [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas, a.descricao, a.responsavel, a.formato]), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
+}
+export function fonteRespostasInformacoes(avisos: AvisoInicio[]): FonteInformacoesPiloto {
+  return { id: "questionarios-sondagens", titulo: "Questionários e sondagens", destino: seccao("inicio"), itens: avisos.map(a => ({
+    id: a.id, titulo: a.titulo, descricao: a.texto, destino: { tipo: "recurso", url: a.href },
+    revisao: JSON.stringify([a.titulo, a.href, a.eventoFim]), resposta: { referencia: a.id, url: a.href },
+  })) };
+}
+export async function fontesPublicasPiloto(email = demo, noticiaPublicada?: NoticiaTurismo): Promise<{ fontes: FonteInformacoesPiloto[]; falhas: string[] }> {
   const planos: { id: string; titulo: string; destino: DestinoPesquisa; ler: () => Promise<InformacaoPiloto[]> }[] = [
     { id: "criativo-sara", titulo: "Calendário criativo · janeiro 2027", destino: seccao("calendario-criativo"), ler: async () => DIAS_CRIATIVOS_SARA.map(d => item(d.data, `${d.tema} · ${d.data}`, "Cinco sugestões de conteúdos com horários e textos do calendário da Sara.", seccao("calendario-criativo"), d)) },
     { id: "comunicados", titulo: "Comunicados", destino: seccao("comunicados"), ler: async () => {
@@ -40,18 +53,15 @@ export async function fontesPublicasPiloto(): Promise<{ fontes: FonteInformacoes
       }
       return itens;
     } },
-    { id: "calendario", titulo: "Calendário e eventos", destino: seccao("calendario"), ler: async () => (await obterAcontecimentosFuturos(demo)).map(a => {
-      const dia = diaDoAcontecimento(a);
-      return { ...item(a.id, a.titulo, `${dia} · ${a.local ?? "Local por confirmar"}`, { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id },
-        [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas, a.descricao, a.responsavel, a.formato]), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
-    }) },
+    { id: "calendario", titulo: "Calendário e eventos", destino: seccao("calendario"), ler: async () => (await obterAcontecimentosFuturos(email)).map(informacaoCalendario) },
     { id: "operadores", titulo: "Operadores e FAQ", destino: seccao("operadores"), ler: async () => (await lerCatalogoOperadores()).operadores.map(o => item(o.id, `${o.nome} · orientações atualizadas`, o.resumo, seccao("operadores"), o)) },
     { id: "comunidades", titulo: "Comunidades WhatsApp", destino: seccao("inicio"), ler: async () => (await consultarComunidadesPiloto(demo)).grupos.filter(g => g.link).map(g => item(g.id, `${g.titulo} · convite atualizado`, g.descricao, { tipo: "recurso", url: g.link }, [g.link, g.versao])) },
     { id: "frase", titulo: "Frase do dia", destino: seccao("inicio"), ler: async () => { const frase = obterFraseDoDia(); return [item("dia", "Frase do dia", frase.texto, seccao("inicio"), frase.texto)]; } },
-    { id: "noticia", titulo: "Notícia de turismo", destino: seccao("inicio"), ler: async () => { const { noticia: n } = await obterNoticiaTurismo(); return [item("destaque", n.titulo, `${n.fonte} · ${n.publicadaEm}`, { tipo: "recurso", url: n.url }, [n.titulo, n.url, n.publicadaEm])]; } },
+    { id: "noticia", titulo: "Notícia de turismo", destino: seccao("inicio"), ler: async () => { const n = noticiaPublicada ?? (await obterNoticiaTurismo()).noticia; return [item("destaque", n.titulo, `${n.fonte} · ${n.publicadaEm}`, { tipo: "recurso", url: n.url }, [n.titulo, n.url, n.publicadaEm])]; } },
   ];
-  const resultados = await Promise.allSettled(planos.map(p => p.ler())), fontes: FonteInformacoesPiloto[] = [], falhas: string[] = [];
-  resultados.forEach((r, i) => { const p = planos[i]!; if (r.status === "fulfilled") fontes.push({ id: p.id, titulo: p.titulo, destino: p.destino, itens: r.value }); else falhas.push(p.id); });
+  const disponiveis = planos.filter(p => email === demo || !["criativo-sara", "comunidades"].includes(p.id));
+  const resultados = await Promise.allSettled(disponiveis.map(p => p.ler())), fontes: FonteInformacoesPiloto[] = [], falhas: string[] = [];
+  resultados.forEach((r, i) => { const p = disponiveis[i]!; if (r.status === "fulfilled") fontes.push({ id: p.id, titulo: p.titulo, destino: p.destino, itens: r.value }); else { falhas.push(p.id); console.error("Falha na fonte de notificações:", p.id, r.reason instanceof Error ? r.reason.message : "Fonte indisponível"); } });
   return { fontes, falhas };
 }
 export async function fonteCorePiloto(email: string): Promise<FonteInformacoesPiloto> {

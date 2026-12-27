@@ -178,7 +178,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
   }, [selecionado]);
 
   useEffect(() => {
-    if (!piloto || !entrada?.acontecimentoId || entradaAberta.current || estado !== "pronto" || dados?.mes !== entrada.mes) return;
+    if (!entrada?.acontecimentoId || entradaAberta.current || estado !== "pronto" || dados?.mes !== entrada.mes) return;
     entradaAberta.current = true;
     const acontecimento = [...dados.acontecimentos, ...(dados.proximos ?? []), ...(dados.presenciais ?? [])].find(a => a.id === entrada.acontecimentoId);
     if (acontecimento) abrirAcontecimento(acontecimento);
