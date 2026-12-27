@@ -57,3 +57,16 @@ a tecla Esc e reabrem se houver outro fecho enquanto continuam a bloquear.
 Leitura confirmada e acesso temporário por erro técnico continuam a fechar a
 janela normalmente. Verificar o conteúdo original, foco impedido no menu,
 confirmação inicialmente desativada, Esc, leitura e persistência após atualizar.
+
+Cada pop-up de comunicado apresenta exclusivamente o comunicado selecionado,
+com “Li este comunicado” e confirmação associadas à sua notificação. A seleção
+do check guarda o ID, para não passar para o aviso seguinte ou para uma novidade
+entretanto recebida. Os restantes comunicados continuam disponíveis na sua
+secção, sem serem marcados como lidos em conjunto.
+
+Regressão de interface: após `npm run build`, correr
+`node scripts/testes-notificacoes-popup.mjs` (Node 24+ e Chrome, configurável
+por `CHROME_BIN`). O script usa um servidor e perfil locais temporários e APIs
+simuladas com dois comunicados. Verifica um único comunicado e check por janela,
+a leitura individual, o check desmarcado no seguinte, o bloqueio até concluir
+ambos e a lista completa na secção. Não consulta a BD nem envia comunicações.

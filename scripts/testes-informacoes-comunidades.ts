@@ -115,6 +115,8 @@ try {
   lista.unshift(info("mais-recente")); dados = await consultarInformacoesPiloto(demo, undefined, carregar);
   assert.equal(dados.avisos[0]!.itemId, "mais-recente", "A novidade mais recente fica primeiro, mesmo no mesmo milissegundo");
   await consultarInformacoesPiloto(demo, aviso.id, carregar); dados = await consultarInformacoesPiloto(demo, undefined, carregar); assert(dados.avisos.find(a => a.id === aviso.id)!.lidoEm);
+  assert.equal(dados.naoLidos, 1, "Confirmar um comunicado retira só a sua notificação");
+  assert.equal(dados.avisos.find(a => a.itemId === "mais-recente")!.lidoEm, null, "O outro comunicado exige uma leitura independente");
   const slug = QUESTIONARIOS[0]!.slug;
   respostas = [{ ...info(slug), destino: { tipo: "recurso", url: `/consultor/questionario/${slug}` }, resposta: { referencia: slug, url: `/consultor/questionario/${slug}` } }];
   dados = await consultarInformacoesPiloto(demo, undefined, carregar);

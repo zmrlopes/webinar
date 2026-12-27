@@ -67,7 +67,7 @@ function useComunicados(email: string, comunicadoId?: number) {
 }
 
 /** Usado dentro do Início (cabeçalho próprio da secção já existe à volta). */
-export function Comunicados({ email, limite, comunicadoId }: { email: string; limite?: number; comunicadoId?: number }) {
+export function Comunicados({ email, limite, comunicadoId, apenasSelecionado = false }: { email: string; limite?: number; comunicadoId?: number; apenasSelecionado?: boolean }) {
   const { comunicados, erro, tentarNovamente } = useComunicados(email, comunicadoId);
   const focado = useRef<number | undefined>(undefined);
   useEffect(() => {
@@ -79,10 +79,11 @@ export function Comunicados({ email, limite, comunicadoId }: { email: string; li
   }, [comunicados, comunicadoId]);
   if (erro) return <div role="alert"><p>{erro}</p><button type="button" onClick={tentarNovamente}>Tentar novamente</button></div>;
   if (comunicados === null) return <p role="status">A carregar os comunicados…</p>;
-  if (comunicados.length === 0) return <div className={estilosInicio.vazio}><span className={estilosInicio.icone}><IconeComunicado /></span>
+  const visiveis = apenasSelecionado ? comunicados.filter(c => c.id === comunicadoId) : comunicados;
+  if (visiveis.length === 0) return <div className={estilosInicio.vazio}><span className={estilosInicio.icone}><IconeComunicado /></span>
     <div><strong>Sem comunicados de momento.</strong><p>Os comunicados da equipa vão aparecer aqui.</p></div>
   </div>;
-  return <div className={css.lista} data-dashboard-2027={temDashboard2027(email)}>{comunicados.slice(0, limite).map(c => <CartaoComunicado key={c.id} comunicado={c} />)}</div>;
+  return <div className={css.lista} data-dashboard-2027={temDashboard2027(email)}>{visiveis.slice(0, limite).map(c => <CartaoComunicado key={c.id} comunicado={c} />)}</div>;
 }
 
 /** Secção própria no menu, com o seu cabeçalho. */

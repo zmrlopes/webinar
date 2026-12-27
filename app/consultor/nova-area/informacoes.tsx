@@ -18,12 +18,12 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
   const piloto = email === EMAIL_PAINEL_DEMONSTRACAO;
   const { dados, erro, aCarregar, aGuardar, carregar, executar } = usePainelPiloto<DadosInformacoesPiloto>("/api/consultor/nova-area/informacoes", email, {}, true, 15_000);
   const [aberto, setAberto] = useState(false), raiz = useRef<HTMLDivElement>(null), botao = useRef<HTMLButtonElement>(null);
-  const [confirmado, setConfirmado] = useState(false), [adiado, setAdiado] = useState(false);
+  const [confirmacaoId, setConfirmacaoId] = useState<string | null>(null), [adiado, setAdiado] = useState(false);
   const dialogo = useRef<HTMLDialogElement>(null), titulo = useRef<HTMLHeadingElement>(null);
   const novos = dados?.avisos.filter(a => !a.lidoEm) ?? [], primeiro = novos[0];
   const bloquear = piloto && !adiado && (!!primeiro || (!dados && (aCarregar || !!erro)));
   const aoResponder = useCallback(() => { void carregar(); }, [carregar]);
-  useEffect(() => { setConfirmado(false); titulo.current?.focus(); }, [primeiro?.id]);
+  useEffect(() => { setConfirmacaoId(null); titulo.current?.focus(); }, [primeiro?.id]);
   useEffect(() => {
     if (bloquear && !dialogo.current?.open) dialogo.current?.showModal();
     if (!bloquear && dialogo.current?.open) dialogo.current.close();
@@ -63,7 +63,7 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
       {primeiro && <div key={primeiro.id}>
         {!comunicadoId && <p className={modal.descricao}>{primeiro.descricao}</p>}
         <p className={modal.prazo}>Lê ou responde a esta informação para continuar no dashboard.</p>
-        {comunicadoId && <Comunicados email={email} comunicadoId={comunicadoId} />}
+        {comunicadoId && <Comunicados email={email} comunicadoId={comunicadoId} apenasSelecionado />}
         {primeiro.destino.tipo === "calendario" && <CalendarioConsultor email={email} nome={null} compacto entrada={primeiro.destino} />}
         {primeiro.resposta?.referencia === "sondagem-be-a-rock" ? <SondagemBeARock email={email} aoAtualizarAviso={aoResponder} />
           : primeiro.resposta?.referencia === "sondagem-cruzeiro-tropa-elite" ? <SondagemCruzeiroTropaElite email={email} aoAtualizarAviso={aoResponder} />
@@ -71,8 +71,8 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
           : primeiro.resposta ? <div className={modal.acoes}><a className={modal.abrir} href={urlResposta} target="_blank" rel="noopener noreferrer">Responder agora ↗</a><p>A notificação desaparece quando a resposta for confirmada.</p><button type="button" disabled={aGuardar} onClick={() => void carregar()}>Verificar resposta</button></div>
           : <div className={modal.acoes}>
             {primeiro.destino.tipo === "recurso" && <a href={primeiro.destino.url} target="_blank" rel="noopener noreferrer">Abrir conteúdo ↗</a>}
-            <label className={modal.confirmacao}><input type="checkbox" checked={confirmado} disabled={aGuardar} onChange={e => setConfirmado(e.target.checked)} />Li / vi esta informação.</label>
-            <button type="button" disabled={!confirmado || aGuardar || dados?.fontesIndisponiveis.includes(primeiro.fonte)} onClick={() => void executar({ acao: "ler", id: primeiro.id })}>{aGuardar ? "A confirmar…" : "Confirmar leitura / visto"}</button>
+            <label className={modal.confirmacao}><input type="checkbox" checked={confirmacaoId === primeiro.id} disabled={aGuardar} onChange={e => setConfirmacaoId(e.target.checked ? primeiro.id : null)} />{comunicadoId ? "Li este comunicado." : "Li / vi esta informação."}</label>
+            <button type="button" disabled={confirmacaoId !== primeiro.id || aGuardar || dados?.fontesIndisponiveis.includes(primeiro.fonte)} onClick={() => void executar({ acao: "ler", id: primeiro.id })}>{aGuardar ? "A confirmar…" : comunicadoId ? "Confirmar leitura deste comunicado" : "Confirmar leitura / visto"}</button>
           </div>}
       </div>}
       {(erro || !!dados?.fontesIndisponiveis.length) && <div className={modal.erro} role="alert"><p>{erro || `Consulta incompleta: ${dados?.fontesIndisponiveis.join(", ")}.`}</p><button type="button" onClick={() => void carregar()}>Tentar novamente</button><p>O erro não conclui a notificação. Podes aceder temporariamente enquanto resolves a ligação.</p><button type="button" onClick={() => setAdiado(true)}>Continuar temporariamente</button></div>}
