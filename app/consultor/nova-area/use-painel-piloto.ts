@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function usePainelPiloto<T>(api: string, email?: string, parametros: Record<string, unknown> = {}, ativo = true) {
+export function usePainelPiloto<T>(api: string, email?: string, parametros: Record<string, unknown> = {}, ativo = true, intervaloMs = 60_000) {
   const [dados, setDados] = useState<T | null>(null), [erro, setErro] = useState("");
   const [aCarregar, setACarregar] = useState(true), [aGuardar, setAGuardar] = useState(false);
   const geracao = useRef(0), leitura = useRef<AbortController | null>(null), ocupado = useRef(false), montado = useRef(true);
@@ -17,7 +17,7 @@ export function usePainelPiloto<T>(api: string, email?: string, parametros: Reco
     return c as T;
   }, [api, email]);
   const carregar = useCallback(async () => {
-    if (!ativo || ocupado.current) return;
+    if (!ativo || ocupado.current || (leitura.current && !leitura.current.signal.aborted)) return;
     leitura.current?.abort(); const controller = new AbortController(); leitura.current = controller;
     const numero = ++geracao.current, tempo = window.setTimeout(() => controller.abort("demora"), 20_000);
     try {
@@ -25,7 +25,7 @@ export function usePainelPiloto<T>(api: string, email?: string, parametros: Reco
       if (numero === geracao.current && montado.current) { setDados(novos); setErro(""); }
     } catch (e) {
       if (numero === geracao.current && montado.current && (!controller.signal.aborted || controller.signal.reason === "demora")) setErro(controller.signal.reason === "demora" ? "A ligação demorou demasiado. Tenta novamente." : e instanceof Error ? e.message : "Falha de ligação.");
-    } finally { window.clearTimeout(tempo); if (numero === geracao.current && montado.current) setACarregar(false); }
+    } finally { window.clearTimeout(tempo); if (leitura.current === controller) leitura.current = null; if (numero === geracao.current && montado.current) setACarregar(false); }
   }, [ativo, consulta, pedir]);
   useEffect(() => {
     montado.current = true; setDados(null); setErro(""); setACarregar(true);
@@ -33,10 +33,10 @@ export function usePainelPiloto<T>(api: string, email?: string, parametros: Reco
   }, [api, email, consulta]);
   useEffect(() => {
     void carregar(); const atualizar = () => { if (document.visibilityState === "visible") void carregar(); };
-    const intervalo = window.setInterval(atualizar, 60_000);
+    const intervalo = window.setInterval(atualizar, intervaloMs);
     window.addEventListener("focus", atualizar); document.addEventListener("visibilitychange", atualizar);
     return () => { window.clearInterval(intervalo); window.removeEventListener("focus", atualizar); document.removeEventListener("visibilitychange", atualizar); leitura.current?.abort(); };
-  }, [carregar]);
+  }, [carregar, intervaloMs]);
   const executar = async (corpo: Record<string, unknown>): Promise<T | null> => {
     if (ocupado.current) return null;
     ocupado.current = true; ++geracao.current; leitura.current?.abort(); setAGuardar(true); setErro("");

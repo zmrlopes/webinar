@@ -1,0 +1,44 @@
+# Sino e confirmação das novas informações
+
+Decisão de 27/12/2026, aplicada apenas à conta de teste de `src/lib/demo.ts`.
+
+- O lançamento estabelece uma referência dos conteúdos já existentes, sem os
+  transformar em notificações. Os antigos avisos e leituras ficam preservados.
+- A contagem inclui exclusivamente novas informações por tratar, uma entrada
+  por conteúdo e versão atual. Os antigos pendentes não são somados ao sino.
+- Cada novidade aparece primeiro e abre uma janela que impede usar o restante
+  dashboard. Comunicados e atividades usam os componentes e acessos existentes.
+- Abrir uma informação não confirma leitura. O TP assinala “Li / vi” e confirma.
+  Formações novas exigem tomar conhecimento; inscrições continuam no fluxo atual.
+- Sondagens exigem a resposta completa nas fontes existentes. O questionário
+  anónimo da demonstração não guarda respostas: após validar o formulário,
+  regista só a conclusão privada da notificação correspondente. Não há alternativa
+  de marcar uma sondagem ou questionário como lido.
+- Após a leitura ou resposta, a notificação sai da fila. Só quando a fila estiver
+  resolvida fica disponível o restante dashboard. As ações obrigatórias próprias
+  mantêm as suas verificações e conclusões independentes.
+- Atualizações de 15 em 15 segundos, enquanto a janela estiver visível, e ao
+  regressar. Pedidos de consulta não se sobrepõem. Uma falha preserva os dados;
+  permite acesso temporário sem concluir notificações e volta a verificar no
+  regresso à janela. Fontes retiradas deixam de expor os respetivos conteúdos.
+
+## Lançamento
+
+A versão `v2` das chaves do sino é exclusiva do piloto. Antes de entregar o
+dashboard, consultar `/api/consultor/nova-area/informacoes` com a conta de teste
+e `acao: "consultar"`, confirmando que `fontesIndisponiveis` está vazio e que o
+sino começa sem avisos. Esta consulta inicial é o ponto de partida: alterações
+seguintes são novidades mesmo que o TP esteja ausente. Repetir a consulta não
+limpa avisos já criados, não redefine essa referência e não marca leituras.
+Não apagar chaves nem simular respostas para preparar o lançamento.
+
+## Verificação
+
+`node --import tsx scripts/testes-informacoes-comunidades.ts --db` verifica
+catálogo inicial com mais de 99 conteúdos, preservação do histórico anterior,
+ordenação, ausência de duplicações, leituras privadas, versões, questionário
+correto, resposta idempotente, rejeição de leitura como resposta, retirada da
+sondagem após resposta na fonte, falhas e permissões atuais. As consultas são
+repetidas em tabelas temporárias numa transação, sem alterar dados reais ou
+enviar comunicações. Correr também as regressões de ações obrigatórias, avisos,
+dashboard, navegação, nova área, BLACKFRIDAY, Jornada, TypeScript e build.

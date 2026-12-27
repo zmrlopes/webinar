@@ -348,7 +348,7 @@ export default function NovaAreaConsultor() {
           <div className={estilos.conta}>
             <div className={estilos.identidadeConta}>
               <div><strong>Olá, {primeiroNome}</strong><span className={estilos.emailConta}>{email}</span></div>
-              <SinoInformacoes key={email} email={email} aoEstado={setInformacoes} aoAbrir={abrirPesquisa} aoPendentes={() => { setSeccao("inicio"); setPedidoAvisos(pedido => pedido + 1); }} />
+              <SinoInformacoes key={email} email={email} aoEstado={setInformacoes} aoAbrir={abrirPesquisa} aoSair={() => { limparEmailGuardado(); setDados(null); setEstado("sem-acesso"); }} />
               {!informacoes?.ativo && !ehContaTeste && respostasPendentes > 0 && <button type="button" className={estilos.avisosConta} aria-label={`${avisoRespostas}. Ver questionários e sondagens.`} title={avisoRespostas} aria-controls="questionarios-inicio" onClick={() => { setSeccao("inicio"); setPedidoAvisos(pedido => pedido + 1); }}>
                 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4M12 2V1" /></svg>
                 <span className={estilos.numeroAvisos} aria-hidden="true">{respostasPendentes}</span>

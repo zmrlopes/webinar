@@ -4,6 +4,8 @@ import { buscarMembroEquipa } from "@/lib/equipa";
 import { buscarQuestionario, gravarRespostaQuestionario, validarRespostas } from "@/lib/questionarios";
 import { registarQuestionarioDeTeste } from "@/lib/acoes-obrigatorias-servidor";
 import { ErroAcaoObrigatoria } from "@/lib/acoes-obrigatorias";
+import { consultarInformacoesPiloto, carregarFontesInformacoes, ErroInformacoes } from "@/lib/informacoes-piloto-servidor";
+import { origemPedidoValida } from "@/lib/http-piloto";
 
 /**
  * Recebe a resposta a um questionário anónimo. O email só serve para
@@ -11,6 +13,7 @@ import { ErroAcaoObrigatoria } from "@/lib/acoes-obrigatorias";
  * resposta é gravada sem ele (ver src/lib/questionarios.ts).
  */
 export async function POST(request: Request): Promise<Response> {
+  if (!origemPedidoValida(request)) return NextResponse.json({ erro: "Pedido inválido." }, { status: 403 });
   const corpo = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const email = typeof corpo?.email === "string" ? corpo.email.trim().toLowerCase() : "";
   const slug = typeof corpo?.slug === "string" ? corpo.slug : "";
@@ -26,9 +29,10 @@ export async function POST(request: Request): Promise<Response> {
   if (email === EMAIL_PAINEL_DEMONSTRACAO) {
     try {
       if (corpo?.acaoObrigatoria !== undefined) await registarQuestionarioDeTeste(slug, corpo.acaoObrigatoria, corpo.versaoAcao);
+      if (corpo?.notificacao !== undefined) await consultarInformacoesPiloto(email, undefined, carregarFontesInformacoes, { id: corpo.notificacao, slug });
       return NextResponse.json({ ok: true, teste: true });
     } catch (erro) {
-      if (erro instanceof ErroAcaoObrigatoria) return NextResponse.json({ erro: erro.message }, { status: erro.status });
+      if (erro instanceof ErroAcaoObrigatoria || erro instanceof ErroInformacoes) return NextResponse.json({ erro: erro.message }, { status: erro.status });
       return NextResponse.json({ erro: "Não foi possível confirmar a conclusão. Tenta novamente." }, { status: 500 });
     }
   }

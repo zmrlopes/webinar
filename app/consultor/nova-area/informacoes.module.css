@@ -1,4 +1,5 @@
 .raiz { position: relative; }
+.retomar { padding: 8px; border: 1px solid #c9971c; border-radius: 8px; background: #fff8e6; color: #6c5725; cursor: pointer; }
 .sino { display: flex; gap: 4px; align-items: center; padding: 8px; border: 0; border-radius: 10px; background: #f4f0e1; color: #35471f; cursor: pointer; }
 .contagem { min-width: 18px; padding: 2px 4px; border-radius: 15px; background: #aa7830; color: white; font-size: 10px; font-weight: 800; }
 .painel { position: absolute; z-index: 70; right: 0; top: calc(100% + 10px); width: min(430px, calc(100vw - 30px)); max-height: min(650px, 75dvh); overflow: auto; padding: 18px; border: 1px solid #d5d9c7; border-radius: 16px; background: #fffef9; color: #213c2e; box-shadow: 0 15px 50px #1c30232a; box-sizing: border-box; text-align: left; }

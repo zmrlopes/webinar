@@ -249,6 +249,21 @@ de Portugal: Sexta-feira Santa em 26/03/2027 e Domingo de Páscoa em 28/03/2027,
 sem cancelar automaticamente sessões. Manter IDs, destinatários, inscrições e
 o limite de visibilidade à conta de teste.
 
+Por indicação de 27/12/2026, o sino do piloto começa sem notificações históricas
+ou soma dos antigos pendentes. A referência inicial por fonte fica nas chaves
+`dashboard2027:sino:<email>:v2:`, preservando as chaves anteriores. Inicializar
+esta referência no lançamento e confirmar todas as fontes. Só conteúdos novos
+ou novas versões entram na fila, com os mais recentes primeiro. O dashboard
+fica bloqueado até confirmar explicitamente “Li / vi” cada informação; abrir
+não marca leitura. Sondagens e questionários exigem resposta nas fontes atuais,
+sem botão de leitura como alternativa. O questionário anónimo de teste guarda
+só a conclusão privada da notificação certa, nunca respostas. Leituras e
+respostas retiram a notificação da fila sem apagar histórico. Mantém-se a
+exceção temporária perante erros técnicos, sem concluir nada. Atualizar de
+15 em 15 segundos enquanto visível e ao voltar à janela. Continuar apenas
+na conta de teste; correr `scripts/testes-informacoes-comunidades.ts`, também
+com `--db`, e as regressões de ações obrigatórias, avisos, dashboard e nova área.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.
