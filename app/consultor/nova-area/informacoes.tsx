@@ -43,6 +43,7 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
   }, [aberto]);
   if (!dados?.ativo && email !== EMAIL_PAINEL_DEMONSTRACAO) return null;
   const quantidade = dados?.naoLidos ?? 0;
+  const comunicadoId = primeiro?.destino.tipo === "seccao" ? primeiro.destino.comunicadoId : undefined;
   let urlResposta = primeiro?.resposta?.url ?? "";
   if (primeiro?.resposta && urlResposta.startsWith("/consultor/questionario/")) urlResposta += `?origem=nova-area&notificacao=${primeiro.id}`;
   return <div className={c.raiz} ref={raiz}>
@@ -58,11 +59,11 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
       onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); } }}
       onClose={() => { if (bloquear && dialogo.current?.isConnected && !dialogo.current.open) dialogo.current.showModal(); }}>
       <span className={modal.etiqueta}>{primeiro ? `${novos.length} ${novos.length === 1 ? "NOVA INFORMAÇÃO" : "NOVAS INFORMAÇÕES"}` : "NOTIFICAÇÕES"}</span>
-      <h2 ref={titulo} tabIndex={-1} id="titulo-notificacao">{primeiro?.titulo ?? (aCarregar ? "A verificar novidades…" : "Não foi possível verificar as novidades")}</h2>
+      <h2 ref={titulo} tabIndex={-1} id="titulo-notificacao">{comunicadoId ? "Novo comunicado" : primeiro?.titulo ?? (aCarregar ? "A verificar novidades…" : "Não foi possível verificar as novidades")}</h2>
       {primeiro && <div key={primeiro.id}>
-        <p className={modal.descricao}>{primeiro.descricao}</p>
+        {!comunicadoId && <p className={modal.descricao}>{primeiro.descricao}</p>}
         <p className={modal.prazo}>Lê ou responde a esta informação para continuar no dashboard.</p>
-        {primeiro.destino.tipo === "seccao" && primeiro.destino.comunicadoId && <Comunicados email={email} comunicadoId={primeiro.destino.comunicadoId} />}
+        {comunicadoId && <Comunicados email={email} comunicadoId={comunicadoId} />}
         {primeiro.destino.tipo === "calendario" && <CalendarioConsultor email={email} nome={null} compacto entrada={primeiro.destino} />}
         {primeiro.resposta?.referencia === "sondagem-be-a-rock" ? <SondagemBeARock email={email} aoAtualizarAviso={aoResponder} />
           : primeiro.resposta?.referencia === "sondagem-cruzeiro-tropa-elite" ? <SondagemCruzeiroTropaElite email={email} aoAtualizarAviso={aoResponder} />
