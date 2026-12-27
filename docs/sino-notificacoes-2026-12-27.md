@@ -42,3 +42,18 @@ sondagem após resposta na fonte, falhas e permissões atuais. As consultas são
 repetidas em tabelas temporárias numa transação, sem alterar dados reais ou
 enviar comunicações. Correr também as regressões de ações obrigatórias, avisos,
 dashboard, navegação, nova área, BLACKFRIDAY, Jornada, TypeScript e build.
+
+## Ensaio com comunicado existente
+
+Por autorização de 27/12/2026, usar um comunicado já publicado para experimentar
+a notificação apenas na conta de teste. Criar só um aviso privado ligado à mesma
+fonte e revisão, sem editar ou republicar o comunicado e sem envios à equipa.
+As leituras do ensaio ficam no histórico; a demonstração seguinte é um novo
+aviso, sem apagar ou reabrir conclusões anteriores.
+
+O ensaio no Chrome detetou um pedido de fecho por Esc cujo evento `cancel` não
+era cancelável. As janelas de notificações e ações obrigatórias agora impedem
+a tecla Esc e reabrem se houver outro fecho enquanto continuam a bloquear.
+Leitura confirmada e acesso temporário por erro técnico continuam a fechar a
+janela normalmente. Verificar o conteúdo original, foco impedido no menu,
+confirmação inicialmente desativada, Esc, leitura e persistência após atualizar.

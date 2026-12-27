@@ -101,7 +101,9 @@ export function AcoesObrigatorias({ email, uplineEmail, aoInscrever, aoAtualizar
   const prazo = primeiro ? new Date(`${primeiro.fim}T12:00:00Z`).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Lisbon" }) : "";
   return <>
     {adiadas && (pendentes.length > 0 || erroLigacao) && <div className={c.adiada} role="status"><span>As ações continuam pendentes. Retoma quando a ligação estiver disponível.</span><button type="button" onClick={() => { setAdiadas(false); void atualizar(); }}>Retomar ações</button></div>}
-    <dialog ref={dialogo} className={c.dialogo} aria-labelledby="titulo-acao-obrigatoria" onCancel={e => e.preventDefault()}>
+    <dialog ref={dialogo} className={c.dialogo} aria-labelledby="titulo-acao-obrigatoria" onCancel={e => e.preventDefault()}
+      onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); } }}
+      onClose={() => { if (deveAbrir && dialogo.current?.isConnected && !dialogo.current.open) dialogo.current.showModal(); }}>
       <span className={c.etiqueta}>{primeiro ? `${pendentes.length} ${pendentes.length === 1 ? "AÇÃO PENDENTE" : "AÇÕES PENDENTES"}` : "A TUA ÁREA"}</span>
       <h2 id="titulo-acao-obrigatoria" ref={titulo} tabIndex={-1}>{primeiro?.titulo ?? (carregar ? "A verificar as tuas ações…" : "Não foi possível verificar as ações")}</h2>
       {carregar && !primeiro && <p role="status">Só um momento.</p>}

@@ -54,7 +54,9 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
       <ul>{novos.map(a => <li key={a.id} data-novo><span className={c.fonte}>{a.fonte.replaceAll("-", " ")}</span><strong>{a.titulo}</strong><p>{a.descricao}</p><small>{new Date(a.em).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small><div className={c.acoes}>{a.destino.tipo === "recurso" ? <a href={a.destino.url} target="_blank" rel="noopener noreferrer">Abrir ↗</a> : <button onClick={() => { if (a.destino.tipo !== "recurso") aoAbrir(a.destino); setAberto(false); }}>Abrir →</button>}{!piloto && !a.resposta && <button disabled={aGuardar} onClick={() => void executar({ acao: "ler", id: a.id })}>Marcar como lida</button>}</div></li>)}</ul>
     </section>}
     {adiado && <button type="button" className={c.retomar} onClick={() => { setAdiado(false); void carregar(); }}>Retomar notificações</button>}
-    {piloto && <dialog ref={dialogo} className={modal.dialogo} aria-labelledby="titulo-notificacao" onCancel={e => e.preventDefault()}>
+    {piloto && <dialog ref={dialogo} className={modal.dialogo} aria-labelledby="titulo-notificacao" onCancel={e => e.preventDefault()}
+      onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); } }}
+      onClose={() => { if (bloquear && dialogo.current?.isConnected && !dialogo.current.open) dialogo.current.showModal(); }}>
       <span className={modal.etiqueta}>{primeiro ? `${novos.length} ${novos.length === 1 ? "NOVA INFORMAÇÃO" : "NOVAS INFORMAÇÕES"}` : "NOTIFICAÇÕES"}</span>
       <h2 ref={titulo} tabIndex={-1} id="titulo-notificacao">{primeiro?.titulo ?? (aCarregar ? "A verificar novidades…" : "Não foi possível verificar as novidades")}</h2>
       {primeiro && <div key={primeiro.id}>
