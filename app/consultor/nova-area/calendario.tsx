@@ -66,8 +66,8 @@ function horario(acontecimento: AcontecimentoCalendario): string {
   return `${hora(acontecimento.comecaEm)}${acontecimento.terminaEm ? ` – ${hora(acontecimento.terminaEm)}` : ""}`;
 }
 
-export function CalendarioConsultor({ email, nome, compacto = false, aoVerCompleto, aoInscrever, entrada }: {
-  email: string; nome: string | null; compacto?: boolean;
+export function CalendarioConsultor({ email, nome, compacto = false, simplificado = false, aoVerCompleto, aoInscrever, entrada }: {
+  email: string; nome: string | null; compacto?: boolean; simplificado?: boolean;
   aoVerCompleto?: (entrada: { mes: string; dia: string }) => void;
   aoInscrever?: (id: string) => void;
   entrada?: { mes: string; dia: string; acontecimentoId?: string };
@@ -77,6 +77,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
   const [mes, setMes] = useState(entrada?.mes ?? hoje.slice(0, 7));
   const [diaSelecionado, setDiaSelecionado] = useState(entrada?.dia ?? hoje);
   const [vista, setVista] = useState<"mes" | "agenda" | "presenciais">("mes");
+  const [mostrarDia, setMostrarDia] = useState(false);
   const [categorias, setCategorias] = useState(CATEGORIAS);
   const [dados, setDados] = useState<DadosCalendarioConsultor | null>(null);
   const [estado, setEstado] = useState<"carregar" | "pronto" | "erro">("carregar");
@@ -190,11 +191,13 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
     setMes(novo);
     setDiaSelecionado(novo === hoje.slice(0, 7) ? hoje : `${novo}-01`);
     setSelecionado(null);
+    setMostrarDia(false);
   }
 
   function escolherDia(dia: string) {
     if (!dia.startsWith(mes)) escolherMes(dia.slice(0, 7));
     setDiaSelecionado(dia);
+    if (simplificado) setMostrarDia(true);
   }
 
   const acontecimentos = (piloto || estado !== "erro") && dados?.mes === mes ? dados.acontecimentos : [];
@@ -229,16 +232,16 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
   }
 
   if (compacto && !piloto) return null;
-  return <section id={compacto ? "calendario-inicio" : "calendario"} aria-label={compacto ? "Resumo do calendário da equipa" : "Calendário mensal"}>
+  return <section id={compacto ? "calendario-inicio" : "calendario"} className={simplificado ? s.simplificado : undefined} data-calendario-simplificado={simplificado || undefined} aria-label={compacto ? "Resumo do calendário da equipa" : "Calendário mensal"}>
     {compacto ? <CalendarioCompacto dados={dados} mes={mes} hoje={hoje} diaSelecionado={diaSelecionado} aCarregar={estado === "carregar"} erro={erro}
       aoEscolherDia={escolherDia} aoEscolherMes={escolherMes} aoAbrir={abrirAcontecimento}
       aoVerCompleto={aoVerCompleto ? () => aoVerCompleto({ mes, dia: diaSelecionado }) : undefined}
       aoTentar={() => setTentativa(n => n + 1)} /> : <>
-    <div className={estilos.intro}>
+    {simplificado ? <div className={s.tituloSimples}><h2>Calendário</h2></div> : <div className={estilos.intro}>
       <span className={estilos.etiqueta}>A TUA AGENDA</span>
       <h1>Calendário<span>.</span></h1>
       <p>Webinars, Welcome Aboard, formações e eventos da equipa num só lugar.</p>
-    </div>
+    </div>}
     <div className={s.contentor}>
       <div className={s.barra}>
         {vista === "presenciais" ? <div className={s.navegacao}><h2 id="mes-calendario" className={s.semMaiusculas}>Eventos presenciais</h2></div> : <div className={s.navegacao}>
@@ -248,7 +251,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
           <h2 id="mes-calendario">{tituloMes}</h2>
         </div>}
         <div className={s.controlos}>
-          {vista !== "presenciais" && <input type="month" aria-label="Escolher mês" value={mes} min="2000-01" max="2099-12" onChange={e => escolherMes(e.target.value)} />}
+          {!simplificado && vista !== "presenciais" && <input type="month" aria-label="Escolher mês" value={mes} min="2000-01" max="2099-12" onChange={e => escolherMes(e.target.value)} />}
           <div className={s.vistas} aria-label="Vista do calendário">
             <button type="button" aria-pressed={vista === "mes"} onClick={() => setVista("mes")}>Mês</button>
             <button type="button" aria-pressed={vista === "agenda"} onClick={() => setVista("agenda")}>Agenda</button>
@@ -256,13 +259,13 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
           </div>
         </div>
       </div>
-      {vista !== "presenciais" && <div className={s.legenda} aria-label="Filtrar acontecimentos">
+      {!simplificado && vista !== "presenciais" && <div className={s.legenda} aria-label="Filtrar acontecimentos">
         {CATEGORIAS.map(c => <button key={c} type="button" data-categoria={c} aria-pressed={categorias.includes(c)} onClick={() => setCategorias(atual => atual.includes(c) ? atual.filter(v => v !== c) : [...atual, c])}>
           <span className={s.ponto} aria-hidden="true" />{NOMES_CATEGORIAS[c]}
         </button>)}
       </div>}
       {vista === "presenciais" ? <p className={s.resumo} aria-live="polite">{estado === "erro" ? "Calendário indisponível" : presenciais === null ? "A carregar os eventos presenciais…" : `${presenciais.length} ${presenciais.length === 1 ? "evento presencial" : "eventos presenciais"} a partir de hoje`}</p> : <p className={s.resumo} aria-live="polite">{estado === "erro" ? "Calendário indisponível" : estado === "carregar" || dados?.mes !== mes ? "A carregar os acontecimentos…" : `${visiveis.length} ${visiveis.length === 1 ? "acontecimento" : "acontecimentos"} neste mês · Horas de Portugal`}</p>}
-      {vista !== "presenciais" && dados?.mes === mes && dados.forum?.atualizadoEm && <p className={s.importacao}>Formações iCliGo atualizadas automaticamente · {new Date(dados.forum.atualizadoEm).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" })}</p>}
+      {!simplificado && vista !== "presenciais" && dados?.mes === mes && dados.forum?.atualizadoEm && <p className={s.importacao}>Formações iCliGo atualizadas automaticamente · {new Date(dados.forum.atualizadoEm).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Lisbon" })}</p>}
       {vista !== "presenciais" && dados?.mes === mes && dados.forum?.aviso && <p className={s.avisoImportacao} role="status">{dados.forum.aviso} As formações já importadas continuam disponíveis.</p>}
       {estado === "erro" && <div className={s.erro} role="alert"><p>{erro}</p>{piloto && dados && <p>A última consulta continua visível enquanto tentas atualizar.</p>}<button type="button" onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>}
       {vista === "presenciais" ? <div className={s.agendaMes}>
@@ -281,21 +284,21 @@ export function CalendarioConsultor({ email, nome, compacto = false, aoVerComple
           {DIAS_SEMANA.map(d => <div className={s.diaSemana} key={d}>{d}</div>)}
           {diasDoMes(mes).map(dia => <div key={dia} className={s.dia} data-dia={dia} data-fora={!dia.startsWith(mes)} data-selecionado={diaSelecionado === dia}>
             <button type="button" className={s.numero} data-hoje={dia === hoje} aria-label={dataLonga(dia)} aria-pressed={diaSelecionado === dia} onClick={() => escolherDia(dia)}>{Number(dia.slice(-2))}</button>
-            <div className={s.eventosDia}>{(porDia.get(dia) ?? []).map(a => <button type="button" className={s.acontecimento} key={a.id} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} data-com-lingua={!!a.lingua} title={`${a.titulo} · ${horario(a)}${a.lingua ? ` · ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-label={`${a.titulo}, ${dataLonga(dia)}, ${horario(a)}${a.lingua ? `, ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-haspopup="dialog" onClick={() => { setDiaSelecionado(dia); abrirAcontecimento(a); }}>
+            <div className={s.eventosDia}>{(porDia.get(dia) ?? []).slice(0, simplificado ? 1 : undefined).map(a => <button type="button" className={s.acontecimento} key={a.id} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} data-com-lingua={!!a.lingua} title={`${a.titulo} · ${horario(a)}${a.lingua ? ` · ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-label={`${a.titulo}, ${dataLonga(dia)}, ${horario(a)}${a.lingua ? `, ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-haspopup="dialog" onClick={() => { setDiaSelecionado(dia); abrirAcontecimento(a); }}>
               <MarcaAcontecimento categoria={a.categoria} criadaPeloAdmin={a.criadaPeloAdmin} />
               <span className={s.conteudoEvento}>
                 <span className={s.hora}>{a.diaInteiro ? "Hora por confirmar" : hora(a.comecaEm)}</span>
                 <span className={s.eventoTexto}>{a.titulo}</span>
               </span>
               <BandeiraFormacao lingua={a.lingua} className={s.bandeiraEvento} />
-            </button>)}</div>
+            </button>)}{simplificado && (porDia.get(dia)?.length ?? 0) > 1 && <button type="button" className={s.maisEventos} aria-label={`Ver todas as ${porDia.get(dia)!.length} atividades de ${dataLonga(dia)}`} onClick={() => escolherDia(dia)}>+{porDia.get(dia)!.length - 1} mais</button>}</div>
           </div>)}
         </div>
         </div>
-        <div className={s.agendaDia}>
+        {(!simplificado || mostrarDia) && <div className={s.agendaDia}>
           <h3>{dataLonga(diaSelecionado)}</h3>
           {porDia.has(diaSelecionado) ? lista(porDia.get(diaSelecionado)!) : estado === "pronto" && <p>Sem acontecimentos para este dia.</p>}
-        </div>
+        </div>}
       </> : <div className={s.agendaMes}>
         {[...porDia.entries()].map(([dia, eventos]) => <div key={dia}><h3>{dataLonga(dia)}</h3>{lista(eventos)}</div>)}
         {estado === "pronto" && !visiveis.length && <p>Sem acontecimentos para os filtros selecionados neste mês.</p>}

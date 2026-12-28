@@ -108,3 +108,33 @@
 .descricaoDetalhes h3 { font-size: 15px; margin: 0 0 8px; }
 .descricaoDetalhes p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .descricaoDetalhes small { color: #65705f; font-size: 11px; }
+.simplificado { width: 100%; max-width: 980px; margin: 0 auto 24px; }
+.tituloSimples h2 { margin: 0 0 10px; font-size: 20px; line-height: 1.3; color: #24372c; }
+.maisEventos { border: 0; padding: 3px; background: transparent; color: #4b5320; font: inherit; font-size: 10px; text-align: left; cursor: pointer; }
+.maisEventos:hover, .maisEventos:focus-visible { text-decoration: underline; outline: 2px solid #4b5320; outline-offset: 1px; }
+.simplificado .barra { gap: 8px; padding: 12px; }
+.simplificado .navegacao h2 { font-size: 17px; }
+.simplificado .barra button { padding: 7px 9px; font-size: 12px; }
+.simplificado .navegacao button[aria-label] { font-size: 20px; }
+.simplificado .resumo { padding: 0 12px 10px; font-size: 11px; }
+.simplificado .agendaDia, .simplificado .agendaMes { padding: 12px; }
+.simplificado .agendaDia h3, .simplificado .agendaMes h3 { font-size: 12px; margin-bottom: 8px; }
+.simplificado .itemAgenda { gap: 9px; padding: 9px; }
+.simplificado .itemTexto strong { font-size: 12px; }
+@media (min-width: 701px) {
+  .simplificado .diaSemana { padding: 6px 0; font-size: 10px; }
+  .simplificado .dia { min-height: 72px; padding: 4px; }
+  .simplificado .numero { width: 22px; height: 22px; margin-bottom: 3px !important; font-size: 11px; }
+  .simplificado .eventosDia { gap: 3px; }
+  .simplificado .acontecimento { gap: 4px; padding: 3px 4px; font-size: 11px; }
+  .simplificado .acontecimento .logoCategoria { width: 14px; height: 14px; }
+  .simplificado .conteudoEvento { display: flex; align-items: center; gap: 4px; }
+  .simplificado .hora { flex: none; font-size: 9px; }
+  .simplificado .eventoTexto { min-width: 0; font-size: 10px; }
+  .simplificado .acontecimento[data-com-lingua=true] .conteudoEvento { padding-right: 14px; }
+  .simplificado .acontecimento[data-com-lingua=true] .hora { padding-right: 0; }
+  .simplificado .bandeiraEvento { top: 3px; right: 3px; }
+  .simplificado .bandeiraEvento svg { width: 12px; height: 8px; }
+  .simplificado .agendaDia .lista { max-height: 180px; overflow-y: auto; }
+  .simplificado .agendaMes { max-height: 380px; overflow-y: auto; }
+}

@@ -285,6 +285,13 @@ compacta no Início, sem publicar o restante piloto para os outros TPs.
 Os cinco convites WhatsApp continuam guardados; a visibilidade segue as regras
 já aprovadas de Onboarding, adesão ao Core Rank e permissão de Leaders.
 
+Por simplificação seguinte de 28/12/2026, a apresentação do calendário no
+Início do piloto fica mais pequena no PC, sem a descrição de apresentação e
+sem a legenda de categorias. Reutilizar o calendário existente em modo
+`simplificado`, com largura limitada, células menores e acesso a todas as
+atividades do dia através de “+N mais”. Manter as vistas, detalhes, fontes e
+inscrições; a secção própria do calendário conserva os controlos completos.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.
