@@ -9,6 +9,7 @@ import { obterAvisosConsultor } from "./avisos-consultor";
 import { fontesPublicasPiloto, fonteCorePiloto, fonteOrientacoesOnboarding, fonteRespostasInformacoes, type FonteInformacoesPiloto } from "./informacoes-piloto-fontes";
 import { eventoTerminou } from "./sondagens-eventos";
 import type { AvisoInformacaoPiloto, DadosInformacoesPiloto, InformacaoPiloto } from "./informacoes-piloto";
+import { fonteAlertasIntegracao } from "./integracao-tp-alertas";
 
 export class ErroInformacoes extends Error { constructor(mensagem: string, public status = 400) { super(mensagem); } }
 export const CHAVE_LANCAMENTO_NOTIFICACOES = "notificacoes:equipa:lancamento:v1";
@@ -39,6 +40,11 @@ interface ContextoFontes { acessoCore: boolean; direto: boolean; onboardingConcl
 export async function carregarFontesInformacoes(email: string, contexto: ContextoFontes) {
   const fontes: FonteInformacoesPiloto[] = [], falhas: string[] = [];
   const publicas = await fontesPublicasPiloto(email); fontes.push(...publicas.fontes); falhas.push(...publicas.falhas);
+  try { fontes.push(await fonteAlertasIntegracao(email)); } catch {
+    falhas.push("integracao-tp");
+    // Sem confirmação da hierarquia, não recuperar descrições privadas de uma fonte anterior.
+    fontes.push({ id: "integracao-tp", titulo: "Acompanhamento da integração", destino: { tipo: "seccao", seccao: "mentor-checklist" }, itens: [] });
+  }
   if (contexto.acessoCore) fontes.push(await fonteCorePiloto(email));
   if ((email === demo && !contexto.onboardingConcluido) || contexto.direto) fontes.push(await fonteOrientacoesOnboarding(email));
   let pendentes = 0;
@@ -78,6 +84,8 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
       const atual = await q.query("select email from equipa_afiliados where email = $1 and upline_email = $2 for share", [demo, email]);
       if (!atual.rows.length) for (let i = fontes.length - 1; i >= 0; i--) if (["onboarding", "conclusao-onboarding"].includes(fontes[i]!.id)) fontes.splice(i, 1);
     }
+    const indiceIntegracao = fontes.findIndex(f => f.id === "integracao-tp");
+    if (indiceIntegracao >= 0 && fontes[indiceIntegracao]!.itens.length) fontes[indiceIntegracao] = await fonteAlertasIntegracao(email, q, true);
     const estados = await q.query<{ chave: string; valor: EstadoFontePiloto }>("select chave, valor from dashboard_config where starts_with(chave, $1)", [prefixo + "fonte:"]);
     const porFonte = new Map(estados.rows.map(r => [r.chave.slice((prefixo + "fonte:").length), r.valor]));
     const em = new Date().toISOString();

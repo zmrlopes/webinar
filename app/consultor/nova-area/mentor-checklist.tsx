@@ -22,7 +22,7 @@ function Progresso({tp}: {tp: TPMentorado}) {
   </div>;
 }
 
-export function ChecklistMentor({email}: {email: string}) {
+export function ChecklistMentor({email, excluirPiloto = false}: {email: string; excluirPiloto?: boolean}) {
   const [membros, setMembros] = useState<TPMentorado[]>([]);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("pendentes"), [pesquisa, setPesquisa] = useState("");
@@ -40,7 +40,7 @@ export function ChecklistMentor({email}: {email: string}) {
       const c = await r.json();
       if (!r.ok) throw new Error(c.erro || "Não foi possível carregar os teus TPs.");
       if (pedido !== versao.current || signal?.aborted) return;
-      setMembros(c.membros); setCarregado(true); setErro("");
+      setMembros(excluirPiloto ? c.membros.filter((m: TPMentorado) => !temDashboard2027(m.email)) : c.membros); setCarregado(true); setErro("");
       setSelecionado(atual => atual && c.membros.some((m: TPMentorado) => m.email === atual) ? atual : null);
     } catch (e) {
       if (!signal?.aborted && pedido === versao.current) setErro(e instanceof Error ? e.message : "Não foi possível carregar os teus TPs.");
@@ -50,7 +50,7 @@ export function ChecklistMentor({email}: {email: string}) {
         if (!signal?.aborted) setACarregar(false);
       }
     }
-  }, [email]);
+  }, [email, excluirPiloto]);
   useEffect(() => {
     const controller = new AbortController();
     void carregar(controller.signal);

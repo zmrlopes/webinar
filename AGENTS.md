@@ -304,6 +304,28 @@ Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.
 
+Por indicação de 28/12/2026, executar `docs/Ordens_Tenho_um_Novo_TP_Dashboard.docx`.
+O novo modelo de “Tenho um novo TP, e agora?” está em `integracao-tp`, com sete
+etapas por pessoa, reuniões, tarefas, competências, bloqueios, pausas e histórico.
+O piloto da lista é exclusivo da conta de teste e da administração; o mentor
+atual da conta de teste recebe só a exceção dessa ficha. A conta de teste gere
+apenas os seus diretos/atribuídos atuais; não abrir a vista própria aos outros
+TPs. Admin usa `/admin/acompanhamento`, sem duplicar o painel dos percursos.
+Concluir etapa recolhe-a e abre a próxima pendente; reabrir exige motivo e
+preserva as ações. Integração concluída sai de ativos mas os percursos ativos
+continuam no seu filtro. Preservar os 42 checks anteriores no Histórico;
+reativar com data e motivo, sem reinício automático. Só equivalências explícitas
+se sincronizam, sem inferir autonomia ou reuniões. Questionário e atividade
+reutilizam o registo individual, sem duplicar dados. Check-ins continuam livres,
+MyOffice continua a única confirmação de resultados e a Jornada não muda.
+Alertas começam desligados, são configuráveis pelo admin e limitados no servidor
+à hierarquia/atribuição atual. Não criar envios externos por registo; manter o
+resumo semanal existente. Notas de gestão só ao autor/admin; recusas de acesso
+retiram dados. Plano e fontes em `docs/integracao-mentor-2026-12-28.md`.
+Correr `node --import tsx scripts/testes-integracao-tp.ts --db` (ou `--db-ws`),
+`node --import tsx scripts/testes-integracao-navegador.mjs` e as regressões de
+mentor, percursos, Core Rank, Onboarding, Jornada, notificações e nova área.
+
 Por correção explícita de 17/11/2026, Prata exige 12.500 pontos, substituindo
 os 10.000 da versão pública anterior, na jornada, nos cálculos e no admin.
 Por confirmação no PDF atual em 17/11/2026, Prata exige também 2 Diretores e

@@ -30,7 +30,8 @@ export function configuracaoInicialPercursos(): ConfiguracaoPercursos {
   return { mentor: null, inicioMissao: null, diasMissao: 60, diasTrabalho: [1, 2, 3, 4, 5], frequencia: 0,
     limiarExecucao: 70, diasIntervencao: 7, pushResumo: false, metas: { contactos: 16, convites: 6, followups: 5, qualificados: 2, propostas: 1, stories: 1 }, sugestaoAjustada: "" };
 }
-export interface EntradaPercursos { experiencia: string; disponibilidade: number; objetivo: string; dificuldades: string; construirEquipa: boolean }
+export interface EntradaPercursos { experiencia: string; disponibilidade: number; objetivo: string; dificuldades: string; construirEquipa: boolean;
+  motivacao?: string; blocos?: string; receios?: string; apoio?: string; percurso?: "vendas" | "equipa" | "ambos" }
 export interface TarefaIndividual {
   id: string; percurso: PercursoIndividual; titulo: string; instrucao: string; de: number; ate: number;
   prazo: string | null; destino: SeccaoNovaArea | null; cancelada: boolean;
@@ -117,7 +118,11 @@ export function validarPedidoIndividual(valor: unknown, hoje = dataLisboa()): Pe
   if (v.acao === "entrada") {
     const e = objeto(v.entrada), experiencia = texto(e.experiencia, 1000), objetivo = texto(e.objetivo, 1000);
     if (!experiencia || !objetivo) throw new ErroIndividual("Indica a experiência e o objetivo de entrada.");
-    return { acao: "entrada", idPedido, revisao, entrada: { experiencia, disponibilidade: numero(e.disponibilidade, 0, 100), objetivo, dificuldades: texto(e.dificuldades, 1000), construirEquipa: booleano(e.construirEquipa) } };
+    const complemento = Object.fromEntries(["motivacao", "blocos", "receios", "apoio"].filter(k => k in e).map(k => [k, texto(e[k], 1000)]));
+    if (e.percurso !== undefined && !["vendas", "equipa", "ambos"].includes(String(e.percurso))) throw new ErroIndividual("Escolhe um percurso válido.");
+    if (e.percurso !== undefined && booleano(e.construirEquipa) !== (e.percurso !== "vendas")) throw new ErroIndividual("A opção de construção de equipa deve corresponder ao percurso escolhido.");
+    return { acao: "entrada", idPedido, revisao, entrada: { experiencia, disponibilidade: numero(e.disponibilidade, 0, 100), objetivo, dificuldades: texto(e.dificuldades, 1000), construirEquipa: booleano(e.construirEquipa), ...complemento,
+      ...(e.percurso ? { percurso: e.percurso as EntradaPercursos["percurso"] } : {}) } };
   }
   if (v.acao === "configurar") {
     const c = objeto(v.configuracao), metas = objeto(c.metas), mentor = c.mentor === null ? null : texto(c.mentor, 254).toLowerCase();
