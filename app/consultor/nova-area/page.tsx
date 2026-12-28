@@ -360,7 +360,7 @@ export default function NovaAreaConsultor() {
         </header>
 
         {!soAdmin && <BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />}
-        {ehContaTeste && seccao === "inicio" && <CalendarioConsultor email={email} nome={dados.nome} compacto aoInscrever={atualizarInscricaoCalendario} aoVerCompleto={entrada => { abrirSeccao("calendario"); setEntradaCalendario(entrada); }} />}
+        {ehContaTeste && seccao === "inicio" && <CalendarioConsultor email={email} nome={dados.nome} aoInscrever={atualizarInscricaoCalendario} />}
 
         <div className={estilos.layout}>
           <aside className={`${estilos.lateral} ${ehContaTeste ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>

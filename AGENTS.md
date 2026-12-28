@@ -277,6 +277,14 @@ existentes nem gerar avisos dos conteúdos antigos. A primeira visita de uma
 conta nova começa em silêncio. Correr também o teste de Chrome
 `node scripts/testes-notificacoes-popup.mjs --equipa` e as regressões existentes.
 
+Por correção de 28/12/2026, o calendário no Início do piloto é o calendário
+completo já existente, imediatamente abaixo da Jornada. Reutilizar
+`CalendarioConsultor` sem `compacto`, com as mesmas vistas, filtros, fontes,
+destinatários, detalhes e inscrições. Esta correção substitui a apresentação
+compacta no Início, sem publicar o restante piloto para os outros TPs.
+Os cinco convites WhatsApp continuam guardados; a visibilidade segue as regras
+já aprovadas de Onboarding, adesão ao Core Rank e permissão de Leaders.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.
