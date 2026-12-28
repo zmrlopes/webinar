@@ -66,8 +66,8 @@ function horario(acontecimento: AcontecimentoCalendario): string {
   return `${hora(acontecimento.comecaEm)}${acontecimento.terminaEm ? ` – ${hora(acontecimento.terminaEm)}` : ""}`;
 }
 
-export function CalendarioConsultor({ email, nome, compacto = false, simplificado = false, aoVerCompleto, aoInscrever, entrada }: {
-  email: string; nome: string | null; compacto?: boolean; simplificado?: boolean;
+export function CalendarioConsultor({ email, nome, compacto = false, simplificado = false, apenasDetalhes = false, aoVerCompleto, aoInscrever, entrada }: {
+  email: string; nome: string | null; compacto?: boolean; simplificado?: boolean; apenasDetalhes?: boolean;
   aoVerCompleto?: (entrada: { mes: string; dia: string }) => void;
   aoInscrever?: (id: string) => void;
   entrada?: { mes: string; dia: string; acontecimentoId?: string };
@@ -174,9 +174,10 @@ export function CalendarioConsultor({ email, nome, compacto = false, simplificad
   }, [email, mes, tentativa, compacto, piloto]);
 
   useEffect(() => {
+    if (apenasDetalhes) return;
     if (selecionado && !dialogo.current?.open) dialogo.current?.showModal();
     if (!selecionado && dialogo.current?.open) dialogo.current.close();
-  }, [selecionado]);
+  }, [selecionado, apenasDetalhes]);
 
   useEffect(() => {
     if (!entrada?.acontecimentoId || entradaAberta.current || estado !== "pronto" || dados?.mes !== entrada.mes) return;
@@ -231,7 +232,40 @@ export function CalendarioConsultor({ email, nome, compacto = false, simplificad
     link.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function detalhes() {
+    return selecionado && <div>
+      {!apenasDetalhes && <button type="button" className={s.fechar} onClick={() => setSelecionado(null)} aria-label="Fechar detalhes">×</button>}
+      <span className={s.tipoDetalhes} data-categoria={selecionado.categoria} data-criado-pelo-admin={selecionado.criadaPeloAdmin}><MarcaAcontecimento categoria={selecionado.categoria} criadaPeloAdmin={selecionado.criadaPeloAdmin} />{NOMES_CATEGORIAS[selecionado.categoria]}</span>
+      {!apenasDetalhes && <h2 id={compacto ? "titulo-acontecimento-inicio" : "titulo-acontecimento"}>{selecionado.titulo}</h2>}
+      <p>{selecionado.diaFim ? intervalo(selecionado) : dataLonga(diaDoAcontecimento(selecionado))}</p>
+      <p><strong>{horario(selecionado)}</strong>{!selecionado.diaInteiro && " · Hora de Portugal"}</p>
+      {selecionado.local && <p>{selecionado.local}</p>}
+      {piloto && <p>{formatoAcontecimento(selecionado)} · <strong>{estadoInscricao(selecionado)}</strong></p>}
+      {piloto && <div className={s.descricaoDetalhes}><h3>Sobre esta atividade</h3><p>{selecionado.descricao || "Descrição ainda não disponibilizada pela organização."}</p><p><strong>Formador / responsável:</strong> {selecionado.responsavel || "Por confirmar"}</p>{selecionado.detalhesAtualizadosEm && <small>Detalhes atualizados em {new Date(selecionado.detalhesAtualizadosEm).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small>}</div>}
+      {selecionado.lingua && <p className={s.linguaDetalhes}><BandeiraFormacao lingua={selecionado.lingua} /> {LINGUAS_FORMACOES[selecionado.lingua].nome}</p>}
+      <div className={s.acoes} data-categoria={selecionado.categoria}>
+        {selecionado.webinarId && <button type="button" className={`${estilos.botao} ${s.botaoAcao}`} disabled={aPedir || (piloto && !acontecimentoPorTerminar(selecionado))} onClick={() => void pedirAcesso()}>
+          {aPedir ? "A preparar o teu acesso…" : !selecionado.inscrito ? "Inscrever-me" : selecionado.categoria === "webinar" ? "Entrar no webinar" : selecionado.categoria === "welcome" ? "Entrar na sessão" : "Entrar na formação"} <span aria-hidden="true">↗</span>
+        </button>}
+        {selecionado.url && <a className={`${estilos.botao} ${s.botaoAcao}`} href={selecionado.url} target="_blank" rel="noopener noreferrer">{selecionado.categoria === "icligo" ? "Ir para a formação" : selecionado.id === "convencao-2027" ? "Comprar bilhetes" : "Ver evento"} <span aria-hidden="true">↗</span></a>}
+        {selecionado.id === "teambuilding-2026" && <>
+          <button type="button" className={`${estilos.botao} ${s.botaoAcao}`} disabled={!selecionado.inscricoesAbertas || mostrarInscricaoEvento} onClick={() => setMostrarInscricaoEvento(true)}>{selecionado.inscricoesAbertas ? "Inscrever-me no evento" : "Inscrições encerradas"}</button>
+          {mostrarInscricaoEvento && <EventoForm email={email} nome={nome} />}
+        </>}
+        {confirmado && <p role="status" className={s.confirmado}>✓ Inscrição confirmada. Já podes usar o botão para entrar.</p>}
+        {erroAcao && <p role="alert" className={s.erroAcao}>{erroAcao}</p>}
+        {piloto && <><button type="button" className={s.adicionarCalendario} onClick={() => adicionarAoCalendario(selecionado)}>Adicionar ao meu calendário</button><small className={s.notaCalendario}>Adicionar ao calendário não faz a inscrição.</small></>}
+      </div>
+    </div>;
+  }
+
   if (compacto && !piloto) return null;
+  // A notificação já tem o seu diálogo: reutilizar só o conteúdo e as ações da atividade.
+  if (apenasDetalhes) return <div className={s.detalhesNotificacao} data-detalhes-notificacao>
+    {estado === "carregar" && !selecionado && <p role="status">A carregar os detalhes da atividade…</p>}
+    {erro && <div className={s.erro} role="alert"><p>{erro}</p><button type="button" onClick={() => setTentativa(n => n + 1)}>Tentar novamente</button></div>}
+    {detalhes()}
+  </div>;
   return <section id={compacto ? "calendario-inicio" : "calendario"} className={simplificado ? s.simplificado : undefined} data-calendario-simplificado={simplificado || undefined} aria-label={compacto ? "Resumo do calendário da equipa" : "Calendário mensal"}>
     {compacto ? <CalendarioCompacto dados={dados} mes={mes} hoje={hoje} diaSelecionado={diaSelecionado} aCarregar={estado === "carregar"} erro={erro}
       aoEscolherDia={escolherDia} aoEscolherMes={escolherMes} aoAbrir={abrirAcontecimento}
@@ -306,30 +340,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, simplificad
     </div>
     </>}
     <dialog ref={dialogo} className={s.dialogo} aria-labelledby={compacto ? "titulo-acontecimento-inicio" : "titulo-acontecimento"} onCancel={() => setSelecionado(null)} onClick={e => { if (e.target === e.currentTarget) setSelecionado(null); }}>
-      {selecionado && <div>
-        <button type="button" className={s.fechar} onClick={() => setSelecionado(null)} aria-label="Fechar detalhes">×</button>
-        <span className={s.tipoDetalhes} data-categoria={selecionado.categoria} data-criado-pelo-admin={selecionado.criadaPeloAdmin}><MarcaAcontecimento categoria={selecionado.categoria} criadaPeloAdmin={selecionado.criadaPeloAdmin} />{NOMES_CATEGORIAS[selecionado.categoria]}</span>
-        <h2 id={compacto ? "titulo-acontecimento-inicio" : "titulo-acontecimento"}>{selecionado.titulo}</h2>
-        <p>{selecionado.diaFim ? intervalo(selecionado) : dataLonga(diaDoAcontecimento(selecionado))}</p>
-        <p><strong>{horario(selecionado)}</strong>{!selecionado.diaInteiro && " · Hora de Portugal"}</p>
-        {selecionado.local && <p>{selecionado.local}</p>}
-        {piloto && <p>{formatoAcontecimento(selecionado)} · <strong>{estadoInscricao(selecionado)}</strong></p>}
-        {piloto && <div className={s.descricaoDetalhes}><h3>Sobre esta atividade</h3><p>{selecionado.descricao || "Descrição ainda não disponibilizada pela organização."}</p><p><strong>Formador / responsável:</strong> {selecionado.responsavel || "Por confirmar"}</p>{selecionado.detalhesAtualizadosEm && <small>Detalhes atualizados em {new Date(selecionado.detalhesAtualizadosEm).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small>}</div>}
-        {selecionado.lingua && <p className={s.linguaDetalhes}><BandeiraFormacao lingua={selecionado.lingua} /> {LINGUAS_FORMACOES[selecionado.lingua].nome}</p>}
-        <div className={s.acoes} data-categoria={selecionado.categoria}>
-          {selecionado.webinarId && <button type="button" className={`${estilos.botao} ${s.botaoAcao}`} disabled={aPedir || (piloto && !acontecimentoPorTerminar(selecionado))} onClick={() => void pedirAcesso()}>
-            {aPedir ? "A preparar o teu acesso…" : !selecionado.inscrito ? "Inscrever-me" : selecionado.categoria === "webinar" ? "Entrar no webinar" : selecionado.categoria === "welcome" ? "Entrar na sessão" : "Entrar na formação"} <span aria-hidden="true">↗</span>
-          </button>}
-          {selecionado.url && <a className={`${estilos.botao} ${s.botaoAcao}`} href={selecionado.url} target="_blank" rel="noopener noreferrer">{selecionado.categoria === "icligo" ? "Ir para a formação" : selecionado.id === "convencao-2027" ? "Comprar bilhetes" : "Ver evento"} <span aria-hidden="true">↗</span></a>}
-          {selecionado.id === "teambuilding-2026" && <>
-            <button type="button" className={`${estilos.botao} ${s.botaoAcao}`} disabled={!selecionado.inscricoesAbertas || mostrarInscricaoEvento} onClick={() => setMostrarInscricaoEvento(true)}>{selecionado.inscricoesAbertas ? "Inscrever-me no evento" : "Inscrições encerradas"}</button>
-            {mostrarInscricaoEvento && <EventoForm email={email} nome={nome} />}
-          </>}
-          {confirmado && <p role="status" className={s.confirmado}>✓ Inscrição confirmada. Já podes usar o botão para entrar.</p>}
-          {erroAcao && <p role="alert" className={s.erroAcao}>{erroAcao}</p>}
-          {piloto && <><button type="button" className={s.adicionarCalendario} onClick={() => adicionarAoCalendario(selecionado)}>Adicionar ao meu calendário</button><small className={s.notaCalendario}>Adicionar ao calendário não faz a inscrição.</small></>}
-        </div>
-      </div>}
+      {detalhes()}
     </dialog>
   </section>;
 }

@@ -292,6 +292,14 @@ sem a legenda de categorias. Reutilizar o calendário existente em modo
 atividades do dia através de “+N mais”. Manter as vistas, detalhes, fontes e
 inscrições; a secção própria do calendário conserva os controlos completos.
 
+Por correção seguinte de 28/12/2026, as notificações de formações e atividades
+mostram apenas o detalhe da atividade dentro do próprio pop-up, com confirmação
+individual de leitura. Não montar o calendário completo nem abrir um segundo
+diálogo dentro da notificação. Reutilizar os detalhes e o fluxo de inscrição
+existentes; confirmar a leitura não deve deixar nenhuma janela por trás.
+Verificar também `node scripts/testes-notificacoes-popup.mjs --formacao`, com
+e sem `--equipa`, além das regressões de comunicados e do calendário completo.
+
 Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.

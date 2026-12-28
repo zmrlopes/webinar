@@ -59,10 +59,10 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
       <span className={modal.etiqueta}>{primeiro ? `${novos.length} ${novos.length === 1 ? "NOVA INFORMAÇÃO" : "NOVAS INFORMAÇÕES"}` : "NOTIFICAÇÕES"}</span>
       <h2 ref={titulo} tabIndex={-1} id="titulo-notificacao">{comunicadoId ? "Novo comunicado" : primeiro?.titulo ?? (aCarregar ? "A verificar novidades…" : "Não foi possível verificar as novidades")}</h2>
       {primeiro && <div key={primeiro.id}>
-        {!comunicadoId && <p className={modal.descricao}>{primeiro.descricao}</p>}
+        {!comunicadoId && primeiro.destino.tipo !== "calendario" && <p className={modal.descricao}>{primeiro.descricao}</p>}
         <p className={modal.prazo}>Lê ou responde a esta informação para continuar no dashboard.</p>
         {comunicadoId && <Comunicados email={email} comunicadoId={comunicadoId} apenasSelecionado />}
-        {primeiro.destino.tipo === "calendario" && <CalendarioConsultor email={email} nome={null} entrada={primeiro.destino} />}
+        {primeiro.destino.tipo === "calendario" && <CalendarioConsultor email={email} nome={null} entrada={primeiro.destino} apenasDetalhes />}
         {primeiro.resposta?.referencia === "sondagem-be-a-rock" ? <SondagemBeARock email={email} aoAtualizarAviso={aoResponder} />
           : primeiro.resposta?.referencia === "sondagem-cruzeiro-tropa-elite" ? <SondagemCruzeiroTropaElite email={email} aoAtualizarAviso={aoResponder} />
           : primeiro.resposta?.referencia === "sondagem-mindset-fevereiro" ? <QuestionarioMindsetFevereiro email={email} aoAtualizarAviso={aoResponder} />

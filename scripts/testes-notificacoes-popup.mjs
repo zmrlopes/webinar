@@ -7,13 +7,16 @@ import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
 const email = process.argv.includes("--equipa") ? "tp-popup@example.test" : demo;
+const testarFormacoes = process.argv.includes("--formacao");
 
 const base = "http://127.0.0.1:3048", depuracao = "http://127.0.0.1:9438";
 const perfil = await mkdtemp(join(tmpdir(), "codex-notificacoes-"));
 const comunicados = [801, 802].map(id => ({ id, titulo: `Comunicado ${id}`, texto: `Conteúdo exclusivo do comunicado ${id}.`, criadoEm: "2026-12-27T12:00:00Z", link: "", temImagem: false }));
-const avisos = [...comunicados].reverse().map(c => ({ id: String(c.id).padStart(64, "0"), fonte: "comunicados", itemId: String(c.id), titulo: c.titulo,
+const formacoes = [901, 902].map(id => ({ id: `webinar-${id}`, webinarId: String(id), titulo: `Formação ${id}`, categoria: "formacao", comecaEm: "2027-01-12T21:00:00Z", terminaEm: "2027-01-12T22:00:00Z", diaInteiro: false, local: `Sala ${id}`, url: null, inscrito: false, descricao: `Detalhes exclusivos da formação ${id}.`, responsavel: "Equipa de formação", formato: "online" }));
+const avisos = testarFormacoes ? [...formacoes].reverse().map(f => ({ id: f.webinarId.padStart(64, "0"), fonte: "calendario", itemId: f.id, titulo: f.titulo,
+  descricao: "Resumo que não deve duplicar o detalhe.", destino: { tipo: "calendario", mes: "2027-01", dia: "2027-01-12", acontecimentoId: f.id }, em: f.comecaEm, lidoEm: null })) : [...comunicados].reverse().map(c => ({ id: String(c.id).padStart(64, "0"), fonte: "comunicados", itemId: String(c.id), titulo: c.titulo,
   descricao: c.texto, destino: { tipo: "seccao", seccao: "comunicados", comunicadoId: c.id }, em: c.criadoEm, lidoEm: null }));
-const leituras = [], pedidos = new Map();
+const leituras = [], inscricoes = [], pedidos = new Map();
 let ws, servidor, chrome, numero = 0;
 function cdp(method, params = {}) {
   const id = ++numero;
@@ -46,6 +49,13 @@ async function responder({ requestId, request }) {
       if (corpo.acao === "ler") { const aviso = avisos.find(a => a.id === corpo.id); assert(aviso); aviso.lidoEm = new Date().toISOString(); leituras.push(corpo.id); }
       resposta.dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos, naoLidos: avisos.filter(a => !a.lidoEm).length, pendentes: 0, fontesIndisponiveis: [] };
     } else if (caminho.endsWith("/comunicados")) resposta.dados = { comunicados };
+    else if (testarFormacoes && caminho.endsWith("/calendario")) resposta.dados = { mes: corpo.mes, acontecimentos: formacoes, presenciais: [], forum: {} };
+    else if (testarFormacoes && caminho === "/api/consultor/backoffice/formacao") {
+      assert.equal(corpo.email, email);
+      const formacao = formacoes.find(f => f.webinarId === corpo.webinarId); assert(formacao);
+      formacao.inscrito = true; inscricoes.push(corpo.webinarId);
+      resposta.dados = { url: "https://example.test/acesso-formacao" };
+    }
     else { resposta.status = 503; resposta.dados = { erro: "Fonte fora deste ensaio isolado." }; }
     await cdp("Fetch.fulfillRequest", { requestId, responseCode: resposta.status, responseHeaders: [{ name: "Content-Type", value: "application/json" }], body: Buffer.from(JSON.stringify(resposta.dados)).toString("base64") });
   } catch (e) {
@@ -75,23 +85,51 @@ try {
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.origin===${JSON.stringify(base)})localStorage.setItem("backoffice-consultor-email",${JSON.stringify(email)});` });
   await cdp("Page.navigate", { url: base + "/consultor/nova-area" });
   const seletor = 'dialog[aria-labelledby="titulo-notificacao"]';
+  async function confirmarLeitura() {
+    await avaliar(`document.querySelector(${JSON.stringify(seletor + ' input[type="checkbox"]')}).click()`);
+    await avaliar(`[...document.querySelector(${JSON.stringify(seletor)}).querySelectorAll("button")].find(b=>b.textContent.includes("Confirmar leitura")).click()`);
+  }
   async function verificarIndividual(id) {
     await esperar(() => avaliar(`!!document.querySelector(${JSON.stringify(seletor + " #comunicado-" + id)})`), `Não apareceu o comunicado ${id}.`);
     const estado = await avaliar(`(() => {const d=document.querySelector(${JSON.stringify(seletor)});return {modal:d.matches(":modal"),cartoes:d.querySelectorAll('article[id^="comunicado-"]').length,checks:d.querySelectorAll('input[type="checkbox"]').length,assinalado:d.querySelector('input[type="checkbox"]').checked,desativado:[...d.querySelectorAll("button")].find(b=>b.textContent.includes("Confirmar leitura")).disabled};})()`);
     assert.deepEqual(estado, { modal: true, cartoes: 1, checks: 1, assinalado: false, desativado: true });
-    await avaliar(`document.querySelector(${JSON.stringify(seletor + ' input[type="checkbox"]')}).click()`);
-    await avaliar(`[...document.querySelector(${JSON.stringify(seletor)}).querySelectorAll("button")].find(b=>b.textContent.includes("Confirmar leitura")).click()`);
+    await confirmarLeitura();
   }
-  await verificarIndividual(802);
-  await esperar(() => avaliar(`!!document.querySelector(${JSON.stringify(seletor + " #comunicado-801")})`), "Não passou para o segundo comunicado.");
-  assert.deepEqual(leituras, [avisos[0].id]); assert.equal(avisos[1].lidoEm, null);
-  await verificarIndividual(801);
+  if (testarFormacoes) {
+    for (const id of [902, 901]) {
+      await esperar(() => avaliar(`document.querySelector(${JSON.stringify(seletor + " [data-detalhes-notificacao]")})?.textContent.includes("Sala ${id}")`), `Não apareceu o detalhe da formação ${id}.`);
+      const estado = await avaliar(`(() => {const d=document.querySelector(${JSON.stringify(seletor)});return {modais:document.querySelectorAll('dialog[open]').length,aninhados:d.querySelectorAll('dialog').length,calendarios:d.querySelectorAll('#calendario, #calendario-inicio').length,fechar:!!d.querySelector('[aria-label="Fechar detalhes"]'),titulos:d.querySelectorAll('h2').length,assinalado:d.querySelector('input[type="checkbox"]').checked,desativado:[...d.querySelectorAll('button')].find(b=>b.textContent.includes('Confirmar leitura')).disabled,hora:d.textContent.includes('21:00'),resumoDuplicado:d.textContent.includes('Resumo que não deve duplicar')};})()`);
+      assert.deepEqual(estado, { modais: 1, aninhados: 0, calendarios: 0, fechar: false, titulos: 1, assinalado: false, desativado: true, hora: true, resumoDuplicado: false });
+      if (id === 902) {
+        await avaliar(`[...document.querySelector(${JSON.stringify(seletor)}).querySelectorAll('button')].find(b=>b.textContent.includes('Inscrever-me')).click()`);
+        await esperar(() => avaliar(`document.querySelector(${JSON.stringify(seletor)})?.textContent.includes('Inscrição confirmada')`), "A inscrição não confirmou pelo fluxo existente.");
+        assert.deepEqual(inscricoes, ["902"]); assert.deepEqual(leituras, [], "Inscrever não confirma leitura");
+      } else { assert.deepEqual(leituras, [avisos[0].id]); assert.equal(avisos[1].lidoEm, null); }
+      await confirmarLeitura();
+    }
+  } else {
+    await verificarIndividual(802);
+    await esperar(() => avaliar(`!!document.querySelector(${JSON.stringify(seletor + " #comunicado-801")})`), "Não passou para o segundo comunicado.");
+    assert.deepEqual(leituras, [avisos[0].id]); assert.equal(avisos[1].lidoEm, null);
+    await verificarIndividual(801);
+  }
   await esperar(() => avaliar(`!document.querySelector(${JSON.stringify(seletor)})?.matches(":modal")`), "O dashboard não foi libertado após as duas leituras.");
   assert.deepEqual(leituras, avisos.map(a => a.id));
+  assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0, "Não fica nenhuma janela aberta por trás");
+  if (testarFormacoes) {
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calendario" });
+    await esperar(() => avaliar("!!document.querySelector('#calendario')"), "O calendário completo não apareceu.");
+    await avaliar("[...document.querySelectorAll('#calendario button')].find(b=>b.textContent === 'Agenda').click()");
+    await esperar(() => avaliar("[...document.querySelectorAll('#calendario button')].some(b=>b.textContent.includes('Formação 902'))"), "O calendário completo perdeu as atividades.");
+    await avaliar("[...document.querySelectorAll('#calendario button')].find(b=>b.textContent.includes('Formação 902')).click()");
+    await esperar(() => avaliar("document.querySelector('dialog[aria-labelledby=\"titulo-acontecimento\"]')?.matches(':modal')"), "O calendário completo não abriu o detalhe.");
+    await avaliar("document.querySelector('dialog[open] [aria-label=\"Fechar detalhes\"]').click()");
+    await esperar(() => avaliar("document.querySelectorAll('dialog[open]').length === 0"), "O detalhe do calendário completo não fechou.");
+  }
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
   await esperar(() => avaliar('document.querySelectorAll("#comunicados article").length === 2'), "A secção completa perdeu comunicados.");
   if (email !== demo) assert.equal(await avaliar('document.querySelector("[data-dashboard-2027]")?.getAttribute("data-dashboard-2027")'), "false", "O pop-up não publica o dashboard da Sara");
-  console.log(`OK Chrome (${email === demo ? "piloto" : "TP da equipa"}): um comunicado por pop-up, check independente e desmarcado no seguinte, leitura só do ID certo, bloqueio até concluir ambos e lista completa preservada. APIs simuladas, sem BD ou envios.`);
+  console.log(`OK Chrome (${email === demo ? "piloto" : "TP da equipa"}): ${testarFormacoes ? "formações num único pop-up, sem calendário nem diálogo aninhado, inscrição pelo fluxo existente e calendário completo preservado" : "um comunicado por pop-up e lista completa preservada"}; check independente, leitura só do ID certo e bloqueio até concluir ambos. APIs simuladas, sem BD ou envios.`);
 } finally {
   if (ws?.readyState === WebSocket.OPEN) { try { await cdp("Browser.close"); } catch {} ws.close(); }
   for (const pedido of pedidos.values()) { clearTimeout(pedido.timer); pedido.resolve({}); } pedidos.clear();

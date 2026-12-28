@@ -14,12 +14,12 @@
 .legenda button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #e5e5dc; border-radius: 20px; padding: 6px 10px; background: #fbfaf6; color: #53544b; font-size: 11px; cursor: pointer; }
 .legenda button[aria-pressed=false] { opacity: .45; text-decoration: line-through; }
 .ponto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cor-evento, #4b5320); flex: none; }
-.contentor [data-categoria=webinar], .dialogo [data-categoria=webinar] { --cor-evento: #242424; --fundo-evento: #e8e8e4; }
-.contentor [data-categoria=welcome], .dialogo [data-categoria=welcome] { --cor-evento: #6f7b35; --fundo-evento: #e5ead5; }
-.contentor [data-categoria=formacao], .dialogo [data-categoria=formacao] { --cor-evento: #4b5320; --fundo-evento: #e6e8d9; }
-.contentor [data-categoria=formacao][data-criado-pelo-admin=true], .dialogo [data-categoria=formacao][data-criado-pelo-admin=true] { --cor-evento: #d6368f; --fundo-evento: #fbdcee; }
-.contentor [data-categoria=icligo], .dialogo [data-categoria=icligo] { --cor-evento: #f0603f; --fundo-evento: #f9dfd4; }
-.contentor [data-categoria=evento], .dialogo [data-categoria=evento] { --cor-evento: #907433; --fundo-evento: #f0e7d3; }
+.contentor [data-categoria=webinar], :is(.dialogo, .detalhesNotificacao) [data-categoria=webinar] { --cor-evento: #242424; --fundo-evento: #e8e8e4; }
+.contentor [data-categoria=welcome], :is(.dialogo, .detalhesNotificacao) [data-categoria=welcome] { --cor-evento: #6f7b35; --fundo-evento: #e5ead5; }
+.contentor [data-categoria=formacao], :is(.dialogo, .detalhesNotificacao) [data-categoria=formacao] { --cor-evento: #4b5320; --fundo-evento: #e6e8d9; }
+.contentor [data-categoria=formacao][data-criado-pelo-admin=true], :is(.dialogo, .detalhesNotificacao) [data-categoria=formacao][data-criado-pelo-admin=true] { --cor-evento: #d6368f; --fundo-evento: #fbdcee; }
+.contentor [data-categoria=icligo], :is(.dialogo, .detalhesNotificacao) [data-categoria=icligo] { --cor-evento: #f0603f; --fundo-evento: #f9dfd4; }
+.contentor [data-categoria=evento], :is(.dialogo, .detalhesNotificacao) [data-categoria=evento] { --cor-evento: #907433; --fundo-evento: #f0e7d3; }
 .resumo { margin: 0; padding: 14px 20px; color: #6b6a63; font-size: 12px; }
 .importacao { margin: -5px 0 12px; padding: 0 20px; color: #6b6a63; font-size: 11px; }
 .avisoImportacao { margin: 0 20px 16px; padding: 12px; border: 1px solid #e7d5a5; border-radius: 8px; background: #fff9ec; color: #6c5725; font-size: 12px; }
@@ -66,7 +66,7 @@
 .dialogo { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 28px; border: 1px solid #dfe1d6; border-radius: 18px; background: #fff; color: #000; box-shadow: 0 20px 80px #0003; }
 .dialogo::backdrop { background: #0006; }
 .dialogo h2 { margin: 16px 0; font-size: 23px; line-height: 1.35; overflow-wrap: anywhere; }
-.dialogo p { color: #6b6a63; font-size: 14px; }
+:is(.dialogo, .detalhesNotificacao) p { color: #6b6a63; font-size: 14px; }
 .dialogo a { margin-top: 12px; }
 .fechar { display: block; margin-left: auto !important; padding: 0 7px; background: transparent; color: #6b6a63; border: none; font-size: 26px; cursor: pointer; }
 .tipoDetalhes { display: flex; align-items: center; gap: 8px; color: var(--cor-evento); font-size: 12px; font-weight: 650; }
