@@ -1,0 +1,84 @@
+.pagina { --verde: #1f332b; --marfim: #f7f4eb; --borda: #e6dfd1; --dourado: #b78b2c; color: var(--verde); background: var(--marfim); border-radius: 18px; padding: 28px; scroll-margin-top: 80px; font-family: "Open Sans", "Segoe UI", sans-serif; font-size: 15px; line-height: 1.5; }
+.conteudo { max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.cabecalho { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.cabecalho p { margin: 0 0 4px; font-size: 13px; }
+.cabecalho h1 { font-size: clamp(27px, 3vw, 38px); line-height: 1.15; margin: 0; letter-spacing: -.025em; }
+.guardado { font-size: 12px; text-align: right; color: #627166; }
+.metas { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px; background: var(--verde); color: white; border-radius: 18px; padding: 28px 30px; }
+.metas p { margin: 0; font-size: 13px; }
+.valorMeta { display: flex; gap: 8px; align-items: baseline; margin: 3px 0 12px; }
+.valorMeta strong { font-size: 29px; line-height: 1.2; }
+.valorMeta span { font-size: 13px; }
+.metas progress, .barraSemDados { display: block; width: 100%; height: 8px; border: 0; border-radius: 10px; overflow: hidden; appearance: none; accent-color: #d5ba70; background: #425a4d; margin: 0 0 10px; }
+.metas progress::-webkit-progress-bar { background: #425a4d; }
+.metas progress::-webkit-progress-value { background: #d5ba70; border-radius: 10px; }
+.metas progress::-moz-progress-bar { background: #d5ba70; }
+.metas small { display: block; font-size: 12px; }
+.grelha { display: grid; grid-template-columns: minmax(0, 2.55fr) minmax(250px,1fr); gap: 24px; align-items: start; }
+.cartao { min-width: 0; background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 24px; }
+.cartao h2, .cartao h3 { margin: 0; font-size: 19px; line-height: 1.45; }
+.linhaTitulo { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.linhaTitulo small { font-size: 12px; white-space: nowrap; }
+.instrucao { font-size: 13px; margin: 4px 0 18px; }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tarefa { border: 1px solid var(--borda); border-radius: 13px; padding: 12px 14px; }
+.tarefa[data-feita=true] { background: #eaf2e9; }
+.tarefa[data-seguinte=true] { background: #fcf7e7; border-color: var(--dourado); }
+.linhaTarefa { display: flex; align-items: center; gap: 14px; }
+.textoTarefa { flex: 1; min-width: 0; }
+.textoTarefa strong { display: block; font-size: 14px; }
+.textoTarefa > small { display: block; font-size: 12px; margin: 0 0 2px; color: #846116; }
+.pagina button { font: inherit; cursor: pointer; }
+.pagina button:disabled { cursor: default; opacity: .45; }
+.comoFazer { padding: 0; border: 0; background: transparent; color: #45604e; font-size: 12px !important; text-decoration: underline; text-underline-offset: 2px; }
+.feito { font-size: 12px; white-space: nowrap; color: #3f6c4b; }
+.contador { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.contador button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #cec8b8; background: #fff; color: var(--verde); font-size: 20px; padding: 0; }
+.contador button:last-child { background: var(--verde); border-color: var(--verde); color: white; }
+.quantidade { min-width: 49px; text-align: center; white-space: nowrap; }
+.quantidade strong { display: inline; font-size: 20px; }
+.quantidade span { font-size: 12px; }
+.ajudaTarefa { margin: 10px 0 0; font-size: 13px; }
+.lateral { display: grid; gap: 20px; }
+.resultado { background: #f0e4c6; border-color: #f0e4c6; }
+.lateral p { margin: 6px 0 14px; font-size: 13px; }
+.botoesResultado { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.botao { display: inline-flex; justify-content: center; align-items: center; border: 1px solid var(--verde); border-radius: 10px; color: white; background: var(--verde); padding: 11px 13px; font-weight: 650 !important; font-size: 13px !important; }
+.pagina .secundario { background: white; color: var(--verde); }
+.lateral > .cartao > .botao { width: 100%; }
+.nota { font-size: 12px; margin: 12px 0 0; color: #617062; }
+.referencia { font-size: 12px; color: #617062; margin: -12px 0 0; }
+.marcos { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; list-style: none; margin: 18px 0 0; padding: 0; }
+.marcos li { border-top: 5px solid #dddacd; padding-top: 12px; font-size: 13px; }
+.marcos li[data-atual=true] { border-top-color: var(--dourado); }
+.marcos strong, .marcos span { display: block; }
+.consultas summary { cursor: pointer; font-weight: 650; font-size: 14px; }
+.consultas[open] > summary { margin-bottom: 20px; }
+.erro { padding: 14px; border-left: 4px solid #b82f70; background: #fff1f5; color: #8c2354; }
+.erro p { margin: 0 0 8px; }
+.estado { padding: 14px 18px; border: 1px solid var(--borda); border-radius: 12px; background: white; }
+.estado p { margin: 0 0 8px; }
+.dialogo { box-sizing: border-box; width: min(780px,calc(100vw - 28px)); max-height: calc(100dvh - 28px); border: 1px solid #ddd7c8; border-radius: 18px; color: #1f332b; background: #fffdf7; padding: 24px; overflow: auto; }
+.dialogo::backdrop { background: #13271d80; }
+.dialogo > header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.dialogo h2 { margin: 0; font-size: 24px; }
+.dialogo > header button { border: 1px solid #cdd7c9; border-radius: 8px; padding: 8px 12px; background: white; color: #1f332b; cursor: pointer; }
+.pagina button:focus-visible, .pagina summary:focus-visible, .dialogo button:focus-visible { outline: 3px solid #b78b2c; outline-offset: 3px; }
+@media (max-width: 900px) { .pagina { padding: 22px; } .grelha { grid-template-columns: minmax(0,1fr); } .lateral { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) {
+  .pagina { padding: 16px; border-radius: 14px; }
+  .conteudo { gap: 18px; }
+  .cabecalho { display: block; }
+  .guardado { display: block; margin-top: 10px; text-align: left; }
+  .metas { grid-template-columns: minmax(0,1fr); gap: 24px; padding: 22px; }
+  .valorMeta strong { font-size: 26px; }
+  .cartao { padding: 18px; }
+  .linhaTarefa { flex-wrap: wrap; gap: 8px; }
+  .textoTarefa { flex: 1 1 100%; }
+  .feito { margin-right: auto; }
+  .contador { margin-left: auto; gap: 12px; }
+  .contador button { width: 42px; height: 42px; }
+  .lateral { grid-template-columns: minmax(0,1fr); }
+  .marcos { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 16px; }
+  .dialogo { padding: 18px; }
+}

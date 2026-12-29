@@ -10,8 +10,12 @@ import c from "./core-rank-acompanhamento.module.css";
 const euros = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const data = (v: string) => new Date(v.length === 10 ? `${v}T12:00:00Z` : v).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", year: "numeric", ...(v.length > 10 ? { hour: "2-digit", minute: "2-digit" } : {}) });
 const vazio = (): CheckinPercursoCore => ({ dia: dataLisboa(), atividade: atividadeVaziaCore(), tarefas: {}, duvidas: "", bloqueios: "", proximosPassos: "", pedirApoio: false });
+export interface ApresentacaoCoreRank {
+  dados: DadosPercursoCore; erro: string; aGuardar: boolean; mensagem: string;
+  carregar: () => Promise<void>; iniciar: () => Promise<boolean>; painel: ReactNode;
+}
 
-export function AcompanhamentoCoreRank({ email, admin = false, historico2026, abrirArquivo = 0 }: { email?: string; admin?: boolean; historico2026?: ReactNode; abrirArquivo?: number }) {
+export function AcompanhamentoCoreRank({ email, admin = false, historico2026, abrirArquivo = 0, apresentar }: { email?: string; admin?: boolean; historico2026?: ReactNode; abrirArquivo?: number; apresentar?: (estado: ApresentacaoCoreRank) => ReactNode }) {
   const [percursoId, setPercursoId] = useState<string>(), [cursor, setCursor] = useState<number>();
   const { dados, erro, aCarregar, aGuardar, carregar, executar } = usePainelPiloto<DadosPercursoCore>(admin ? "/api/admin/core-rank-acompanhamento" : "/api/consultor/nova-area/core-rank-acompanhamento", email,
     { ...(percursoId ? { percursoId } : {}), ...(cursor ? { cursor } : {}) });
@@ -29,7 +33,8 @@ export function AcompanhamentoCoreRank({ email, admin = false, historico2026, ab
   async function iniciar() {
     const assinatura = JSON.stringify({ acao: "iniciar", anteriorId: dados?.atualId ?? null });
     if (envio.current?.assinatura !== assinatura) envio.current = { assinatura, pedido: { acao: "iniciar", idPedido: crypto.randomUUID(), anteriorId: dados?.atualId ?? null } };
-    if (await executar(envio.current!.pedido)) { envio.current = null; setPercursoId(undefined); setCursor(undefined); setMensagem("O teu percurso de 60 dias começou. Regista a atividade quando quiseres."); }
+    if (await executar(envio.current!.pedido)) { envio.current = null; setPercursoId(undefined); setCursor(undefined); setMensagem("O teu percurso de 60 dias começou. Regista a atividade quando quiseres."); return true; }
+    return false;
   }
   async function submeter(e: FormEvent) {
     e.preventDefault(); if (!dados?.percursoId) return;
@@ -49,7 +54,7 @@ export function AcompanhamentoCoreRank({ email, admin = false, historico2026, ab
   const ult = dados.ultimoCheckin?.pedido, apoio = ult?.acao === "registo" && (ult.ponto.pedirApoio || ult.ponto.bloqueios);
   const versoes = new Map<string, number>();
   for (const e of dados.eventos) if (e.pedido.acao === "registo") versoes.set(e.pedido.registoId, Math.max(versoes.get(e.pedido.registoId) ?? 0, e.pedido.versao));
-  return <section className={s.raiz} aria-label={`Core Rank · ${dados.conta.nome}`}>
+  const painel = <section className={s.raiz} aria-label={`Core Rank · ${dados.conta.nome}`}>
     <header className={s.intro}><div><span className={s.etiqueta}>CONSTRUIR EQUIPA · AO TEU RITMO</span><h1>Core Rank<span>.</span></h1><p>{dados.papel !== "tp" && `${dados.conta.nome} · `}5.000 € de vendas próprias e 2 novos TPs diretos, no máximo em 60 dias.</p></div><span className={s.estado}>{estado}</span></header>
     <p className={s.nota}>Check-ins livres, quando quiseres atualizar. A atividade declarada acompanha o trabalho; só os resultados importados do MyOffice validam as metas.</p>
     {erro && <div role="alert" className={s.erro}><p>{erro}</p><button disabled={aGuardar} onClick={() => void carregar()}>Atualizar dados</button></div>}
@@ -76,4 +81,5 @@ export function AcompanhamentoCoreRank({ email, admin = false, historico2026, ab
     </>}
     {historico2026 && <details className={s.bloco} open={arquivoAberto} onToggle={e => setArquivoAberto(e.currentTarget.open)}><summary>Arquivo · desafio Core Rank 2026</summary>{arquivoAberto && historico2026}</details>}
   </section>;
+  return apresentar ? apresentar({ dados, erro, aGuardar, mensagem, carregar, iniciar, painel }) : painel;
 }

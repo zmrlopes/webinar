@@ -332,6 +332,23 @@ API atual; não marcar leitura ao deslizar. O modo de slides só se aplica ao
 Início, sem alterar o pop-up nem a secção própria. Verificar também
 `node scripts/testes-notificacoes-popup.mjs --slides`.
 
+Por indicação de 29/12/2026, o visual Core Rank do piloto segue a referência
+`https://claude.ai/artifact/KMAjehKbZu3fRFQgp9hfXr#play-15dd8cd198dd`, observada
+no separador Chrome do utilizador: “O que fazer hoje”, painel verde com as duas
+metas, seis contadores, apoio/resultados laterais e marcos até ao dia 60.
+Os controladores de Core Rank e atividade são reutilizados; contadores alteram
+só o campo escolhido do mesmo dia, preservando revisão, referências, formações
+e tarefas. Os formulários de reserva/adesão/apoio são os existentes, em diálogo,
+sem gravar ao abrir. Só o TP grava; não ativar percursos, notificações ou cadência
+automaticamente. Valores ausentes aparecem por registar, nunca como zero. Só
+MyOffice confirma as duas metas; marcos e reuniões são sugestões. Questionário,
+histórico, correções, gestão, resumo e arquivo 2026 ficam recolhidos, acessíveis.
+Restantes TPs conservam a vista atual; Jornada, permissões e critérios não mudam.
+Correr `node --import tsx scripts/testes-core-rank-dia.ts`, o teste de navegador
+`node --import tsx scripts/testes-core-rank-dia-navegador.mjs` e as regressões
+de Core Rank, atividade partilhada, percursos, Onboarding, Jornada e nova área,
+incluindo as variantes de BD isoladas dos percursos e do Core Rank.
+
 Por indicação de 28/12/2026, executar `docs/Ordens_Tenho_um_Novo_TP_Dashboard.docx`.
 O novo modelo de “Tenho um novo TP, e agora?” está em `integracao-tp`, com sete
 etapas por pessoa, reuniões, tarefas, competências, bloqueios, pausas e histórico.
