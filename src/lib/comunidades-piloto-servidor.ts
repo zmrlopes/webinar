@@ -1,13 +1,13 @@
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
-import { GRUPOS_PILOTO, ErroComunidades, validarLinkComunidade, type DadosComunidades } from "./comunidades-piloto";
+import { GRUPOS_PILOTO, ErroComunidades, grupoComunidadeVisivel, normalizarComunidades, validarLinkComunidade, type DadosComunidades } from "./comunidades-piloto";
 import { sincronizarConclusaoOnboarding } from "./onboarding-conclusao";
 import { podeVerAreaEquipa } from "./lideres-equipa";
 
 const CHAVE = "dashboard2027:comunidades:config";
 export async function lerComunidadesAdmin(): Promise<DadosComunidades> {
   const { rows } = await db().query<{ valor: DadosComunidades }>("select valor from dashboard_config where chave = $1", [CHAVE]);
-  return rows[0]?.valor ?? { revisao: 0, atualizadoEm: null, grupos: GRUPOS_PILOTO.map(g => ({ ...g, link: "", atualizadoEm: null, versao: 0 })) };
+  return normalizarComunidades(rows[0]?.valor ?? { revisao: 0, atualizadoEm: null, grupos: [] });
 }
 export async function guardarComunidades(valor: unknown): Promise<DadosComunidades> {
   const v = valor as Record<string, unknown> | null;
@@ -22,7 +22,7 @@ export async function guardarComunidades(valor: unknown): Promise<DadosComunidad
   try {
     await q.query("begin"); await q.query("select pg_advisory_xact_lock(hashtext($1))", [CHAVE]);
     const { rows } = await q.query<{ valor: DadosComunidades }>("select valor from dashboard_config where chave = $1", [CHAVE]);
-    const anterior = rows[0]?.valor;
+    const anterior = rows[0]?.valor ? normalizarComunidades(rows[0].valor) : undefined;
     if ((anterior?.revisao ?? 0) !== v.revisao) throw new ErroComunidades("Os grupos foram atualizados noutra janela. Atualiza antes de guardar; os teus links mantêm-se no formulário.", 409);
     const em = new Date().toISOString();
     const dados: DadosComunidades = { revisao: Number(v.revisao) + 1, atualizadoEm: em, grupos: GRUPOS_PILOTO.map(g => {
@@ -38,7 +38,6 @@ export async function consultarComunidadesPiloto(email: string): Promise<DadosCo
   if (email !== demo) throw new ErroComunidades("As novas comunidades estão disponíveis apenas na conta de teste.", 403);
   const membro = await db().query("select email from equipa_afiliados where email = $1", [email]);
   if (!membro.rows[0]) throw new ErroComunidades("Conta não encontrada na equipa.", 403);
-  const [dados, concluido, core] = await Promise.all([lerComunidadesAdmin(), sincronizarConclusaoOnboarding(),
-    db().query("select chave from dashboard_config where starts_with(chave, $1) and valor->'pedido'->>'acao' = 'iniciar' limit 1", [`dashboard2027:core-rank:${demo}:evento:`])]);
-  return { ...dados, grupos: dados.grupos.filter(g => (g.id !== "onboarding" || !concluido) && (g.id !== "core-rank" || core.rows.length > 0) && (g.id !== "leaders" || podeVerAreaEquipa(email))) };
+  const [dados, concluido] = await Promise.all([lerComunidadesAdmin(), sincronizarConclusaoOnboarding()]);
+  return { ...dados, grupos: dados.grupos.filter(g => grupoComunidadeVisivel(g.id, !!concluido, podeVerAreaEquipa(email))) };
 }

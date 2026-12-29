@@ -8,12 +8,17 @@ import { basename, dirname, join, resolve } from "node:path";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
 const email = process.argv.includes("--equipa") ? "tp-popup@example.test" : demo;
 const testarFormacoes = process.argv.includes("--formacao");
+const testarComunidades = process.argv.includes("--comunidades");
+if (testarComunidades) assert.equal(email, demo, "A nova organização dos grupos mantém o âmbito do piloto");
+let comunidadesConcluidas = false, falharComunidades = false, recusarComunidades = false;
+const consultasComunidades = [];
+const nomesComunidades = { onboarding: "Onboarding", marketing: "Promoções e Marketing", "core-rank": "Core Rank", "travel-partner": "Travel Partner" };
 
 const base = "http://127.0.0.1:3048", depuracao = "http://127.0.0.1:9438";
 const perfil = await mkdtemp(join(tmpdir(), "codex-notificacoes-"));
 const comunicados = [801, 802].map(id => ({ id, titulo: `Comunicado ${id}`, texto: `Conteúdo exclusivo do comunicado ${id}.`, criadoEm: "2026-12-27T12:00:00Z", link: "", temImagem: false }));
 const formacoes = [901, 902].map(id => ({ id: `webinar-${id}`, webinarId: String(id), titulo: `Formação ${id}`, categoria: "formacao", comecaEm: "2027-01-12T21:00:00Z", terminaEm: "2027-01-12T22:00:00Z", diaInteiro: false, local: `Sala ${id}`, url: null, inscrito: false, descricao: `Detalhes exclusivos da formação ${id}.`, responsavel: "Equipa de formação", formato: "online" }));
-const avisos = testarFormacoes ? [...formacoes].reverse().map(f => ({ id: f.webinarId.padStart(64, "0"), fonte: "calendario", itemId: f.id, titulo: f.titulo,
+const avisos = testarComunidades ? [] : testarFormacoes ? [...formacoes].reverse().map(f => ({ id: f.webinarId.padStart(64, "0"), fonte: "calendario", itemId: f.id, titulo: f.titulo,
   descricao: "Resumo que não deve duplicar o detalhe.", destino: { tipo: "calendario", mes: "2027-01", dia: "2027-01-12", acontecimentoId: f.id }, em: f.comecaEm, lidoEm: null })) : [...comunicados].reverse().map(c => ({ id: String(c.id).padStart(64, "0"), fonte: "comunicados", itemId: String(c.id), titulo: c.titulo,
   descricao: c.texto, destino: { tipo: "seccao", seccao: "comunicados", comunicadoId: c.id }, em: c.criadoEm, lidoEm: null }));
 const leituras = [], inscricoes = [], pedidos = new Map();
@@ -49,6 +54,12 @@ async function responder({ requestId, request }) {
       if (corpo.acao === "ler") { const aviso = avisos.find(a => a.id === corpo.id); assert(aviso); aviso.lidoEm = new Date().toISOString(); leituras.push(corpo.id); }
       resposta.dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos, naoLidos: avisos.filter(a => !a.lidoEm).length, pendentes: 0, fontesIndisponiveis: [] };
     } else if (caminho.endsWith("/comunicados")) resposta.dados = { comunicados };
+    else if (testarComunidades && caminho.endsWith("/comunidades")) {
+      consultasComunidades.push({ concluidas: comunidadesConcluidas, falha: falharComunidades, recusa: recusarComunidades });
+      if (falharComunidades || recusarComunidades) { resposta.status = recusarComunidades ? 403 : 503; resposta.dados = { erro: "Não foi possível consultar os grupos neste ensaio." }; }
+      else resposta.dados = { revisao: 1, atualizadoEm: null, grupos: (comunidadesConcluidas ? ["marketing", "core-rank", "travel-partner"] : ["onboarding", "marketing", "core-rank"]).map(id => ({ id, titulo: nomesComunidades[id], descricao: "Grupo da equipa", link: "https://chat.whatsapp.com/ConviteTeste" + id.replaceAll("-", ""), atualizadoEm: null, versao: 1 })) };
+    }
+    else if (testarComunidades && caminho.endsWith("/onboarding")) resposta.dados = { conta: { email, nome: "Conta de teste", inicio: "2026-12-29", upline: null, faturacao: 14999.99, fichaAtualizadaEm: null }, papel: "tp", atorEmail: email, feitos: [], tarefas: [], ultimoPontoTP: null, eventos: [], proximoCursor: null };
     else if (testarFormacoes && caminho.endsWith("/calendario")) resposta.dados = { mes: corpo.mes, acontecimentos: formacoes, presenciais: [], forum: {} };
     else if (testarFormacoes && caminho === "/api/consultor/backoffice/formacao") {
       assert.equal(corpo.email, email);
@@ -95,6 +106,33 @@ try {
     assert.deepEqual(estado, { modal: true, cartoes: 1, checks: 1, assinalado: false, desativado: true });
     await confirmarLeitura();
   }
+  if (testarComunidades) {
+    async function verificarGrupos(esperados) {
+      try { await esperar(() => avaliar(`JSON.stringify([...document.querySelectorAll('[data-grupo-comunidade]')].map(g=>g.dataset.grupoComunidade))===${JSON.stringify(JSON.stringify(esperados))}`), "Os grupos visíveis não correspondem à fase do TP."); }
+      catch (e) { console.error({ consultasComunidades, pagina: await avaliar("({visibilidade:document.visibilityState,grupos:[...document.querySelectorAll('[data-grupo-comunidade]')].map(g=>g.dataset.grupoComunidade)})") }); throw e; }
+      assert.equal(await avaliar("document.querySelectorAll('[data-comunidades-whatsapp]').length"), 1, "Uma só lista de comunidades");
+      const links = await avaliar("[...document.querySelectorAll('[data-grupo-comunidade] a')].map(a=>({texto:a.textContent,href:a.href}))");
+      assert.equal(links.length, 3); assert.equal(new Set(links.map(l => l.href)).size, 3); assert.equal(new Set(links.map(l => l.texto)).size, 3);
+      assert(links.every(l => l.texto.startsWith("Entrar em ")));
+    }
+    await verificarGrupos(["onboarding", "marketing", "core-rank"]);
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comeca-aqui" });
+    await esperar(() => avaliar("!!document.querySelector('#onboarding-passo-1')"), "Os primeiros passos não apareceram.");
+    assert.equal(await avaliar("document.querySelectorAll('a[href^=\"https://chat.whatsapp.com/\"]').length"), 0, "O Onboarding usa a lista central em vez de duplicar um convite antigo");
+    await avaliar("[...document.querySelectorAll('#comeca-aqui button')].find(b=>b.textContent.includes('Ver os meus grupos WhatsApp')).click()");
+    await verificarGrupos(["onboarding", "marketing", "core-rank"]);
+    await avaliar("document.querySelector('[data-comunidades-whatsapp] details').open=true");
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    assert(await avaliar("document.querySelector('[data-comunidades-whatsapp]').getBoundingClientRect().right <= innerWidth + 1"), "Os grupos não cabem no telemóvel");
+    comunidadesConcluidas = true; await avaliar("window.dispatchEvent(new Event('focus'))");
+    await verificarGrupos(["marketing", "core-rank", "travel-partner"]);
+    falharComunidades = true; await avaliar("window.dispatchEvent(new Event('focus'))");
+    await esperar(() => avaliar("!!document.querySelector('[data-comunidades-whatsapp] [role=alert]')"), "Não identificou a falha de atualização.");
+    await verificarGrupos(["marketing", "core-rank", "travel-partner"]);
+    recusarComunidades = true; await avaliar("window.dispatchEvent(new Event('focus'))");
+    await esperar(() => avaliar("document.querySelectorAll('[data-grupo-comunidade]').length === 0"), "Uma recusa de acesso não retirou os convites.");
+    console.log("OK Chrome: lista única, três convites distintos, Onboarding/Promoções/Core Rank no início, Travel Partner substitui Onboarding após os 15K, atualização ao regressar, erro preserva e recusa retira dados, apresentação no telemóvel. APIs simuladas; sem BD ou envios.");
+  } else {
   if (testarFormacoes) {
     for (const id of [902, 901]) {
       await esperar(() => avaliar(`document.querySelector(${JSON.stringify(seletor + " [data-detalhes-notificacao]")})?.textContent.includes("Sala ${id}")`), `Não apareceu o detalhe da formação ${id}.`);
@@ -130,6 +168,7 @@ try {
   await esperar(() => avaliar('document.querySelectorAll("#comunicados article").length === 2'), "A secção completa perdeu comunicados.");
   if (email !== demo) assert.equal(await avaliar('document.querySelector("[data-dashboard-2027]")?.getAttribute("data-dashboard-2027")'), "false", "O pop-up não publica o dashboard da Sara");
   console.log(`OK Chrome (${email === demo ? "piloto" : "TP da equipa"}): ${testarFormacoes ? "formações num único pop-up, sem calendário nem diálogo aninhado, inscrição pelo fluxo existente e calendário completo preservado" : "um comunicado por pop-up e lista completa preservada"}; check independente, leitura só do ID certo e bloqueio até concluir ambos. APIs simuladas, sem BD ou envios.`);
+  }
 } finally {
   if (ws?.readyState === WebSocket.OPEN) { try { await cdp("Browser.close"); } catch {} ws.close(); }
   for (const pedido of pedidos.values()) { clearTimeout(pedido.timer); pedido.resolve({}); } pedidos.clear();

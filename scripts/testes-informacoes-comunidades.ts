@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { db, fecharDb } from "../src/lib/db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo";
 import { CHAVE_CONCLUSAO_ONBOARDING, sincronizarConclusaoOnboarding } from "../src/lib/onboarding-conclusao";
-import { GRUPOS_PILOTO, validarLinkComunidade, ErroComunidades, type DadosComunidades } from "../src/lib/comunidades-piloto";
+import { GRUPOS_PILOTO, grupoComunidadeVisivel, normalizarComunidades, validarLinkComunidade, ErroComunidades, type DadosComunidades } from "../src/lib/comunidades-piloto";
 import { lerComunidadesAdmin, guardarComunidades, consultarComunidadesPiloto } from "../src/lib/comunidades-piloto-servidor";
 import { CHAVE_LANCAMENTO_NOTIFICACOES, consultarInformacoesPiloto, planearAvisosFonte, type EstadoFontePiloto } from "../src/lib/informacoes-piloto-servidor";
 import type { FonteInformacoesPiloto } from "../src/lib/informacoes-piloto-fontes";
@@ -17,6 +17,13 @@ for (const v of ["javascript:alert(1)", "http://chat.whatsapp.com/12345678901234
 assert.equal(validarLinkComunidade(""), "");
 const convite = "https://chat.whatsapp.com/123456789012345678901234";
 assert.equal(validarLinkComunidade(convite), convite);
+assert.deepEqual(GRUPOS_PILOTO.filter(g => grupoComunidadeVisivel(g.id, false, false)).map(g => g.id), ["onboarding", "marketing", "core-rank"]);
+assert.deepEqual(GRUPOS_PILOTO.filter(g => grupoComunidadeVisivel(g.id, true, false)).map(g => g.id), ["marketing", "core-rank", "travel-partner"]);
+assert(grupoComunidadeVisivel("leaders", false, true)); assert(!grupoComunidadeVisivel("leaders", true, false));
+const grupoAnterior = { ...GRUPOS_PILOTO[0]!, link: convite, atualizadoEm: null, versao: 1 };
+const normalizados = normalizarComunidades({ revisao: 3, atualizadoEm: null, grupos: [grupoAnterior, { ...grupoAnterior, titulo: "Nome antigo", versao: 2, link: convite + "?versao=2" }] });
+assert.equal(normalizados.grupos.filter(g => g.id === "onboarding").length, 1, "Um cartão por grupo, mesmo perante uma configuração antiga repetida");
+assert.equal(normalizados.grupos[0]!.link, convite + "?versao=2"); assert.equal(normalizados.grupos[0]!.versao, 2); assert.equal(normalizados.revisao, 3);
 const destino = { tipo: "seccao" as const, seccao: "comunicados" as const };
 const info = (id: string, revisao = "v1"): InformacaoPiloto => ({ id, titulo: `Conteúdo ${id}`, descricao: "Informação publicada", destino, revisao });
 const fonte = (itens: InformacaoPiloto[]): FonteInformacoesPiloto => ({ id: "comunicados", titulo: "Comunicados", destino, itens });
@@ -31,7 +38,7 @@ assert.equal(planearAvisosFonte({ itens: [{ ...info("sessao"), expiraEm: "2026-0
 const request = (c: unknown, origin?: string) => new Request("http://localhost/api", { method: "POST", headers: { "Content-Type": "application/json", ...(origin ? { origin } : {}) }, body: JSON.stringify(c) });
 for (const rota of [gruposAdmin, gruposTP, informacoesAPI]) assert.equal((await rota(request({}, "https://fora.test"))).status, 403);
 assert.equal((await gruposTP(request({ email: "fora@example.test" }))).status, 403);
-if (process.argv.includes("--db")) await import("./_env");
+if (process.argv.includes("--db") || process.argv.includes("--db-ws")) await import("./_env");
 process.env.DATABASE_URL ||= "postgres://test:test@localhost/test";
 const pool = db(), queryOriginal = pool.query, connectOriginal = pool.connect, fetchOriginal = globalThis.fetch;
 const mentor = "mentor@example.test", avo = "avo@example.test", novo = "novo@example.test", outro = "outro@example.test";
@@ -88,7 +95,8 @@ try {
   const guardados = await guardarComunidades(grupos); assert.equal(guardados.revisao, 1); assert(guardados.grupos.every(g => g.versao === 1));
   await assert.rejects(guardarComunidades(grupos), (e: unknown) => e instanceof ErroComunidades && e.status === 409);
   let visiveis = await consultarComunidadesPiloto(demo);
-  assert(visiveis.grupos.some(g => g.id === "onboarding")); assert(!visiveis.grupos.some(g => g.id === "core-rank"));
+  assert.deepEqual(visiveis.grupos.filter(g => g.id !== "leaders").map(g => g.id), ["onboarding", "marketing", "core-rank"]);
+  assert(![...memoria.keys()].some(k => k.startsWith(`dashboard2027:core-rank:${demo}:evento:`)), "Mostrar o convite Core Rank não inicia um percurso");
   assert.equal(visiveis.grupos.some(g => g.id === "leaders"), podeVerAreaEquipa(demo));
   await q("insert into dashboard_config (chave, valor) values ($1, $2::jsonb)", [`dashboard2027:core-rank:${demo}:evento:fixture`, '{"pedido":{"acao":"iniciar"}}']);
   assert((await consultarComunidadesPiloto(demo)).grupos.some(g => g.id === "core-rank"));
@@ -176,18 +184,21 @@ try {
   dados = await consultarInformacoesPiloto(demo, undefined, carregar); assert(dados.onboardingConcluido);
   const avisosMentor = await consultarInformacoesPiloto(mentor, undefined, carregar); assert(avisosMentor.avisos.some(a => a.fonte === "conclusao-onboarding"));
   assert(!(await consultarInformacoesPiloto(avo, undefined, carregar)).avisos.some(a => a.fonte === "conclusao-onboarding"), "Aviso da conclusão só ao upline direto");
-  visiveis = await consultarComunidadesPiloto(demo); assert(!visiveis.grupos.some(g => g.id === "onboarding"));
+  visiveis = await consultarComunidadesPiloto(demo);
+  assert.deepEqual(visiveis.grupos.filter(g => g.id !== "leaders").map(g => g.id), ["marketing", "core-rank", "travel-partner"], "Aos 15.000 € confirmados, Travel Partner substitui Onboarding; os outros dois convites mantêm-se");
   await q("update equipa_afiliados set upline_email = $1 where email = $2", [novo, demo]);
   const anterior = await consultarInformacoesPiloto(mentor, undefined, carregar); assert(anterior.ativo);
   assert(!anterior.acessoCore); assert(!anterior.avisos.some(a => ["core", "onboarding", "conclusao-onboarding"].includes(a.fonte)), "Mudança retira apenas os acompanhamentos do upline anterior; o sino comum continua disponível");
   assert((await consultarInformacoesPiloto(novo, undefined, carregar)).avisos.some(a => a.fonte === "conclusao-onboarding"));
   await q("update equipa_afiliados set vendas = $1 where email = $2", [null, demo]); assert.equal((await sincronizarConclusaoOnboarding())?.em, instante, "Conclusão e histórico já confirmados persistem");
+  assert((await consultarComunidadesPiloto(demo)).grupos.some(g => g.id === "travel-partner"), "Uma consulta posterior sem vendas não desfaz a transição já confirmada");
   falha = true; assert.equal((await informacoesAPI(request({ email: demo, acao: "consultar" }))).status, 503); falha = false;
   console.log("OK: conclusão aos 15.000 € próprios, aviso privado ao upline atual, comunidades por percurso e acesso Leaders existente, links validados/atualizados com versões, sino sem duplicações, leitura por conta, conteúdos retirados e falhas; sem envios externos.");
 } finally { pool.query = queryOriginal; pool.connect = connectOriginal; globalThis.fetch = fetchOriginal; await fecharDb(); }
-if (process.argv.includes("--db")) {
+if (process.argv.includes("--db") || process.argv.includes("--db-ws")) {
   const { neon } = await import("@neondatabase/serverless"), sql = neon(process.env.DATABASE_URL!);
-  const resultados = await sql.transaction(planos.map(p => sql.query(p.sql.startsWith("create temp table") ? p.sql + " on commit drop" : p.sql, p.args)));
+  const resultados = process.argv.includes("--db-ws") ? await (await import("./_sql-temporario-neon")).executarPlanosTemporariosNeon(planos)
+    : await sql.transaction(planos.map(p => sql.query(p.sql.startsWith("create temp table") ? p.sql + " on commit drop" : p.sql, p.args)));
   function normalizar(v: unknown, chave = ""): unknown {
     if (chave === "em") return "<instante>";
     if (v instanceof Date) return v.toISOString();

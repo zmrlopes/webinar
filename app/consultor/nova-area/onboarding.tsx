@@ -4,7 +4,7 @@ import { TAREFAS_PRIMEIROS_PASSOS } from "@/lib/primeiros-passos";
 import estilos from "./nova-area.module.css";
 import css from "./onboarding.module.css";
 
-type Destino = "comeca-aqui" | "calendario" | "leads" | "proximo-webinar" | "core-rank" | "testemunhos" | "formacoes-gravadas" | "documentos";
+type Destino = "inicio" | "comeca-aqui" | "calendario" | "leads" | "proximo-webinar" | "core-rank" | "testemunhos" | "formacoes-gravadas" | "documentos";
 type Ligacao = { titulo: string } & (
   { destino: Destino; especial?: never } |
   { especial: "grupo" | "curso" | "reuniao-1" | "reuniao-2"; destino?: never }
@@ -67,12 +67,13 @@ function mensagemWhatsApp(nome: string, segunda: boolean) {
   return `https://api.whatsapp.com/send?text=${encodeURIComponent(mensagem)}`;
 }
 
-export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feitos, alternar, aGuardar, erro, titulo = "Começa aqui", embutido = false }: {
+export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feitos, alternar, aGuardar, erro, titulo = "Começa aqui", embutido = false, gruposNoDashboard = false }: {
   linkGrupo: string | null; linkCurso: string; abrir: (destino: Destino) => void;
   nome: string; nomeUpline?: string | null; feitos: number[]; alternar: (numero: number) => void;
   aGuardar: number | null; erro: string;
   titulo?: string;
   embutido?: boolean;
+  gruposNoDashboard?: boolean;
 }) {
   const total = TAREFAS.length;
   const feitas = TAREFAS_PRIMEIROS_PASSOS.filter((_, i) => feitos.includes(i + 1));
@@ -94,9 +95,10 @@ export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feit
             <div><span className={css.quando}>{passo.quando}</span><h2 id={`onboarding-passo-${i + 1}`}>{passo.titulo}</h2></div>
           </div>
           <div className={estilos.passoConteudo}>
-            <p>{passo.texto}</p>
+            <p>{gruposNoDashboard && passo.id === "acessos-equipa" ? "Lê o email de boas-vindas, explora o painel e instala a app com as notificações ativas. Os convites para Onboarding, Promoções e Marketing e Core Rank estão no Início. Aos 15.000 € próprios importados, o convite Onboarding dá lugar a Travel Partner. A adesão aos grupos é voluntária." : passo.texto}</p>
             {(passo.id === "primeira-reuniao" || passo.id === "segunda-reuniao") && nomeUpline && <p className={estilos.upline}>O teu upline é <strong>{nomeUpline}.</strong></p>}
             {passo.ligacoes && <div className={css.ligacoes}>{passo.ligacoes.map(ligacao => {
+              if (gruposNoDashboard && ligacao.especial === "grupo") return <button key="grupos-dashboard" type="button" className={css.ligacao} onClick={() => abrir("inicio")}>Ver os meus grupos WhatsApp <Seta /></button>;
               const url = ligacao.especial === "grupo" ? linkGrupo : ligacao.especial === "curso" ? linkCurso
                 : ligacao.especial === "reuniao-1" || ligacao.especial === "reuniao-2" ? mensagemWhatsApp(nome, ligacao.especial === "reuniao-2") : null;
               return ligacao.destino ? <button key={ligacao.titulo} type="button" className={css.ligacao} onClick={() => abrir(ligacao.destino)}>{ligacao.titulo} <Seta /></button>

@@ -304,6 +304,18 @@ Por indicação explícita de 17/11/2026, os pedidos de alterações incluem
 publicá-las, depois das verificações, para o utilizador as poder ver logo.
 Publicar no branch ligado ao Vercel e confirmar o estado da publicação.
 
+Por correção explícita de 29/12/2026, a lista de convites WhatsApp do piloto
+mostra Onboarding, Promoções e Marketing e Core Rank antes dos 15.000 € próprios
+importados. A conclusão persistente de Onboarding troca apenas esse convite
+por Travel Partner (geral); Promoções e Marketing e Core Rank mantêm-se.
+Core Rank não exige começar um percurso para mostrar o convite e abrir/aderir
+ao grupo não inicia o percurso. Leaders conserva a permissão atual. Uma única
+entrada por grupo, com título e ligação identificados; preservar convites,
+versões, histórico e âmbito de teste. Os componentes de comunidades e aviso de
+integração no Início usam chaves distintas; voltar do Onboarding não pode manter
+a lista antiga ao lado da atualizada. Correr os testes de informações/comunidades
+também com `--db` e `node scripts/testes-notificacoes-popup.mjs --comunidades`.
+
 Por indicação de 28/12/2026, executar `docs/Ordens_Tenho_um_Novo_TP_Dashboard.docx`.
 O novo modelo de “Tenho um novo TP, e agora?” está em `integracao-tp`, com sete
 etapas por pessoa, reuniões, tarefas, competências, bloqueios, pausas e histórico.
