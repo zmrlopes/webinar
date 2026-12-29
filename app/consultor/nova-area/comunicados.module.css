@@ -13,6 +13,20 @@
 .abrir { display: inline-flex; align-items: center; gap: 6px; color: #4b5320; font-size: 12px; font-weight: 700; text-decoration: none; }
 .abrir:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cartao a:focus-visible { outline: 2px solid #4b5320; outline-offset: 3px; border-radius: 3px; }
+.carrossel { min-width: 0; }
+.controlosSlides { display: none; }
+@media (max-width: 640px) {
+  .slides { display: flex; position: relative; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; align-items: flex-start; }
+  .slides > .cartao { flex: 0 0 100%; min-width: 0; box-sizing: border-box; scroll-snap-align: start; }
+  .slides:focus-visible { outline: 2px solid #4b5320; outline-offset: 3px; border-radius: 14px; }
+  .controlosSlides { display: grid; gap: 8px; margin-top: 10px; }
+  .controlosSlides p { margin: 0; color: #64705c; font-size: 12px; text-align: center; }
+  .controlosSlides > div { display: flex; justify-content: center; align-items: center; gap: 18px; }
+  .controlosSlides button { width: 40px; height: 40px; padding: 0; border: 1px solid #d5ddcd; border-radius: 50%; background: #fff; color: #294334; font-size: 25px; cursor: pointer; }
+  .controlosSlides button:disabled { opacity: .35; cursor: default; }
+  .controlosSlides button:focus-visible { outline: 2px solid #4b5320; outline-offset: 3px; }
+  .controlosSlides span { font-size: 12px; color: #294334; }
+}
 @media (max-width: 480px) {
   .cartao { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; }
   .imagem { width: 64px; height: 64px; }

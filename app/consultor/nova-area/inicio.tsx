@@ -94,7 +94,7 @@ export function InicioNovaArea(props: PropsInicio) {
     <div className={estilos.cabecalho}><div><span className={comuns.etiqueta}>NOVIDADES DA EQUIPA</span><h2 id="titulo-comunicados-inicio">{piloto ? "Comunicados recentes" : "Comunicados"}</h2></div>
       {piloto && aoAbrirSeccao && <button type="button" className={css2027.verTodos} onClick={() => aoAbrirSeccao("comunicados")}>Ver todos <span aria-hidden="true">→</span></button>}
     </div>
-    <Comunicados email={email} limite={piloto ? 3 : undefined} />
+    <Comunicados email={email} limite={piloto ? 3 : undefined} emSlidesNoTelemovel={piloto} />
   </section>;
   const diarios = <div className={estilos.destaquesDiarios}><FraseDoDia /><NoticiaTurismo email={email} /></div>;
   const arranque = <>

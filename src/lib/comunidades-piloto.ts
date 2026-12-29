@@ -16,6 +16,7 @@ export function normalizarComunidades(dados: DadosComunidades): DadosComunidades
   }) };
 }
 export function grupoComunidadeVisivel(id: IdGrupoPiloto, onboardingConcluido: boolean, lider: boolean): boolean {
+  if (id === "core-rank") return false;
   if (id === "onboarding") return !onboardingConcluido;
   if (id === "travel-partner") return onboardingConcluido;
   if (id === "leaders") return lider;

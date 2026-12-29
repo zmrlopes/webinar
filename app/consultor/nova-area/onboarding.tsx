@@ -95,7 +95,7 @@ export function ComecaAqui({ linkGrupo, linkCurso, abrir, nome, nomeUpline, feit
             <div><span className={css.quando}>{passo.quando}</span><h2 id={`onboarding-passo-${i + 1}`}>{passo.titulo}</h2></div>
           </div>
           <div className={estilos.passoConteudo}>
-            <p>{gruposNoDashboard && passo.id === "acessos-equipa" ? "Lê o email de boas-vindas, explora o painel e instala a app com as notificações ativas. Os convites para Onboarding, Promoções e Marketing e Core Rank estão no Início. Aos 15.000 € próprios importados, o convite Onboarding dá lugar a Travel Partner. A adesão aos grupos é voluntária." : passo.texto}</p>
+            <p>{gruposNoDashboard && passo.id === "acessos-equipa" ? "Lê o email de boas-vindas, explora o painel e instala a app com as notificações ativas. Os convites para Onboarding e Promoções e Marketing estão no Início. Aos 15.000 € próprios importados, o convite Onboarding dá lugar a Travel Partner. A adesão aos grupos é voluntária." : passo.texto}</p>
             {(passo.id === "primeira-reuniao" || passo.id === "segunda-reuniao") && nomeUpline && <p className={estilos.upline}>O teu upline é <strong>{nomeUpline}.</strong></p>}
             {passo.ligacoes && <div className={css.ligacoes}>{passo.ligacoes.map(ligacao => {
               if (gruposNoDashboard && ligacao.especial === "grupo") return <button key="grupos-dashboard" type="button" className={css.ligacao} onClick={() => abrir("inicio")}>Ver os meus grupos WhatsApp <Seta /></button>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Comunicado } from "@/lib/comunicados";
 import css from "./comunicados.module.css";
 import estilosInicio from "./inicio.module.css";
@@ -67,9 +67,15 @@ function useComunicados(email: string, comunicadoId?: number) {
 }
 
 /** Usado dentro do Início (cabeçalho próprio da secção já existe à volta). */
-export function Comunicados({ email, limite, comunicadoId, apenasSelecionado = false }: { email: string; limite?: number; comunicadoId?: number; apenasSelecionado?: boolean }) {
+export function Comunicados({ email, limite, comunicadoId, apenasSelecionado = false, emSlidesNoTelemovel = false }: { email: string; limite?: number; comunicadoId?: number; apenasSelecionado?: boolean; emSlidesNoTelemovel?: boolean }) {
   const { comunicados, erro, tentarNovamente } = useComunicados(email, comunicadoId);
   const focado = useRef<number | undefined>(undefined);
+  const listaSlides = useRef<HTMLDivElement>(null), idLista = useId();
+  const [indice, setIndice] = useState(0);
+  useEffect(() => {
+    if (!emSlidesNoTelemovel) return;
+    listaSlides.current?.scrollTo({ left: 0, behavior: "instant" }); setIndice(0);
+  }, [comunicados, emSlidesNoTelemovel]);
   useEffect(() => {
     if (!comunicadoId || focado.current === comunicadoId || !comunicados?.some(c => c.id === comunicadoId)) return;
     const artigo = document.getElementById(`comunicado-${comunicadoId}`);
@@ -83,7 +89,40 @@ export function Comunicados({ email, limite, comunicadoId, apenasSelecionado = f
   if (visiveis.length === 0) return <div className={estilosInicio.vazio}><span className={estilosInicio.icone}><IconeComunicado /></span>
     <div><strong>Sem comunicados de momento.</strong><p>Os comunicados da equipa vão aparecer aqui.</p></div>
   </div>;
-  return <div className={css.lista} data-dashboard-2027={temDashboard2027(email)}>{visiveis.slice(0, limite).map(c => <CartaoComunicado key={c.id} comunicado={c} />)}</div>;
+  const apresentados = visiveis.slice(0, limite);
+  const cartoes = apresentados.map(c => <CartaoComunicado key={c.id} comunicado={c} />);
+  if (!emSlidesNoTelemovel) return <div className={css.lista} data-dashboard-2027={temDashboard2027(email)}>{cartoes}</div>;
+  const atual = Math.min(indice, apresentados.length - 1);
+  function irPara(novo: number) {
+    const lista = listaSlides.current, destino = Math.max(0, Math.min(apresentados.length - 1, novo));
+    const primeiro = lista?.firstElementChild as HTMLElement | null, artigo = lista?.children[destino] as HTMLElement | undefined;
+    if (!lista || !primeiro || !artigo) return;
+    lista.scrollTo({ left: artigo.offsetLeft - primeiro.offsetLeft, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+  function atualizarIndice() {
+    const lista = listaSlides.current, primeiro = lista?.firstElementChild as HTMLElement | null;
+    if (!lista || !primeiro) return;
+    let maisPerto = 0, distancia = Infinity;
+    Array.from(lista.children).forEach((filho, i) => {
+      const diferenca = Math.abs((filho as HTMLElement).offsetLeft - primeiro.offsetLeft - lista.scrollLeft);
+      if (diferenca < distancia) { distancia = diferenca; maisPerto = i; }
+    });
+    setIndice(maisPerto);
+  }
+  return <div className={css.carrossel} data-comunicados-slides>
+    <div ref={listaSlides} id={idLista} className={`${css.lista} ${css.slides}`} data-dashboard-2027={temDashboard2027(email)} tabIndex={apresentados.length > 1 ? 0 : undefined}
+      role="region" aria-label="Comunicados recentes" onScroll={atualizarIndice} onKeyDown={e => {
+        if (e.currentTarget.scrollWidth <= e.currentTarget.clientWidth + 1 || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+        e.preventDefault(); irPara(atual + (e.key === "ArrowRight" ? 1 : -1));
+      }}>{cartoes}</div>
+    {apresentados.length > 1 && <div className={css.controlosSlides}>
+      <p>Desliza para ver mais comunicados.</p><div>
+        <button type="button" aria-label="Comunicado anterior" aria-controls={idLista} disabled={atual === 0} onClick={() => irPara(atual - 1)}>‹</button>
+        <span role="status" aria-live="polite">{atual + 1} de {apresentados.length}</span>
+        <button type="button" aria-label="Comunicado seguinte" aria-controls={idLista} disabled={atual === apresentados.length - 1} onClick={() => irPara(atual + 1)}>›</button>
+      </div>
+    </div>}
+  </div>;
 }
 
 /** Secção própria no menu, com o seu cabeçalho. */

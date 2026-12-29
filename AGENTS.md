@@ -316,6 +316,22 @@ integração no Início usam chaves distintas; voltar do Onboarding não pode ma
 a lista antiga ao lado da atualizada. Correr os testes de informações/comunidades
 também com `--db` e `node scripts/testes-notificacoes-popup.mjs --comunidades`.
 
+Por correção seguinte de 29/12/2026, retirar Core Rank da lista de convites
+WhatsApp do piloto em todas as fases, incluindo com percurso já iniciado.
+Antes dos 15.000 € próprios importados, mostrar Onboarding e Promoções e
+Marketing; depois, Promoções e Marketing e Travel Partner. Leaders mantém a
+permissão existente. Preservar a configuração e o histórico do convite retirado;
+esta correção não altera o menu nem o acompanhamento do percurso Core Rank.
+
+Por indicação seguinte de 29/12/2026, os comunicados recentes no Início do
+piloto passam a slides no telemóvel, com deslize horizontal e controlos de
+anterior/seguinte. No PC mantêm a apresentação existente. Os comunicados novos
+continuam a aparecer primeiro no pop-up obrigatório e, após leitura, conservam-se
+na secção Comunicados, que mantém a lista completa. Usar o mesmo conteúdo e a
+API atual; não marcar leitura ao deslizar. O modo de slides só se aplica ao
+Início, sem alterar o pop-up nem a secção própria. Verificar também
+`node scripts/testes-notificacoes-popup.mjs --slides`.
+
 Por indicação de 28/12/2026, executar `docs/Ordens_Tenho_um_Novo_TP_Dashboard.docx`.
 O novo modelo de “Tenho um novo TP, e agora?” está em `integracao-tp`, com sete
 etapas por pessoa, reuniões, tarefas, competências, bloqueios, pausas e histórico.

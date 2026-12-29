@@ -17,8 +17,9 @@ for (const v of ["javascript:alert(1)", "http://chat.whatsapp.com/12345678901234
 assert.equal(validarLinkComunidade(""), "");
 const convite = "https://chat.whatsapp.com/123456789012345678901234";
 assert.equal(validarLinkComunidade(convite), convite);
-assert.deepEqual(GRUPOS_PILOTO.filter(g => grupoComunidadeVisivel(g.id, false, false)).map(g => g.id), ["onboarding", "marketing", "core-rank"]);
-assert.deepEqual(GRUPOS_PILOTO.filter(g => grupoComunidadeVisivel(g.id, true, false)).map(g => g.id), ["marketing", "core-rank", "travel-partner"]);
+assert.deepEqual(GRUPOS_PILOTO.filter(g => grupoComunidadeVisivel(g.id, false, false)).map(g => g.id), ["onboarding", "marketing"]);
+assert.deepEqual(GRUPOS_PILOTO.filter(g => grupoComunidadeVisivel(g.id, true, false)).map(g => g.id), ["marketing", "travel-partner"]);
+assert(!grupoComunidadeVisivel("core-rank", false, true)); assert(!grupoComunidadeVisivel("core-rank", true, true));
 assert(grupoComunidadeVisivel("leaders", false, true)); assert(!grupoComunidadeVisivel("leaders", true, false));
 const grupoAnterior = { ...GRUPOS_PILOTO[0]!, link: convite, atualizadoEm: null, versao: 1 };
 const normalizados = normalizarComunidades({ revisao: 3, atualizadoEm: null, grupos: [grupoAnterior, { ...grupoAnterior, titulo: "Nome antigo", versao: 2, link: convite + "?versao=2" }] });
@@ -95,11 +96,11 @@ try {
   const guardados = await guardarComunidades(grupos); assert.equal(guardados.revisao, 1); assert(guardados.grupos.every(g => g.versao === 1));
   await assert.rejects(guardarComunidades(grupos), (e: unknown) => e instanceof ErroComunidades && e.status === 409);
   let visiveis = await consultarComunidadesPiloto(demo);
-  assert.deepEqual(visiveis.grupos.filter(g => g.id !== "leaders").map(g => g.id), ["onboarding", "marketing", "core-rank"]);
+  assert.deepEqual(visiveis.grupos.filter(g => g.id !== "leaders").map(g => g.id), ["onboarding", "marketing"]);
   assert(![...memoria.keys()].some(k => k.startsWith(`dashboard2027:core-rank:${demo}:evento:`)), "Mostrar o convite Core Rank não inicia um percurso");
   assert.equal(visiveis.grupos.some(g => g.id === "leaders"), podeVerAreaEquipa(demo));
   await q("insert into dashboard_config (chave, valor) values ($1, $2::jsonb)", [`dashboard2027:core-rank:${demo}:evento:fixture`, '{"pedido":{"acao":"iniciar"}}']);
-  assert((await consultarComunidadesPiloto(demo)).grupos.some(g => g.id === "core-rank"));
+  assert(!(await consultarComunidadesPiloto(demo)).grupos.some(g => g.id === "core-rank"), "O convite Core Rank não aparece mesmo com um percurso iniciado");
   const versao2 = await guardarComunidades({ ...guardados, grupos: guardados.grupos.map(g => g.id === "marketing" ? { ...g, link: convite + "?nova=1" } : g) });
   assert.equal(versao2.grupos.find(g => g.id === "marketing")!.versao, 2); assert.equal(versao2.grupos.find(g => g.id === "onboarding")!.versao, 1);
   assert(memoria.has("dashboard2027:comunidades:config:versao:1")); assert(memoria.has("dashboard2027:comunidades:config:versao:2"));
@@ -185,7 +186,7 @@ try {
   const avisosMentor = await consultarInformacoesPiloto(mentor, undefined, carregar); assert(avisosMentor.avisos.some(a => a.fonte === "conclusao-onboarding"));
   assert(!(await consultarInformacoesPiloto(avo, undefined, carregar)).avisos.some(a => a.fonte === "conclusao-onboarding"), "Aviso da conclusão só ao upline direto");
   visiveis = await consultarComunidadesPiloto(demo);
-  assert.deepEqual(visiveis.grupos.filter(g => g.id !== "leaders").map(g => g.id), ["marketing", "core-rank", "travel-partner"], "Aos 15.000 € confirmados, Travel Partner substitui Onboarding; os outros dois convites mantêm-se");
+  assert.deepEqual(visiveis.grupos.filter(g => g.id !== "leaders").map(g => g.id), ["marketing", "travel-partner"], "Aos 15.000 € confirmados, Travel Partner substitui Onboarding; Promoções e Marketing mantém-se");
   await q("update equipa_afiliados set upline_email = $1 where email = $2", [novo, demo]);
   const anterior = await consultarInformacoesPiloto(mentor, undefined, carregar); assert(anterior.ativo);
   assert(!anterior.acessoCore); assert(!anterior.avisos.some(a => ["core", "onboarding", "conclusao-onboarding"].includes(a.fonte)), "Mudança retira apenas os acompanhamentos do upline anterior; o sino comum continua disponível");

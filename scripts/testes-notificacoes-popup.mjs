@@ -9,7 +9,9 @@ import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
 const email = process.argv.includes("--equipa") ? "tp-popup@example.test" : demo;
 const testarFormacoes = process.argv.includes("--formacao");
 const testarComunidades = process.argv.includes("--comunidades");
+const testarSlides = process.argv.includes("--slides");
 if (testarComunidades) assert.equal(email, demo, "A nova organização dos grupos mantém o âmbito do piloto");
+if (testarSlides) assert.equal(email, demo, "O carrossel mantém o âmbito do piloto");
 let comunidadesConcluidas = false, falharComunidades = false, recusarComunidades = false;
 const consultasComunidades = [];
 const nomesComunidades = { onboarding: "Onboarding", marketing: "Promoções e Marketing", "core-rank": "Core Rank", "travel-partner": "Travel Partner" };
@@ -57,7 +59,7 @@ async function responder({ requestId, request }) {
     else if (testarComunidades && caminho.endsWith("/comunidades")) {
       consultasComunidades.push({ concluidas: comunidadesConcluidas, falha: falharComunidades, recusa: recusarComunidades });
       if (falharComunidades || recusarComunidades) { resposta.status = recusarComunidades ? 403 : 503; resposta.dados = { erro: "Não foi possível consultar os grupos neste ensaio." }; }
-      else resposta.dados = { revisao: 1, atualizadoEm: null, grupos: (comunidadesConcluidas ? ["marketing", "core-rank", "travel-partner"] : ["onboarding", "marketing", "core-rank"]).map(id => ({ id, titulo: nomesComunidades[id], descricao: "Grupo da equipa", link: "https://chat.whatsapp.com/ConviteTeste" + id.replaceAll("-", ""), atualizadoEm: null, versao: 1 })) };
+      else resposta.dados = { revisao: 1, atualizadoEm: null, grupos: (comunidadesConcluidas ? ["marketing", "travel-partner"] : ["onboarding", "marketing"]).map(id => ({ id, titulo: nomesComunidades[id], descricao: "Grupo da equipa", link: "https://chat.whatsapp.com/ConviteTeste" + id.replaceAll("-", ""), atualizadoEm: null, versao: 1 })) };
     }
     else if (testarComunidades && caminho.endsWith("/onboarding")) resposta.dados = { conta: { email, nome: "Conta de teste", inicio: "2026-12-29", upline: null, faturacao: 14999.99, fichaAtualizadaEm: null }, papel: "tp", atorEmail: email, feitos: [], tarefas: [], ultimoPontoTP: null, eventos: [], proximoCursor: null };
     else if (testarFormacoes && caminho.endsWith("/calendario")) resposta.dados = { mes: corpo.mes, acontecimentos: formacoes, presenciais: [], forum: {} };
@@ -93,6 +95,7 @@ try {
     else if (m.method === "Fetch.requestPaused") void responder(m.params);
   });
   await cdp("Page.enable"); await cdp("Runtime.enable"); await cdp("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+  if (testarSlides) await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.origin===${JSON.stringify(base)})localStorage.setItem("backoffice-consultor-email",${JSON.stringify(email)});` });
   await cdp("Page.navigate", { url: base + "/consultor/nova-area" });
   const seletor = 'dialog[aria-labelledby="titulo-notificacao"]';
@@ -112,26 +115,26 @@ try {
       catch (e) { console.error({ consultasComunidades, pagina: await avaliar("({visibilidade:document.visibilityState,grupos:[...document.querySelectorAll('[data-grupo-comunidade]')].map(g=>g.dataset.grupoComunidade)})") }); throw e; }
       assert.equal(await avaliar("document.querySelectorAll('[data-comunidades-whatsapp]').length"), 1, "Uma só lista de comunidades");
       const links = await avaliar("[...document.querySelectorAll('[data-grupo-comunidade] a')].map(a=>({texto:a.textContent,href:a.href}))");
-      assert.equal(links.length, 3); assert.equal(new Set(links.map(l => l.href)).size, 3); assert.equal(new Set(links.map(l => l.texto)).size, 3);
+      assert.equal(links.length, 2); assert.equal(new Set(links.map(l => l.href)).size, 2); assert.equal(new Set(links.map(l => l.texto)).size, 2);
       assert(links.every(l => l.texto.startsWith("Entrar em ")));
     }
-    await verificarGrupos(["onboarding", "marketing", "core-rank"]);
+    await verificarGrupos(["onboarding", "marketing"]);
     await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comeca-aqui" });
     await esperar(() => avaliar("!!document.querySelector('#onboarding-passo-1')"), "Os primeiros passos não apareceram.");
     assert.equal(await avaliar("document.querySelectorAll('a[href^=\"https://chat.whatsapp.com/\"]').length"), 0, "O Onboarding usa a lista central em vez de duplicar um convite antigo");
     await avaliar("[...document.querySelectorAll('#comeca-aqui button')].find(b=>b.textContent.includes('Ver os meus grupos WhatsApp')).click()");
-    await verificarGrupos(["onboarding", "marketing", "core-rank"]);
+    await verificarGrupos(["onboarding", "marketing"]);
     await avaliar("document.querySelector('[data-comunidades-whatsapp] details').open=true");
     await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     assert(await avaliar("document.querySelector('[data-comunidades-whatsapp]').getBoundingClientRect().right <= innerWidth + 1"), "Os grupos não cabem no telemóvel");
     comunidadesConcluidas = true; await avaliar("window.dispatchEvent(new Event('focus'))");
-    await verificarGrupos(["marketing", "core-rank", "travel-partner"]);
+    await verificarGrupos(["marketing", "travel-partner"]);
     falharComunidades = true; await avaliar("window.dispatchEvent(new Event('focus'))");
     await esperar(() => avaliar("!!document.querySelector('[data-comunidades-whatsapp] [role=alert]')"), "Não identificou a falha de atualização.");
-    await verificarGrupos(["marketing", "core-rank", "travel-partner"]);
+    await verificarGrupos(["marketing", "travel-partner"]);
     recusarComunidades = true; await avaliar("window.dispatchEvent(new Event('focus'))");
     await esperar(() => avaliar("document.querySelectorAll('[data-grupo-comunidade]').length === 0"), "Uma recusa de acesso não retirou os convites.");
-    console.log("OK Chrome: lista única, três convites distintos, Onboarding/Promoções/Core Rank no início, Travel Partner substitui Onboarding após os 15K, atualização ao regressar, erro preserva e recusa retira dados, apresentação no telemóvel. APIs simuladas; sem BD ou envios.");
+    console.log("OK Chrome: lista única, dois convites distintos, Core Rank ausente, Onboarding/Promoções no início, Travel Partner substitui Onboarding após os 15K, atualização ao regressar, erro preserva e recusa retira dados, apresentação no telemóvel. APIs simuladas; sem BD ou envios.");
   } else {
   if (testarFormacoes) {
     for (const id of [902, 901]) {
@@ -154,6 +157,39 @@ try {
   await esperar(() => avaliar(`!document.querySelector(${JSON.stringify(seletor)})?.matches(":modal")`), "O dashboard não foi libertado após as duas leituras.");
   assert.deepEqual(leituras, avisos.map(a => a.id));
   assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0, "Não fica nenhuma janela aberta por trás");
+  if (testarSlides) {
+    const track = "document.querySelector('[data-comunicados-slides] [role=region]')";
+    await esperar(() => avaliar(`!!${track} && ${track}.querySelectorAll('article').length===2`), "Os slides do Início não apareceram.");
+    const disposicao = await avaliar(`(() => {const t=${track},a=[...t.querySelectorAll('article')].map(a=>a.getBoundingClientRect());return {horizontal:Math.abs(a[0].top-a[1].top)<2,largura:Math.abs(a[0].width-t.clientWidth)<2,proximoFora:a[1].left>=a[0].right,semDeslocacaoPagina:document.documentElement.scrollWidth<=innerWidth+1};})()`);
+    assert.deepEqual(disposicao, { horizontal: true, largura: true, proximoFora: true, semDeslocacaoPagina: true });
+    async function esperarSlide(indice) {
+      try { await esperar(() => avaliar(`(() => {const t=${track},a=t.querySelectorAll('article')[${indice}];return Math.abs(a.getBoundingClientRect().left-t.getBoundingClientRect().left)<2;})()`), "O carrossel não chegou ao comunicado pretendido."); }
+      catch (e) { console.error({ indice, posicao: await avaliar(`(() => {const t=${track},r=t.getBoundingClientRect();return {scroll:t.scrollLeft,largura:t.clientWidth,topo:r.top,altura:r.height,janela:innerHeight,artigos:[...t.children].map(a=>({x:a.getBoundingClientRect().left,y:a.getBoundingClientRect().top}))};})()`) }); throw e; }
+    }
+    await avaliar("document.querySelector('[aria-label=\"Comunicado seguinte\"]').click()"); await esperarSlide(1);
+    assert.equal(await avaliar("document.querySelector('[aria-label=\"Comunicado seguinte\"]').disabled"), true);
+    await avaliar("document.querySelector('[aria-label=\"Comunicado anterior\"]').click()"); await esperarSlide(0);
+    await avaliar(`${track}.scrollIntoView({block:'center',behavior:'instant'})`);
+    await cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    const ponto = await avaliar(`(() => {const r=${track}.getBoundingClientRect();return {x:Math.round(r.left+r.width*.8),y:Math.round(r.top+Math.min(r.height/2,90)),largura:Math.round(r.width)};})()`);
+    await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: ponto.x, y: ponto.y }] });
+    for (let passo = 1; passo <= 8; passo++) {
+      await cdp("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: ponto.x - ponto.largura * .65 * passo / 8, y: ponto.y }] });
+      await avaliar("new Promise(resolve=>requestAnimationFrame(resolve))");
+    }
+    await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await esperarSlide(1);
+    await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await avaliar("document.querySelector('[aria-label=\"Comunicado anterior\"]').click()"); await esperarSlide(0);
+    await avaliar(`${track}.focus({preventScroll:true})`);
+    await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+    await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 }); await esperarSlide(1);
+    assert.deepEqual(leituras, avisos.map(a => a.id), "Deslizar e navegar não criam leituras");
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+    await esperar(() => avaliar(`(() => {const t=${track},a=t.querySelectorAll('article');return a[1].getBoundingClientRect().top>=a[0].getBoundingClientRect().bottom;})()`), "O PC deixou de mostrar a apresentação existente.");
+    assert.equal(await avaliar("getComputedStyle(document.querySelector('[aria-label=\"Comunicado seguinte\"]').parentElement.parentElement).display"), "none");
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    console.log("OK Chrome: comunicados do Início em slides no telemóvel, deslize por toque, botões, teclado e movimento reduzido; apresentação do PC preservada, sem leituras por deslizar.");
+  }
   if (testarFormacoes) {
     await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calendario" });
     await esperar(() => avaliar("!!document.querySelector('#calendario')"), "O calendário completo não apareceu.");
@@ -166,6 +202,7 @@ try {
   }
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
   await esperar(() => avaliar('document.querySelectorAll("#comunicados article").length === 2'), "A secção completa perdeu comunicados.");
+  if (testarSlides) assert.equal(await avaliar("document.querySelectorAll('#comunicados [data-comunicados-slides]').length"), 0, "A secção completa conserva a lista");
   if (email !== demo) assert.equal(await avaliar('document.querySelector("[data-dashboard-2027]")?.getAttribute("data-dashboard-2027")'), "false", "O pop-up não publica o dashboard da Sara");
   console.log(`OK Chrome (${email === demo ? "piloto" : "TP da equipa"}): ${testarFormacoes ? "formações num único pop-up, sem calendário nem diálogo aninhado, inscrição pelo fluxo existente e calendário completo preservado" : "um comunicado por pop-up e lista completa preservada"}; check independente, leitura só do ID certo e bloqueio até concluir ambos. APIs simuladas, sem BD ou envios.`);
   }
