@@ -6,6 +6,8 @@ import { BONUS_TP, PATAMARES_CALCULADORA, calcularObjetivoComissao } from "@/lib
 import { calcularPontosVirtuais, calcularMetaMensalVirtual } from "@/lib/calculadora-pontos-virtuais";
 import estilos from "./nova-area.module.css";
 import css from "./calculadoras.module.css";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
+import { PlanoCarreira2027 } from "./plano-carreira-2027";
 
 const euros = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
 const numero = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -31,7 +33,7 @@ function Campo({ id, titulo, unidade, ajuda, valor, alterar, percentagem = false
   </div>;
 }
 
-export function CalculadorasNovaArea() {
+export function CalculadorasNovaArea({ email }: { email?: string }) {
   const [faturacao, setFaturacao] = useState("");
   const [margem, setMargem] = useState("12");
   const [percentagem, setPercentagem] = useState("30");
@@ -40,6 +42,8 @@ export function CalculadorasNovaArea() {
   const percentagemComissao = lerNumeroCalculadora(percentagem);
   const resultado = venda !== null && margemLucro !== null && percentagemComissao !== null
     ? calcularVenda(venda, margemLucro, percentagemComissao) : null;
+
+  if (email && temDashboard2027(email)) return <section id="calculadoras" className={css.calculadoras} aria-label="Calculadoras"><div className={estilos.intro}><span className={estilos.etiqueta}>GESTÃO DO NEGÓCIO · 2027</span><h1>Calculadoras<span>.</span></h1><p>Simula reservas, pontos, diferenciais e objetivos com as regras de 2027.</p></div><PlanoCarreira2027 email={email} modo="calculadoras" ativo /></section>;
 
   return <section id="calculadoras" className={css.calculadoras} aria-label="Calculadoras">
     <div className={estilos.intro}>

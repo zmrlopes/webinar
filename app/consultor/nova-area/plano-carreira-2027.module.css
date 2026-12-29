@@ -1,0 +1,42 @@
+.raiz { min-width: 0; color: #223328; scroll-margin-top: 90px; }
+.intro { margin: 4px 0 22px; }
+.intro > span { font-size: 11px; font-weight: 750; letter-spacing: .08em; color: #59643b; }
+.intro h2 { margin: 8px 0; font-size: 26px; }
+.intro p { max-width: 900px; font-size: 14px; line-height: 1.65; }
+.resumo, .campos { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.resumo > article, .cartao { min-width: 0; background: #fff; border: 1px solid #dfe3d3; border-radius: 16px; padding: 22px; margin-bottom: 20px; }
+.resumo > article > span { font-size: 12px; color: #636f53; }
+.resumo > article > strong { display: block; font-size: 26px; margin: 8px 0; }
+.resumo p, .cartao p, .cartao li { font-size: 14px; line-height: 1.65; }
+.cartao h3 { margin: 0; font-size: 20px; }
+.cartao summary { font-weight: 700; cursor: pointer; }
+.cartao[open] > summary { margin-bottom: 16px; }
+.comerciais { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 20px 0; }
+.comerciais article { border-radius: 12px; border: 1px solid #e3d9bd; padding: 16px; background: #f8f4e9; }
+.comerciais strong, .comerciais b, .comerciais span { display: block; }
+.comerciais b { font-size: 30px; margin: 8px 0; }
+.comerciais span { font-size: 12px; }
+.campos label { min-width: 0; display: grid; align-content: start; gap: 6px; font-size: 13px; font-weight: 600; }
+.raiz input, .raiz select { box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; padding: 10px 12px; border-radius: 9px; background: white; border: 1px solid #afb89b; font: inherit; color: #233129; }
+.raiz button { border: 1px solid #4b5320; border-radius: 8px; background: white; padding: 8px 12px; color: #4b5320; font: inherit; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 9px; margin: 18px 0; font-size: 13px; }
+.check input { width: auto; }
+.raiz input:focus-visible, .raiz select:focus-visible, .raiz summary:focus-visible, .raiz button:focus-visible { outline: 3px solid #9b7b28; outline-offset: 2px; }
+.tabela { max-width: 100%; overflow-x: auto; margin: 20px 0; border: 1px solid #dfe3d3; border-radius: 12px; }
+.tabela table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabela caption { text-align: left; padding: 15px; font-weight: 700; background: #f3f5eb; }
+.tabela td, .tabela th { padding: 13px; text-align: left; border-bottom: 1px solid #e5e8de; min-width: 100px; }
+.tabela th { background: #f8f9f3; }
+.tabela small { display: block; white-space: nowrap; margin-top: 5px; font-weight: 400; color: #626e55; }
+.tabela input { min-width: 120px; }
+.nota { font-size: 12px; line-height: 1.65; color: #657155; }
+.erro { background: #fff3ef; color: #9b3026; padding: 14px; border-radius: 10px; }
+.pendente { background: #f5f2e7; border-radius: 12px; padding: 18px; }
+.grafico { margin: 22px 0; padding: 20px; border: 1px solid #dfe3d3; border-radius: 16px; background: white; }
+.grafico figcaption { font-size: 15px; font-weight: 700; }
+.grafico svg { width: 100%; max-height: 240px; display: block; }
+.grafico text { font: 12px "Segoe UI", sans-serif; fill: #4b5320; }
+.grafico circle[role=button] { cursor: pointer; }
+.grafico circle[role=button]:focus-visible { outline: none; stroke: #9b7b28; stroke-width: 2px; }
+.grafico p { font-size: 13px; }
+@media (max-width: 650px) { .resumo, .campos, .comerciais { grid-template-columns: minmax(0,1fr); } .cartao, .resumo > article { padding: 17px; } .intro h2 { font-size: 23px; } .grafico { padding: 14px; } }

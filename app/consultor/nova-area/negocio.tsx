@@ -6,6 +6,8 @@ import {favoritoNegocio, MYOFFICE_NEGOCIO} from "@/lib/consultor-negocio-ponte";
 import gerais from "./nova-area.module.css";
 import estilos from "./negocio.module.css";
 import { DetalheJornadaNovaArea } from "./jornada-detalhe";
+import { PlanoCarreira2027 } from "./plano-carreira-2027";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 const euros = (k: MetricaNegocio) => k === "faturacao" || k === "comissoes";
 function formatar(valor: number, k: MetricaNegocio, compacto = false) {
@@ -81,10 +83,11 @@ function GraficoProjecao({valores, metrica, ano, titulo}: {valores: number[]; me
 }
 
 export function NegocioNovaArea({email, vistaInicial = "mapas"}: {email: string; vistaInicial?: "mapas" | "patamar"}) {
+  const piloto = temDashboard2027(email);
   const [dados, setDados] = useState<DadosNegocio | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<"mapas" | "projecoes" | "patamar">(vistaInicial);
+  const [aba, setAba] = useState<"mapas" | "projecoes" | "patamar" | "plano2027">(vistaInicial);
   useEffect(() => {setAba(vistaInicial);}, [vistaInicial]);
   const [metrica, setMetrica] = useState<MetricaNegocio>("faturacao");
   const [anoSelecionado, setAnoSelecionado] = useState<number | null>(null);
@@ -98,13 +101,13 @@ export function NegocioNovaArea({email, vistaInicial = "mapas"}: {email: string;
     try {
       const r = await fetch("/api/consultor/nova-area/negocio", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({email, acao: "ler"})});
       const c = await r.json();
-      if (!r.ok) throw new Error(c.erro ?? "Não foi possível carregar o dashboard.");
+      if (!r.ok) { if ([401, 403].includes(r.status)) setDados(null); throw new Error(c.erro ?? "Não foi possível carregar o dashboard."); }
       setDados(c.dados); setErro("");
     } catch (falha) {setErro(falha instanceof Error ? falha.message : "Falha de ligação. Tenta novamente.");}
     finally {pedido.current = false; setCarregando(false);}
   }, [email]);
   useEffect(() => {
-    if (aba === "patamar") return;
+    if (aba === "patamar" || aba === "plano2027") return;
     void carregar();
     const aoVoltar = () => {if (document.visibilityState === "visible") void carregar();};
     window.addEventListener("focus", aoVoltar); document.addEventListener("visibilitychange", aoVoltar);
@@ -122,11 +125,21 @@ export function NegocioNovaArea({email, vistaInicial = "mapas"}: {email: string;
   const anosGrafico = [anoMapa - 2, anoMapa - 1, anoMapa].filter(a => anos.includes(a));
   const tpsTotais = dados?.versao === VERSAO_DADOS_NEGOCIO;
   const rotulo = (k: MetricaNegocio) => k === "consultores" && !tpsTotais ? "Novos TPs da equipa (por atualizar)" : k === "comissoes" && !dados?.versao ? "Comissões (por atualizar)" : ROTULOS_NEGOCIO[k];
+  const metricasProjecao = piloto ? METRICAS_NEGOCIO.filter(k => k !== "comissoes") : METRICAS_NEGOCIO;
+  const projecoesHistoricas = dados && <>
+    <article className={estilos.painel}><h2>{piloto ? "Crescimento dos indicadores da organização" : "Simula os próximos cinco anos"}</h2><p>O ponto de partida é o acumulado real até {dataCurta(dados.ate)}. Cada ano seguinte aplica o fator escolhido a essa base{piloto ? ". As comissões do novo plano são simuladas acima, com margem e ciclos próprios." : ", como no dashboard admin."}</p><div className={estilos.simulador}><label htmlFor="negocio-fator">Fator de crescimento anual<input id="negocio-fator" type="number" min="0" max="10" step="0.1" placeholder={String(medio)} value={fatorTexto} onChange={e => setFatorTexto(e.target.value)} aria-invalid={!fatorValido} /></label><button type="button" className={estilos.secundario} onClick={() => setFatorTexto("")}>Repor média atual (×{medio})</button></div>{!fatorValido && <p role="alert" className={estilos.erro}>Escolhe um fator entre 0 e 10. A pré-visualização usa a média atual até corrigires o valor.</p>}<p className={estilos.nota}>×1 mantém · ×1,1 cresce 10% · ×2 duplica por ano. A média usa apenas os indicadores com base de comparação; sem base, usa ×1. São cenários matemáticos sobre um acumulado parcial, sem garantia de resultados.</p></article>
+    <div className={estilos.projecoes}>{metricasProjecao.map(k => {
+      const valores = projecoesNegocio(resumoNegocio(dados, k).atual, fator);
+      return <article key={k} className={estilos.cartao}><h3>{rotulo(k)}</h3><GraficoProjecao valores={valores} metrica={k} ano={ano} titulo={rotulo(k)} /><span>Cenário para {ano + 5}</span><strong>{formatar(valores[5]!, k)}</strong><small>Fator ×{fator} por ano</small></article>;
+    })}</div>
+    <div className={estilos.tabelaScroll}><table><caption>Valores das projeções · fator ×{fator}</caption><thead><tr><th scope="col">Indicador</th>{Array.from({length: 6}, (_, i) => <th key={i} scope="col">{ano + i}{i === 0 ? " (real, parcial)" : " (cenário)"}</th>)}</tr></thead><tbody>{metricasProjecao.map(k => <tr key={k}><th scope="row">{rotulo(k)}</th>{projecoesNegocio(resumoNegocio(dados, k).atual, fator).map((v, i) => <td key={i}>{formatar(v, k)}</td>)}</tr>)}</tbody></table></div>
+  </>;
 
   return <section className={estilos.raiz} aria-label="Estatísticas e projeções">
-    <div className={gerais.intro}><span className={gerais.etiqueta}>ESTATÍSTICAS E PROJEÇÕES</span><h1>{aba === "patamar" ? "O teu próximo patamar" : "Mapas e Projeções"}<span>.</span></h1><p>{aba === "patamar" ? "Os requisitos que faltam e as pessoas da tua organização que podes acompanhar." : "A evolução do teu negócio, com os números recolhidos da tua conta MyOffice."}</p></div>
-    <div className={estilos.abas} role="group" aria-label="Vista do negócio"><button type="button" aria-pressed={aba === "mapas"} onClick={() => setAba("mapas")}>Mapas</button><button type="button" aria-pressed={aba === "projecoes"} onClick={() => setAba("projecoes")}>Projeções</button><button type="button" aria-pressed={aba === "patamar"} onClick={() => setAba("patamar")}>Próximo patamar</button></div>
-    {aba === "patamar" ? <DetalheJornadaNovaArea key={email} email={email} /> : <>
+    <div className={gerais.intro}><span className={gerais.etiqueta}>ESTATÍSTICAS E PROJEÇÕES</span><h1>{aba === "patamar" ? "O teu próximo patamar" : aba === "plano2027" ? "O teu plano de carreira" : "Mapas e Projeções"}<span>.</span></h1><p>{aba === "patamar" ? "Os requisitos que faltam e as pessoas da tua organização que podes acompanhar." : "A evolução do teu negócio, com os números recolhidos da tua conta MyOffice."}</p></div>
+    <div className={estilos.abas} role="group" aria-label="Vista do negócio"><button type="button" aria-pressed={aba === "mapas"} onClick={() => setAba("mapas")}>Mapas</button>{piloto && <button type="button" aria-pressed={aba === "plano2027"} onClick={() => setAba("plano2027")}>Plano 2027</button>}<button type="button" aria-pressed={aba === "projecoes"} onClick={() => setAba("projecoes")}>Projeções</button><button type="button" aria-pressed={aba === "patamar"} onClick={() => setAba("patamar")}>Próximo patamar</button></div>
+    {piloto && <div hidden={aba !== "plano2027" && aba !== "projecoes"}><PlanoCarreira2027 key={email} email={email} ativo={aba === "plano2027" || aba === "projecoes"} modo={aba === "projecoes" ? "projecoes" : "regras"} /></div>}
+    {aba === "patamar" ? <DetalheJornadaNovaArea key={email} email={email} /> : aba === "plano2027" ? null : <>
     <details className={estilos.instrucoes} open={!carregando && !dados ? true : undefined}>
       <summary>Atualizar os dados pelo MyOffice</summary>
       <div className={estilos.instrucoesCorpo}>
@@ -156,12 +169,7 @@ export function NegocioNovaArea({email, vistaInicial = "mapas"}: {email: string;
         <div className={estilos.tabelaScroll}><table><caption>Mapa mensal · {rotulo(metrica)} · histórico {anos[0]}–{ano}</caption><thead><tr><th scope="col">Ano</th>{MESES_NEGOCIO.map(m => <th key={m} scope="col">{m}</th>)}<th scope="col">{metrica === "consultores" && tpsTotais ? "Total na última data" : "Total recolhido"}</th></tr></thead><tbody>{anos.map(a => <tr key={a}><th scope="row">{a}</th>{MESES_NEGOCIO.map((m, i) => {const v = dados.meses[`${a}-${String(i + 1).padStart(2, "0")}`]?.[metrica]; return <td key={m}>{v === undefined ? "—" : formatar(v, metrica)}</td>;})}<td><strong>{formatar(totalAnoNegocio(dados, metrica, a), metrica)}</strong></td></tr>)}</tbody></table></div>
         <p className={estilos.nota}>Faturação Total = reservas + subscrições + gifts, os teus e os da tua equipa, como em Negócio → Visão Geral do Negócio no MyOffice. Pontos totais = os teus pontos + os da tua equipa, como no Top Pontos do MyOffice. {tpsTotais ? "TPs totais = tu e todos os TPs diretos e indiretos da tua organização atual que já tinham entrado em cada data. Cada mês mostra o total até ao seu último dia; no mês atual, até à data da atualização. Estes totais não se somam entre meses." : "A contagem antiga de TPs corresponde apenas às novas entradas da equipa no período."} Comissões totais = Comissões Ativas + Comissões Passivas, como no mesmo separador do MyOffice. O histórico começa no ano de entrada registado; sem essa data, procura desde 2019.</p>
       </> : <>
-        <article className={estilos.painel}><h2>Simula os próximos cinco anos</h2><p>O ponto de partida é o acumulado real até {dataCurta(dados.ate)}. Cada ano seguinte aplica o fator escolhido a essa base, como no dashboard admin.</p><div className={estilos.simulador}><label htmlFor="negocio-fator">Fator de crescimento anual<input id="negocio-fator" type="number" min="0" max="10" step="0.1" placeholder={String(medio)} value={fatorTexto} onChange={e => setFatorTexto(e.target.value)} aria-invalid={!fatorValido} /></label><button type="button" className={estilos.secundario} onClick={() => setFatorTexto("")}>Repor média atual (×{medio})</button></div>{!fatorValido && <p role="alert" className={estilos.erro}>Escolhe um fator entre 0 e 10. A pré-visualização usa a média atual até corrigires o valor.</p>}<p className={estilos.nota}>×1 mantém · ×1,1 cresce 10% · ×2 duplica por ano. A média usa apenas os indicadores com base de comparação; sem base, usa ×1. São cenários matemáticos sobre um acumulado parcial, sem garantia de resultados.</p></article>
-        <div className={estilos.projecoes}>{METRICAS_NEGOCIO.map(k => {
-          const valores = projecoesNegocio(resumoNegocio(dados, k).atual, fator);
-          return <article key={k} className={estilos.cartao}><h3>{rotulo(k)}</h3><GraficoProjecao valores={valores} metrica={k} ano={ano} titulo={rotulo(k)} /><span>Cenário para {ano + 5}</span><strong>{formatar(valores[5]!, k)}</strong><small>Fator ×{fator} por ano</small></article>;
-        })}</div>
-        <div className={estilos.tabelaScroll}><table><caption>Valores das projeções · fator ×{fator}</caption><thead><tr><th scope="col">Indicador</th>{Array.from({length: 6}, (_, i) => <th key={i} scope="col">{ano + i}{i === 0 ? " (real, parcial)" : " (cenário)"}</th>)}</tr></thead><tbody>{METRICAS_NEGOCIO.map(k => <tr key={k}><th scope="row">{rotulo(k)}</th>{projecoesNegocio(resumoNegocio(dados, k).atual, fator).map((v, i) => <td key={i}>{formatar(v, k)}</td>)}</tr>)}</tbody></table></div>
+        {piloto ? <details className={estilos.instrucoes}><summary>Projeções gerais da organização</summary><div className={estilos.instrucoesCorpo}>{projecoesHistoricas}</div></details> : projecoesHistoricas}
       </>}
     </>}
     </>}

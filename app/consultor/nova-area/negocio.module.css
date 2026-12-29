@@ -14,7 +14,7 @@ a.botao[draggable] { cursor: grab; }
 .secundario { background: #fff; color: #4b5320; }
 .raiz button:focus-visible, .raiz a:focus-visible, .raiz summary:focus-visible, .raiz select:focus-visible, .raiz input:focus-visible { outline: 3px solid #4b5320; outline-offset: 3px; }
 .estado { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #64675a; margin-bottom: 20px; }
-.abas { display: flex; gap: 8px; padding: 5px; border: 1px solid #e3e4d9; border-radius: 13px; width: fit-content; margin-bottom: 24px; }
+.abas { display: flex; flex-wrap: wrap; max-width: 100%; gap: 8px; padding: 5px; border: 1px solid #e3e4d9; border-radius: 13px; width: fit-content; margin-bottom: 24px; }
 .abas button { border: 0; border-radius: 9px; padding: 10px 22px; background: transparent; color: #4b5320; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .abas button[aria-pressed=true] { background: #4b5320; color: #fff; }
 .cartoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }

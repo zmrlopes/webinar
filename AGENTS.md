@@ -378,6 +378,38 @@ Correr `node --import tsx scripts/testes-integracao-tp.ts --db` (ou `--db-ws`),
 `node --import tsx scripts/testes-integracao-navegador.mjs` e as regressões de
 mentor, percursos, Core Rank, Onboarding, Jornada, notificações e nova área.
 
+Por confirmação de 29/12/2026, atualizar “O meu negócio” com o plano 2027,
+apenas no piloto. Fontes: 17 prints de 22/12 e `docs/referencias/iCliGo Help Center.pdf`
+(FAQs de 23/12), consolidadas em `docs/plano-carreira-2027-decisoes-2026-12-29.md`.
+A data da reserva determina o regime: antes de 01/01/2027 conserva a taxa antiga.
+As taxas diretas novas são 60/61/63/67/72/76/79/80%; pontos e diferenciais da
+carreira mantêm-se. Especialista/Pro/Elite exigem 400/750/1250 pontos pessoais
+com check-out num ciclo e atribuem 70/72/75% só no ciclo seguinte. O ciclo começa
+na renovação de cada conta; abaixo de 400 volta à taxa de carreira no seguinte.
+Nas vendas próprias usa a maior taxa válida, sem somar; a via comercial não
+entra nos diferenciais da equipa. Datas de renovação oficiais prevalecem; as
+simulações permitem ajustar as datas anuais, incluindo anos bissextos.
+O bónus de 50 € exige as quatro condições da FAQ: novo TP direto com 5K de
+reservas nos primeiros 30 dias, patrocinador com 10K de reservas próprias nos
+365 dias após essa adesão, e check-outs elegíveis que perfaçam ambas as metas.
+Não confirmar este bónus com totais acumulados nem somar uma simulação aos mapas.
+As Calculadoras do piloto usam o modelo novo, sem os antigos 80 € + um ponto
+automático por TP. Os objetivos só incluem bónus elegíveis de 50 € quando
+explicitamente selecionados. A estimativa de pontos por venda mantém margem
+líquida / 200, sem a tratar como confirmação do MyOffice. A via comercial só
+se aplica a partir de Coordenador, sem promover a carreira pelos pontos simulados.
+Anuidade europeia de 300 €, adesão de 349 €, sem mínimo anual obrigatório de
+vendas; custos em cenários são opcionais e identificados. Não usar os 44.400 €
+do print enquanto a empresa não os confirmar. Os campos próprios do ciclo e a
+renovação ainda não têm fonte na importação: mostrar por confirmar, nunca inferir
+dos pontos da organização. Cenários manuais não mudam a conta ou a Jornada.
+A API `plano-carreira` é só de consulta, confirma piloto e pertença à equipa,
+preserva dados perante falhas e retira o painel perante recusa. Restantes TPs
+conservam a vista anterior; os mapas e comissões reais continuam no MyOffice.
+Correr `node --import tsx scripts/testes-plano-carreira-2027.ts`, também com
+`--db` temporário isolado, e `node --import tsx scripts/testes-plano-carreira-2027-navegador.mjs`;
+regressões de negócio, Jornada/equipa, nova área e navegação, typecheck e build.
+
 Por correção explícita de 17/11/2026, Prata exige 12.500 pontos, substituindo
 os 10.000 da versão pública anterior, na jornada, nos cálculos e no admin.
 Por confirmação no PDF atual em 17/11/2026, Prata exige também 2 Diretores e
