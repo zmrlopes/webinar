@@ -338,11 +338,18 @@ no separador Chrome do utilizador: “O que fazer hoje”, painel verde com as d
 metas, seis contadores, apoio/resultados laterais e marcos até ao dia 60.
 Os controladores de Core Rank e atividade são reutilizados; contadores alteram
 só o campo escolhido do mesmo dia, preservando revisão, referências, formações
-e tarefas. Os formulários de reserva/adesão/apoio são os existentes, em diálogo,
-sem gravar ao abrir. Só o TP grava; não ativar percursos, notificações ou cadência
+e tarefas. Por correção seguinte de 29/12, seguir só a apresentação nova da Sara,
+sem reintroduzir o painel antigo nas consultas. Nova reserva abre referência e
+valor no próprio cartão; Novo TP abre só a referência. Preciso de ajuda regista
+um pedido genérico com um toque; os detalhes são opcionais no cartão. Reutilizar
+a API de atividade partilhada, preservando
+os restantes campos, versões e idempotência, também após resposta perdida e
+atualização. Correções ficam num formulário simples por dia nas consultas.
+Consultar outro percurso não muda os indicadores nem os botões do percurso atual.
+Não gravar ao abrir. Só o TP grava; não ativar percursos, notificações ou cadência
 automaticamente. Valores ausentes aparecem por registar, nunca como zero. Só
 MyOffice confirma as duas metas; marcos e reuniões são sugestões. Questionário,
-histórico, correções, gestão, resumo e arquivo 2026 ficam recolhidos, acessíveis.
+histórico, correções, resumo e arquivo 2026 ficam recolhidos, acessíveis.
 Restantes TPs conservam a vista atual; Jornada, permissões e critérios não mudam.
 Correr `node --import tsx scripts/testes-core-rank-dia.ts`, o teste de navegador
 `node --import tsx scripts/testes-core-rank-dia-navegador.mjs` e as regressões

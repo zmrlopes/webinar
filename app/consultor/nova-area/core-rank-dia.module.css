@@ -58,12 +58,22 @@
 .erro p { margin: 0 0 8px; }
 .estado { padding: 14px 18px; border: 1px solid var(--borda); border-radius: 12px; background: white; }
 .estado p { margin: 0 0 8px; }
-.dialogo { box-sizing: border-box; width: min(780px,calc(100vw - 28px)); max-height: calc(100dvh - 28px); border: 1px solid #ddd7c8; border-radius: 18px; color: #1f332b; background: #fffdf7; padding: 24px; overflow: auto; }
-.dialogo::backdrop { background: #13271d80; }
-.dialogo > header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.dialogo h2 { margin: 0; font-size: 24px; }
-.dialogo > header button { border: 1px solid #cdd7c9; border-radius: 8px; padding: 8px 12px; background: white; color: #1f332b; cursor: pointer; }
-.pagina button:focus-visible, .pagina summary:focus-visible, .dialogo button:focus-visible { outline: 3px solid #b78b2c; outline-offset: 3px; }
+.formularioRapido { display: grid; gap: 12px; margin: 16px 0; min-width: 0; }
+.formularioRapido label { display: grid; gap: 5px; font-size: 13px; min-width: 0; }
+.formularioRapido input, .formularioRapido select, .formularioRapido textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 11px 12px; font: inherit; color: var(--verde); background: white; border: 1px solid #a39c87; border-radius: 10px; }
+.formularioRapido textarea { min-height: 90px; resize: vertical; }
+.formularioRapido .guardarRapido { background: #2e6a51; border-color: #2e6a51; }
+.mensagemRapida:empty { display: none; }
+.camposDia { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.referenciasDia { display: grid; gap: 14px; }
+.referenciasDia fieldset { min-width: 0; border: 1px solid var(--borda); border-radius: 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 14px; }
+.formularioRapido .checkbox { display: flex; align-items: center; gap: 8px; }
+.formularioRapido .checkbox input { width: auto; }
+.historico { padding-left: 20px; }
+.historico li { margin: 12px 0; }
+.historico p { font-size: 13px; margin: 3px 0; }
+.consultas > details { margin-top: 16px; }
+.pagina button:focus-visible, .pagina summary:focus-visible, .formularioRapido input:focus-visible, .formularioRapido select:focus-visible, .formularioRapido textarea:focus-visible { outline: 3px solid #b78b2c; outline-offset: 3px; }
 @media (max-width: 900px) { .pagina { padding: 22px; } .grelha { grid-template-columns: minmax(0,1fr); } .lateral { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 600px) {
   .pagina { padding: 16px; border-radius: 14px; }
@@ -80,5 +90,5 @@
   .contador button { width: 42px; height: 42px; }
   .lateral { grid-template-columns: minmax(0,1fr); }
   .marcos { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 16px; }
-  .dialogo { padding: 18px; }
+  .camposDia, .referenciasDia fieldset { grid-template-columns: minmax(0,1fr); }
 }

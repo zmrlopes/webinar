@@ -11,6 +11,25 @@ export const TAREFAS_CORE_DIA = [
 ] as const;
 export type IndicadorCoreDia = typeof TAREFAS_CORE_DIA[number]["id"];
 export type TipoFormularioCoreDia = "reserva" | "adesao" | "apoio" | "completa";
+export function diaCoreParaGuardar(atual: DiaAtividadeIndividual | undefined, hoje: string) {
+  if (atual && atual.dia !== hoje) throw Error("Atualiza o registo do dia antes de guardar.");
+  const dia = structuredClone(atual ?? diaAtividadeVazio(hoje));
+  if (!dia.proximoPasso) dia.proximoPasso = "Continuar o plano de atividade e rever o próximo passo com o mentor.";
+  return dia;
+}
+export function adicionarResultadoCoreDia(atual: DiaAtividadeIndividual | undefined, hoje: string, tipo: "reserva" | "adesao", referencia: string, valor: number | null) {
+  const dia = diaCoreParaGuardar(atual, hoje), ref = referencia.trim().toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9._/-]{1,63}$/.test(ref)) throw Error("Indica uma referência interna válida, sem nomes ou dados pessoais.");
+  if (dia.referencias.some(r => r.tipo === tipo && r.referencia.toUpperCase() === ref)) throw Error("Esta referência já está registada neste dia. Podes corrigi-la no histórico.");
+  if (tipo === "reserva" && (valor === null || !Number.isFinite(valor) || valor < 0 || valor > 100000000 || Math.abs(valor * 100 - Math.round(valor * 100)) > .00001)) throw Error("Indica o valor da reserva em euros.");
+  dia.resultadosInformados = true;
+  dia.referencias.push({ tipo, referencia: ref, valor: tipo === "reserva" ? valor : null, cancelada: false });
+  return dia;
+}
+export function pedirApoioCoreDia(atual: DiaAtividadeIndividual | undefined, hoje: string, problema: string, apoio: string) {
+  if (!problema.trim() || !apoio.trim() || problema.trim().length > 1000 || apoio.trim().length > 1000) throw Error("Descreve o problema e o apoio de que precisas.");
+  return { ...diaCoreParaGuardar(atual, hoje), bloqueio: true, problema: problema.trim(), apoio: apoio.trim() };
+}
 export function indicadoresCoreDia(config: ConfiguracaoPercursos, dia?: DiaAtividadeIndividual) {
   const indicadores = indicadoresDiaIndividual(dia, config);
   return TAREFAS_CORE_DIA.map(t => ({ ...indicadores.find(i => i.id === t.id)!, ...t }));
@@ -18,10 +37,8 @@ export function indicadoresCoreDia(config: ConfiguracaoPercursos, dia?: DiaAtivi
 /** Altera só o indicador escolhido no registo diário partilhado, preservando a revisão e os restantes campos. */
 export function alterarIndicadorCoreDia(atual: DiaAtividadeIndividual | undefined, hoje: string, id: IndicadorCoreDia, valor: number): DiaAtividadeIndividual {
   if (!TAREFAS_CORE_DIA.some(t => t.id === id) || !Number.isInteger(valor) || valor < 0 || valor > (id === "stories" ? 1 : 1000000)) throw Error("Escolhe uma quantidade válida.");
-  if (atual && atual.dia !== hoje) throw Error("Atualiza o registo do dia antes de guardar.");
-  const dia = structuredClone(atual ?? diaAtividadeVazio(hoje));
+  const dia = diaCoreParaGuardar(atual, hoje);
   if (id === "stories") dia.stories = valor === 1; else dia.numeros[id] = valor;
-  if (!dia.proximoPasso) dia.proximoPasso = "Continuar o plano de atividade e rever o próximo passo com o mentor.";
   return dia;
 }
 export function prepararAtividadeCoreDia(atual: DiaAtividadeIndividual | undefined, hoje: string, tipo?: TipoFormularioCoreDia) {

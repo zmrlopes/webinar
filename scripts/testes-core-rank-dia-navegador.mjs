@@ -41,7 +41,6 @@ async function clicar(texto, raiz = "document.querySelector('[data-core-rank-dia
 async function preencher(seletor, valor) { await avaliar(`(() => {const e=document.querySelector(${JSON.stringify(seletor)});if(!e)throw Error('Campo em falta');Object.getOwnPropertyDescriptor(e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(valor)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`); }
 const contador = id => `[data-indicador-core="${id}"] button[aria-label^="Aumentar"]`;
 async function carregar() { await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=core-rank" }); await esperar(() => avaliar("!!document.querySelector('[data-core-rank-dia]')"), "O visual diário não abriu."); }
-async function guardarDialogo() { await avaliar("document.querySelector('dialog[open] form').requestSubmit()"); await esperar(() => avaliar("!document.querySelector('dialog[open]')"), "O formulário não confirmou a gravação."); }
 async function responder({ requestId, request }) {
   try {
     if (!request.url.startsWith(base + "/")) { await cdp("Fetch.failRequest", { requestId, errorReason: "Aborted" }); return; }
@@ -100,31 +99,49 @@ try {
   await avaliar(`document.querySelector(${JSON.stringify(contador("followups"))}).click()`);
   await esperar(() => avaliar("document.querySelector('[data-valor-core=followups]').textContent==='3'"), "A repetição não confirmou o mesmo pedido.");
   assert.equal(pedidos.at(-1).idPedido, pedidos.at(-2).idPedido); assert.equal(dias[0].revisao, 6);
-  await clicar("Nova reserva"); await esperar(() => avaliar("!!document.querySelector('dialog[open]')"), "O resultado não abriu o formulário.");
-  assert.equal(await avaliar("document.querySelectorAll('dialog[open] form').length"), 1);
-  assert.equal(await avaliar("document.querySelectorAll('dialog [data-referencia-atividade]').length"), 2);
-  assert.equal(await avaliar("document.activeElement.matches('[data-referencia-atividade]')"), true);
-  await preencher('dialog [data-referencia-atividade]:not([value="REF-ORIGINAL"])', "REF-NOVA");
-  await guardarDialogo(); assert.equal(dias[0].referencias.length, 2); assert.equal(dias[0].referencias.at(-1).referencia, "REF-NOVA");
+  await clicar("Nova reserva"); await esperar(() => avaliar("!!document.querySelector('[data-core-resultado=reserva]')"), "O resultado não abriu no cartão.");
+  assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0, "Os botões da Sara não abrem o formulário antigo");
+  assert.equal(await avaliar("document.querySelectorAll('[data-core-resultado] input').length"), 2, "A reserva pede só referência e valor");
+  assert(await avaliar("document.activeElement.matches('[data-core-referencia]')"));
+  await avaliar("document.querySelector('[data-core-rank-dia]').scrollIntoView()");
+  const reservaPC = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "core-rank-dia-reserva.png"), Buffer.from(reservaPC.data, "base64"));
+  const antesReserva = pedidos.length;
+  await avaliar("document.querySelector('[data-core-resultado]').requestSubmit()"); assert.equal(pedidos.length, antesReserva, "Campos vazios não criam resultados");
+  await preencher('[data-core-referencia]', "REF-NOVA"); await preencher('[data-core-valor]', "1234.56");
+  await clicar("Novo TP"); assert.equal(await avaliar("document.querySelectorAll('[data-core-resultado] input').length"), 1, "O TP pede só referência");
+  await clicar("Nova reserva"); assert.equal(await avaliar("document.querySelector('[data-core-referencia]').value"), "REF-NOVA", "Mudar de cartão preserva o rascunho");
+  falharEnvio = true; await avaliar("document.querySelector('[data-core-resultado]').requestSubmit()");
+  await esperar(() => avaliar("!!document.querySelector('[data-core-resultado] [role=alert]')"), "A resposta perdida não preservou o formulário.");
+  await avaliar("window.dispatchEvent(new Event('focus'))");
+  await esperar(() => avaliar("!document.querySelector('[data-core-rank-dia] > div > [role=alert]')"), "Não atualizou após a resposta perdida.");
+  await avaliar("document.querySelector('[data-core-resultado]').requestSubmit()");
+  await esperar(() => avaliar("!document.querySelector('[data-core-resultado]')"), "Não confirmou a reserva no cartão.");
+  assert.equal(pedidos.at(-1).idPedido, pedidos.at(-2).idPedido, "Mesmo após atualizar, o pedido perdido não se duplica");
+  assert.equal(dias[0].referencias.length, 2); assert.equal(dias[0].referencias.at(-1).referencia, "REF-NOVA"); assert.equal(dias[0].referencias.at(-1).valor, 1234.56);
   assert.equal(await avaliar("document.querySelector('progress[aria-label=\"Vendas próprias confirmadas\"]').value"), 1600, "Declarar não altera as vendas confirmadas");
-  await clicar("Novo TP"); await esperar(() => avaliar("document.querySelectorAll('dialog [data-referencia-atividade]').length===3"), "O formulário de TP não preservou as referências.");
-  await preencher('dialog [data-referencia-atividade][value=""]', "TP-NOVO"); await guardarDialogo();
+  await clicar("Novo TP"); await preencher('[data-core-referencia]', "TP-NOVO"); await avaliar("document.querySelector('[data-core-resultado]').requestSubmit()");
+  await esperar(() => avaliar("!document.querySelector('[data-core-resultado]')"), "Não confirmou o TP.");
   assert.equal(dias[0].referencias.at(-1).tipo, "adesao"); assert.equal(dias[0].referencias.at(-1).valor, null);
-  await clicar("Preciso de ajuda"); await esperar(() => avaliar("!!document.querySelector('dialog [data-problema-atividade]')"), "O pedido de apoio não abriu.");
-  assert(await avaliar("document.activeElement.matches('[data-problema-atividade]')"));
-  await preencher("dialog [data-problema-atividade]", "Preciso de esclarecer a proposta");
-  await avaliar("(() => {const e=[...document.querySelectorAll('dialog label')].find(e=>e.textContent.startsWith('Apoio necessário')).querySelector('textarea');e.dataset.apoioCoreTeste='';})()");
-  await preencher("dialog [data-apoio-core-teste]", "Rever as condições com o mentor"); await guardarDialogo();
+  await clicar("Preciso de ajuda"); await esperar(() => avaliar("!!document.querySelector('[data-core-pedido-apoio]')"), "Um toque não registou o pedido de apoio.");
+  assert.equal(dias[0].bloqueio, true); assert.equal(await avaliar("document.querySelectorAll('[data-core-apoio]').length"), 0, "Pedir ajuda não exige mais um formulário");
+  await clicar("Pedido registado"); await esperar(() => avaliar("!!document.querySelector('[data-core-apoio]')"), "Não abriu os detalhes opcionais no cartão.");
+  assert(await avaliar("document.activeElement.matches('[data-core-problema]')"));
+  await preencher("[data-core-problema]", "Preciso de esclarecer a proposta");
+  await preencher("[data-core-apoio-texto]", "Rever as condições com o mentor"); await avaliar("document.querySelector('[data-core-apoio]').requestSubmit()");
+  await esperar(() => avaliar("!document.querySelector('[data-core-apoio]')"), "Não guardou o apoio.");
   assert.equal(dias[0].bloqueio, true); assert.equal(dias[0].problema, "Preciso de esclarecer a proposta");
-  assert(await avaliar("document.querySelector('[data-core-pedido-apoio]')?.textContent.includes('esclarecer')"));
+  assert(await avaliar("document.querySelector('[data-core-pedido-apoio]')?.textContent.includes('guardado')"));
   assert.deepEqual(dias[0].formacoes, original.formacoes); assert.equal(dias[0].numeros.sessoes, 2);
   await avaliar("document.querySelector('[data-core-rank-dia]').scrollIntoView()");
   const desktop = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "core-rank-dia-desktop.png"), Buffer.from(desktop.data, "base64"));
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert(await avaliar("document.documentElement.scrollWidth<=innerWidth+1"), "O visual não cabe no telemóvel");
-  await clicar("Nova reserva"); await esperar(() => avaliar("!!document.querySelector('dialog[open]')"), "Não abriu no telemóvel.");
-  assert(await avaliar("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1"), "O formulário excede a largura do telemóvel");
-  await clicar("Fechar", "document.querySelector('dialog[open]')");
+  await clicar("Nova reserva"); await esperar(() => avaliar("!!document.querySelector('[data-core-resultado]')"), "Não abriu no telemóvel.");
+  assert(await avaliar("document.querySelector('[data-core-resultado]').scrollWidth<=document.querySelector('[data-core-resultado]').clientWidth+1"), "O cartão excede a largura do telemóvel");
+  assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0);
+  await avaliar("document.querySelector('[data-core-resultado]').closest('article').scrollIntoView({block:'center'})");
+  const reservaMovel = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "core-rank-dia-reserva-mobile.png"), Buffer.from(reservaMovel.data, "base64"));
+  await clicar("Nova reserva");
   await avaliar("document.querySelector('[data-core-rank-dia]').scrollIntoView()");
   const mobile = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "core-rank-dia-mobile.png"), Buffer.from(mobile.data, "base64"));
   indisponivel = true; await avaliar("window.dispatchEvent(new Event('focus'))");
@@ -132,12 +149,19 @@ try {
   assert.equal(await avaliar("document.querySelector('[data-valor-core=contactos]').textContent"), "10", "Falhas preservam os últimos dados");
   indisponivel = false; await clicar("Atualizar dados"); await esperar(() => avaliar("!document.querySelector('[data-core-rank-dia] [role=alert]')"), "Não recuperou a consulta.");
   await avaliar("document.querySelector('[data-core-rank-dia] details > summary').click()");
-  await esperar(() => avaliar("!![...document.querySelectorAll('summary')].find(e=>e.textContent==='Percursos, resultados e arquivo Core Rank')"), "O histórico não apareceu.");
-  await avaliar("[...document.querySelectorAll('summary')].find(e=>e.textContent==='Percursos, resultados e arquivo Core Rank').click()");
+  await esperar(() => avaliar("!![...document.querySelectorAll('summary')].find(e=>e.textContent==='Percursos anteriores e orientações')"), "O histórico não apareceu.");
+  assert.equal(await avaliar("document.querySelectorAll('[data-core-rank-dia] h1').length"), 1, "O painel Core Rank antigo não volta a aparecer no histórico");
+  await avaliar("[...document.querySelectorAll('summary')].find(e=>e.textContent==='Corrigir um dia').click()");
+  await preencher('[data-core-corrigir-indicador=contactos]', "11"); await avaliar("document.querySelector('[data-core-corrigir]').requestSubmit()");
+  await esperar(() => avaliar("document.querySelector('[data-valor-core=contactos]').textContent==='11'"), "Não corrigiu o dia pelo formulário simples.");
+  await preencher('[data-core-corrigir-indicador=contactos]', "12"); await avaliar("document.querySelector('[data-core-corrigir]').requestSubmit()");
+  await esperar(() => avaliar("document.querySelector('[data-valor-core=contactos]').textContent==='12'"), "A segunda correção não usou a versão confirmada.");
+  assert.deepEqual(dias[0].formacoes, original.formacoes); assert.equal(dias[0].referencias.length, 3); assert.equal(dias[0].numeros.sessoes, 2);
+  await avaliar("[...document.querySelectorAll('summary')].find(e=>e.textContent==='Percursos anteriores e orientações').click()");
   await avaliar(`(() => {const e=[...document.querySelectorAll('[data-core-rank-dia] select')].find(e=>[...e.options].some(o=>o.value===${JSON.stringify(anteriorId)}));e.value=${JSON.stringify(anteriorId)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-  await esperar(() => avaliar("document.querySelector('[data-core-rank-dia]')?.textContent.includes('percurso anterior')"), "Não consultou o percurso histórico.");
-  assert(await avaliar("[...document.querySelectorAll('[data-indicador-core] button[aria-label^=Aumentar]')].every(b=>b.disabled)"));
-  assert(await avaliar("[...document.querySelectorAll('[data-core-rank-dia] button')].find(b=>b.textContent==='Nova reserva').disabled"));
+  await esperar(() => avaliar("document.querySelector('[data-core-resultados-historico]')?.textContent.includes('800')"), "Não consultou o percurso histórico.");
+  assert.equal(await avaliar("document.querySelector('progress[aria-label=\"Vendas próprias confirmadas\"]').value"), 1600, "Consultar o arquivo não altera o percurso atual");
+  assert(await avaliar("![...document.querySelectorAll('[data-core-rank-dia] button')].find(b=>b.textContent==='Nova reserva').disabled"));
   ativo = false; semResultados = true; await carregar(); const antes = pedidos.length;
   assert(await avaliar("document.querySelector('[data-core-rank-dia]').textContent.includes('Por atualizar')"));
   assert(await avaliar("[...document.querySelectorAll('[data-indicador-core] button[aria-label^=Aumentar]')].every(b=>b.disabled)"));
@@ -146,11 +170,11 @@ try {
   assert.equal(pedidos.at(-1).acao, "iniciar"); assert.equal(pedidos.at(-1).anteriorId, null);
   inicio = "2026-10-01"; await carregar();
   assert(await avaliar("[...document.querySelectorAll('[data-indicador-core] button[aria-label^=Aumentar]')].every(b=>b.disabled)"));
-  assert(await avaliar("![...document.querySelectorAll('[data-core-rank-dia] button')].find(b=>b.textContent==='Corrigir ou completar atividade').disabled"), "Após o prazo continua possível corrigir o registo partilhado");
+  assert(await avaliar("![...document.querySelectorAll('[data-core-rank-dia] button')].find(b=>b.textContent==='Nova reserva').disabled"), "Após o prazo continua possível registar a atividade partilhada");
   recusar = true; await avaliar("window.dispatchEvent(new Event('focus'))");
   await esperar(() => avaliar("!document.querySelector('[data-core-rank-dia]') && document.body.textContent.includes('Acesso retirado')"), "A recusa não retirou os dados privados.");
   assert.deepEqual(erros, []);
-  console.log("OK Chrome: referência visual em PC/telemóvel, seis contadores, nulos/zero, registo partilhado, resposta perdida idempotente, reservas/TPs/apoio no formulário existente, metas MyOffice preservadas, histórico, início só explícito, prazo e recusa de acesso. APIs simuladas, sem BD ou envios.");
+  console.log("OK Chrome: modelo Sara em PC/telemóvel, seis contadores, reserva/TP/apoio dentro dos cartões, formulários curtos, rascunhos preservados, repetição idempotente após resposta perdida e atualização, correções consecutivas, histórico sem painel antigo, metas MyOffice, início explícito, prazo e recusa de acesso. APIs simuladas, sem BD ou envios.");
 } catch (e) {
   console.error({ erros, pedidos: pedidos.length, detalhe: ws?.readyState === WebSocket.OPEN ? await avaliar("document.querySelector('[data-core-rank-dia]')?.innerText ?? document.body.innerText").catch(() => "") : "" });
   throw e;

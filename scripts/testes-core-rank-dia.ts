@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { alterarIndicadorCoreDia, conversaSugeridaCoreDia, indicadoresCoreDia, marcosCoreDia, prepararAtividadeCoreDia, type IndicadorCoreDia } from "../src/lib/core-rank-dia";
+import { adicionarResultadoCoreDia, alterarIndicadorCoreDia, conversaSugeridaCoreDia, diaCoreParaGuardar, indicadoresCoreDia, marcosCoreDia, pedirApoioCoreDia, prepararAtividadeCoreDia, type IndicadorCoreDia } from "../src/lib/core-rank-dia";
 import { configuracaoInicialPercursos, diaAtividadeVazio, validarPedidoIndividual } from "../src/lib/percursos-individuais";
 
 const hoje = "2026-12-29", config = configuracaoInicialPercursos();
@@ -37,4 +37,19 @@ assert.deepEqual(marcosCoreDia(hoje).map(m => m.data), ["2027-01-12", "2027-01-2
 assert(marcosCoreDia(null).every(m => m.data === null), "Não inventa datas antes do início voluntário");
 assert.deepEqual(conversaSugeridaCoreDia(hoje, hoje), { dia: 2, data: "2026-12-30" });
 assert.equal(conversaSugeridaCoreDia(hoje, "2027-02-26"), null); assert.equal(conversaSugeridaCoreDia(null, hoje), null);
+const rapida = adicionarResultadoCoreDia(original, hoje, "reserva", " ref-nova ", 1234.56);
+assert.deepEqual(original, copia); assert.equal(rapida.revisao, original.revisao);
+assert.deepEqual(rapida.referencias, [...original.referencias, { tipo: "reserva", referencia: "REF-NOVA", valor: 1234.56, cancelada: false }]);
+assert.deepEqual(rapida.numeros, original.numeros); assert.deepEqual(rapida.formacoes, original.formacoes); assert.deepEqual(rapida.tarefas, original.tarefas);
+assert.throws(() => adicionarResultadoCoreDia(original, hoje, "reserva", "REF-ANTERIOR", 2000), "Referência cancelada não é recriada");
+assert.throws(() => adicionarResultadoCoreDia(original, hoje, "reserva", "REF-NOVA", null), "Valor vazio não se transforma em zero");
+assert.throws(() => adicionarResultadoCoreDia(original, hoje, "reserva", "REF-NOVA", 1.001));
+assert.throws(() => adicionarResultadoCoreDia(original, hoje, "adesao", "email@example.test", null));
+const tpRapido = adicionarResultadoCoreDia(undefined, hoje, "adesao", "TP-NOVO", null);
+assert(tpRapido.resultadosInformados); assert(tpRapido.proximoPasso); assert(Object.values(tpRapido.numeros).every(n => n === null));
+assert.equal(validarPedidoIndividual({ acao: "atividade", idPedido: randomUUID(), dias: [rapida] }, hoje).acao, "atividade");
+const apoioRapido = pedirApoioCoreDia(original, hoje, " Preciso de rever a proposta ", " Ajuda com as condições ");
+assert.equal(apoioRapido.problema, "Preciso de rever a proposta"); assert(apoioRapido.bloqueio); assert.deepEqual(apoioRapido.referencias, original.referencias);
+assert.throws(() => pedirApoioCoreDia(original, hoje, "", "Rever"));
+assert.deepEqual(diaCoreParaGuardar(original, hoje), original);
 console.log("OK: visual diário com seis indicadores atuais, metas configuradas, nulos distintos de zero, contadores no registo partilhado, preservação de revisão/campos/referências, formulários existentes, marcos de 60 dias e conversas apenas sugeridas. Sem BD ou envios.");
