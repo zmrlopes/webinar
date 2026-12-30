@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { BONUS_TP, PATAMARES_CALCULADORA, calcularObjetivoComissao } from "../src/lib/calculadora-objetivo";
+import { BONUS_TP, PATAMARES_CALCULADORA, calcularObjetivoComissao, calcularObjetivoComissao2027 } from "../src/lib/calculadora-objetivo";
 
 const misto = calcularObjetivoComissao(500, 12, 30, 50, 24);
 assert(misto);
@@ -60,3 +60,28 @@ for (const objetivo of [0.01, 0.1, 499.99, 500, 520, 1000.5]) {
   }
 }
 console.log("OK: repartição do objetivo, bónus de 80 € por TP, ponto por patamar, arredondamento, só vendas, só TPs e taxas inválidas.");
+
+const novo = calcularObjetivoComissao2027(500, 12, 60, 10)!;
+assert.equal(novo.faturacao, 6250);
+assert.equal(novo.tps, 1);
+assert.equal(novo.bonusTPs, 50);
+assert.equal(novo.comissaoPontosTPs, 0);
+assert(Math.abs(novo.total - 500) < 1e-9);
+assert.equal(calcularObjetivoComissao2027(500, 12, 60, 0)!.faturacao, 6944.45);
+assert.equal(calcularObjetivoComissao2027(500, 0, 0, 100)!.tps, 10);
+assert.equal(calcularObjetivoComissao2027(500, 0, 0, 100)!.total, 500);
+assert.equal(calcularObjetivoComissao2027(500, 0, 60, 10), null);
+assert.equal(calcularObjetivoComissao2027(500, 12, 0, 10), null);
+assert.equal(calcularObjetivoComissao2027(0, 0, 0, 0)!.total, 0);
+for (const invalido of [-1, 101, NaN, Infinity]) assert.equal(calcularObjetivoComissao2027(500, 12, 60, invalido), null);
+for (const objetivo of [0.01, 0.1, 499.99, 500, 520, 1000.5]) for (const parcela of [0, 10, 33.3, 50, 99.9, 100]) {
+  const r = calcularObjetivoComissao2027(objetivo, 12.5, 67, parcela)!;
+  assert(r);
+  assert(r.comissaoTPs + 1e-9 >= r.objetivoTPs);
+  assert(r.comissaoVendas + 1e-9 >= r.objetivoVendas);
+  assert(r.total + 1e-9 >= objetivo);
+  assert.equal(r.comissaoPontosTPs, 0);
+  if (r.tps > 0) assert((r.tps - 1) * 50 < r.objetivoTPs);
+  if (r.faturacao > 0) assert((r.faturacao - 0.01) * .125 * .67 < r.objetivoVendas);
+}
+console.log("OK 2027: mesmo planeamento por repartição, 50 € por bónus elegível, sem pontos de adesão, mínimos de vendas/TPs e taxas inválidas.");

@@ -31,6 +31,9 @@
 .contas strong { color: #000; }
 .seletor { box-sizing: border-box; width: 100%; max-width: 520px; min-height: 52px; padding: 12px 14px; border: 1px solid #c9cbb9; border-radius: 11px; background: #fff; color: #000; font: inherit; font-size: 16px; }
 .seletor:focus-visible { outline: 2px solid #4b5320; outline-offset: 3px; }
+.opcaoBonus { display: flex; align-items: center; gap: 10px; color: #4b5320; font-size: 14px; font-weight: 650; }
+.opcaoBonus input { width: 18px; height: 18px; flex: none; accent-color: #4b5320; }
+.entrada input:disabled { color: #55574f; background: #f5f6ef; }
 .reparticao { min-width: 0; margin: 26px 0; padding: 18px; border: 1px solid #e2e2da; border-radius: 14px; }
 .reparticao legend { padding: 0 6px; color: #4b5320; font-size: 14px; font-weight: 700; }
 .camposReparticao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }

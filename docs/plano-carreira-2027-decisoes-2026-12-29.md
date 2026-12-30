@@ -208,6 +208,14 @@ ambígua da linha «Menos de 400» e os exemplos de ciclos e diferenciais.
   A estimativa de pontos de uma venda mantém a regra já confirmada no código
   existente: margem líquida em euros dividida por 200. É estimativa, não saldo
   confirmado de carreira ou de um ciclo.
+- Por correção de 30/12, conserva os três cartões e campos anteriores:
+  pontos virtuais, comissão/pontos de uma venda e objetivo de comissão com
+  repartição entre vendas e TPs. A conversão aproximada dos pontos virtuais
+  mantém a regra existente. As percentagens continuam editáveis e há uma
+  ajuda recolhida para aplicar a taxa pela data, patamar e categoria comercial.
+  O objetivo começa só com vendas; selecionar bónus permite repartir o alvo
+  com 50 € por TP elegível, sem pontos por adesão. São cenários manuais,
+  sem consultar o perfil privado ou alterar dados da conta.
 - As projeções gerais de faturação/pontos/TPs da organização continuam
   consultáveis. A multiplicação genérica de comissões históricas é substituída
   no piloto pelo cálculo com margem, taxa e ciclos; as outras contas conservam

@@ -17,6 +17,18 @@ do menu no computador; manter navegação adaptada ao telemóvel. Retirar do
 Início o aviso do relatório Core Rank antigo, preservando o arquivo e histórico.
 Retirar Destino do dia do menu, pesquisa e entrada do piloto.
 
+Por correção de 30/12/2026, conservar no piloto o visual e as três calculadoras
+anteriores: pontos virtuais, comissão/pontos de uma venda e objetivo de comissão
+com repartição entre vendas e TPs. Atualizar apenas as regras necessárias:
+taxas diretas de 2027, ajuda opcional pela data/patamar/categoria comercial e
+bónus elegíveis de 50 € explicitamente selecionados, sem 80 € ou pontos por adesão.
+Percentagens continuam editáveis em cenários manuais; a referência inicial de
+60% é um exemplo, não a qualificação importada da conta. A conversão aproximada
+dos pontos virtuais mantém a regra existente. As calculadoras não precisam de
+consultar o perfil privado para simular. Restantes contas mantêm as suas regras.
+Correr os três testes `scripts/testes-calculadora-*.ts`, o teste de navegador
+do plano 2027, regressões do negócio/nova área/navegação, typecheck e build.
+
 Por indicação de 23/12/2026, implementar o documento da Sara
 `docs/Dashboard_Tropa_de_Elite_2027_Requisitos.docx` por tarefas, uma de cada vez,
 apenas na conta de teste definida em `src/lib/demo.ts` (`zmrlopes@gmail.com`).
