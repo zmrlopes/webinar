@@ -1,3 +1,4 @@
+import { contaInicialDemo, SQL_DEMO_NOVO_TP, type SimulacaoNovoTP } from "@/lib/demo-novo-tp";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { temAcessoNovaArea } from "@/lib/consultor-nova-area-servidor";
@@ -11,11 +12,11 @@ export async function POST(request: Request): Promise<Response> {
   const json = (dados: unknown, status = 200) => NextResponse.json(dados, {status, headers: {"Cache-Control": "private, no-store"}});
   try {
     if (!(await temAcessoNovaArea(email))) return json({erro: "Acesso reservado à equipa."}, 403);
-    const {rows} = await db().query<{nivel: string | null; pontos: string | null; atualizado_em: Date | null}>(
-      "select nivel, pontos, atualizado_em from equipa_afiliados where email = $1", [email],
+    const {rows} = await db().query<{simulacao?: SimulacaoNovoTP; nivel: string | null; pontos: string | null; atualizado_em: Date | null}>(
+      `select nivel, pontos, atualizado_em, ${SQL_DEMO_NOVO_TP} as simulacao from equipa_afiliados where email = $1`, [email],
     );
     if (!rows[0]) return json({erro: "Não encontrámos esta conta na equipa."}, 403);
-    const membro = rows[0];
+    const membro = contaInicialDemo(email, rows[0]).conta;
     const jornada = calcularJornadaConsultor(membro.nivel, membro.pontos, membro.atualizado_em);
     if (jornada.estrutura || corpo.detalhe === true) {
       const detalhe = await obterJornadaEquipa(email, corpo.detalhe === true);

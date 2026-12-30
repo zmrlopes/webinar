@@ -8,6 +8,23 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação seguinte de 30/12/2026, colocar a conta de teste a zeros para ver
+o arranque de um novo TP e retirar o modelo antigo da página principal do
+Onboarding. O novo acompanhamento é a única vista ativa; o anterior fica só
+no Histórico, sem cartões, checklists ou formulários duplicados na página.
+O reinício usa `scripts/reiniciar-demo-novo-tp.ts --aplicar`, com arquivo integral
+das chaves afetadas e transação. Preserva a tabela oficial MyOffice e todos os
+outros TPs, reservas, documentos, inscrições e configurações globais. A marca
+`dashboard2027:demo-novo-tp:zmrlopes@gmail.com:v1` projeta faturação/pontos zero,
+Júnior e entrada nova apenas no piloto; não publica esses valores como oficiais.
+Compromisso, questionário, competências e atividade começam vazios; Missão e
+Core Rank por iniciar, mentor preservado e envios/cadência desativados. O início
+administrativo anterior de 26/12 e prazo de 23/02 ficam no arquivo; este reinício
+explícito substitui a obrigação de os conservar como percurso ativo. Manter as
+referências do sino, arquivando os avisos antigos sem repor notificações históricas.
+Os novos passos continuam a guardar normalmente. Correr também
+`npx tsx scripts/testes-demo-novo-tp.ts` (SQL isolado em tabelas temporárias).
+
 Por correção seguinte de 30/12/2026, o utilizador não encontrava o Onboarding
 na conta de teste. Mantê-lo visível e acessível no piloto mesmo após a conclusão,
 sem redirecionar para Início nem apagar/reiniciar a conclusão ou os percursos.

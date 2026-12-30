@@ -1,3 +1,4 @@
+import { contaInicialDemo, SQL_DEMO_NOVO_TP, type SimulacaoNovoTP } from "./demo-novo-tp";
 import type { PoolClient } from "pg";
 import { isDeepStrictEqual } from "node:util";
 import { db } from "./db";
@@ -19,7 +20,7 @@ import { limparPrimeirosPassos, migrarPrimeirosPassosAnteriores } from "./primei
 export const PREFIXO_INDIVIDUAL = `dashboard2027:individual:${demo}:`;
 type Q = Pick<PoolClient, "query">;
 const atorEmail = (ator: AtorOnboarding) => ator.admin ? "admin" : ator.email.trim().toLowerCase();
-interface ContaIndividual { email: string; nome: string; inicio: string | null; upline_email: string | null; vendas: string | null; atualizado_em: Date | null; nome_ator: string | null; ascendente: boolean }
+interface ContaIndividual { simulacao?: SimulacaoNovoTP; email: string; nome: string; inicio: string | null; upline_email: string | null; vendas: string | null; atualizado_em: Date | null; nome_ator: string | null; ascendente: boolean }
 export interface FormacaoIndividual { id: string; titulo: string; url: string | null; dia: string | null; origem: "gravacao" | "calendario"; inscricaoConfirmada: boolean }
 async function lerEventos(q: Q): Promise<EventoIndividual[]> {
   return (await q.query<{ valor: EventoIndividual }>("select valor from dashboard_config where starts_with(chave, $1) order by (valor->>'ordem')::bigint desc", [PREFIXO_INDIVIDUAL + "evento:"])).rows.map(r => r.valor);
@@ -29,10 +30,10 @@ async function contextoIndividual(ator: AtorOnboarding, q: Q, bloquear = false) 
   const { rows } = await q.query<ContaIndividual>(`with recursive linha as (
     select email, upline_email, array[email]::text[] as caminho from equipa_afiliados where email = $1
     union all select e.email, e.upline_email, l.caminho || e.email from equipa_afiliados e join linha l on e.email = l.upline_email where not e.email = any(l.caminho)
-  ) select tp.email, tp.nome, tp.upline_email, to_char(tp.data_registo, 'YYYY-MM-DD') as inicio, tp.vendas::text, tp.atualizado_em,
+  ) select tp.email, tp.nome, tp.upline_email, to_char(tp.data_registo, 'YYYY-MM-DD') as inicio, tp.vendas::text, tp.atualizado_em, ${SQL_DEMO_NOVO_TP} as simulacao,
     (select a.nome from equipa_afiliados a where a.email = $2) as nome_ator, exists(select 1 from linha where email = $2) as ascendente
     from equipa_afiliados tp where tp.email = $1 and ($3::boolean or exists(select 1 from equipa_afiliados a where a.email = $2))${bloquear ? " for share of tp" : ""}`, [demo, atorEmail(ator), !!ator.admin]);
-  const conta = rows[0]; if (!conta) throw new ErroIndividual("Acompanhamento indisponível para esta conta.", 403);
+  const conta = rows[0] ? contaInicialDemo(demo, rows[0]).conta : null; if (!conta) throw new ErroIndividual("Acompanhamento indisponível para esta conta.", 403);
   const eventos = await lerEventos(q), estado = estadoIndividual(eventos), email = atorEmail(ator), proprio = email === demo;
   const mentorAtribuido = email === estado.configuracao.mentor, direto = email === conta.upline_email && !proprio;
   const gerir = !!ator.admin || mentorAtribuido || direto;

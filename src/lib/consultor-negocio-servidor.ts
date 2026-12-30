@@ -1,3 +1,4 @@
+import { simulacaoNovoTP, SQL_DEMO_NOVO_TP, type SimulacaoNovoTP } from "./demo-novo-tp";
 import {randomUUID} from "node:crypto";
 import {db} from "./db";
 import {hojeLisboa} from "./dashboard-sincronizar";
@@ -10,7 +11,9 @@ export class ErroNegocio extends Error {
   constructor(mensagem: string, public status = 400) { super(mensagem); }
 }
 export async function lerNegocio(email: string): Promise<DadosNegocio | null> {
-  const {rows} = await db().query<{valor: DadosNegocio}>("select valor from dashboard_config where chave = $1", [chaveDados(email)]);
+  const {rows} = await db().query<{valor: DadosNegocio; simulacao?: SimulacaoNovoTP}>(`select valor, ${SQL_DEMO_NOVO_TP} as simulacao from (select (select valor from dashboard_config where chave = $1) as valor) dados`, [chaveDados(email)]);
+  const simulacao = simulacaoNovoTP(email, rows[0]?.simulacao);
+  if (simulacao) { const zero = { faturacao: 0, comissoes: 0, pontos: 0, consultores: 1 }; return { ate: hojeLisboa(), atualizadoEm: simulacao.em, origemEmail: email, versao: VERSAO_DADOS_NEGOCIO, inicioHistorico: simulacao.desde, meses: { [hojeLisboa().slice(0, 7)]: zero }, homologo: { ...zero, consultores: 0 } }; }
   return rows[0]?.valor ?? null;
 }
 export async function iniciarNegocio(email: string, origem: unknown): Promise<PlanoNegocio> {

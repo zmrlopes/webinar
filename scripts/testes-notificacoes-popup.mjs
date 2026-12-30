@@ -141,10 +141,11 @@ try {
     }
     await verificarGrupos(["onboarding", "marketing"]);
     await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comeca-aqui" });
-    await esperar(() => avaliar("!!document.querySelector('#onboarding-passo-1')"), "Os primeiros passos não apareceram.");
+    await esperar(() => avaliar("[...document.querySelectorAll('#menu-nova-area button')].some(b=>b.getAttribute('aria-current')==='page'&&b.textContent.includes('Onboarding'))"), "O novo Onboarding não abriu.");
+    assert.equal(await avaliar("!!document.querySelector('#comeca-aqui')"), false, "O modelo antigo fica apenas no histórico.");
     assert.equal(await avaliar("document.querySelectorAll('#comeca-aqui a[href^=\"https://chat.whatsapp.com/\"]').length"), 0, "O Onboarding usa a lista central em vez de duplicar um convite antigo");
     await verificarGrupos(["onboarding", "marketing"], ["menu"]);
-    await avaliar("[...document.querySelectorAll('#comeca-aqui button')].find(b=>b.textContent.includes('Ver os meus grupos WhatsApp')).click()");
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=inicio" });
     await verificarGrupos(["onboarding", "marketing"]);
     await avaliar("document.querySelector('[data-comunidades-local=inicio] details').open=true");
     await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

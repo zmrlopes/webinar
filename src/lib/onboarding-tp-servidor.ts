@@ -1,3 +1,4 @@
+import { contaInicialDemo, SQL_DEMO_NOVO_TP, type SimulacaoNovoTP } from "./demo-novo-tp";
 import type { PoolClient } from "pg";
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
@@ -9,15 +10,15 @@ const demo = EMAIL_PAINEL_DEMONSTRACAO;
 const PREFIXO = `dashboard2027:onboarding:${demo}:evento:`;
 const emailAtor = (ator: AtorOnboarding) => ator.admin ? "admin" : ator.email.trim().toLowerCase();
 type Consulta = Pick<PoolClient, "query">;
-interface Conta { email: string; nome: string; upline_email: string | null; inicio: string | null; vendas: string | null; atualizado_em: Date | null; nome_ator: string | null }
+interface Conta { simulacao?: SimulacaoNovoTP; email: string; nome: string; upline_email: string | null; inicio: string | null; vendas: string | null; atualizado_em: Date | null; nome_ator: string | null }
 async function autorizar(ator: AtorOnboarding, q: Consulta = db(), bloquear = false): Promise<{ conta: Conta; papel: PapelOnboarding }> {
   const { rows } = await q.query<Conta>(`select tp.email, tp.nome, tp.upline_email, to_char(tp.data_registo, 'YYYY-MM-DD') as inicio,
-    tp.vendas::text, tp.atualizado_em, (select a.nome from equipa_afiliados a where a.email = $2) as nome_ator
+    tp.vendas::text, tp.atualizado_em, ${SQL_DEMO_NOVO_TP} as simulacao, (select a.nome from equipa_afiliados a where a.email = $2) as nome_ator
     from equipa_afiliados tp where tp.email = $1 and ($3::boolean or (
       (tp.email = $2 or (tp.upline_email = $2 and tp.email <> $2))
       and exists(select 1 from equipa_afiliados a where a.email = $2)))${bloquear ? " for share of tp" : ""}`, [demo, emailAtor(ator), !!ator.admin]);
   if (!rows[0]) throw new ErroOnboarding("Este acompanhamento só está disponível ao TP de teste, ao seu upline direto atual e ao admin.", 403);
-  return { conta: rows[0], papel: ator.admin ? "admin" : emailAtor(ator) === demo ? "tp" : "upline" };
+  return { conta: contaInicialDemo(demo, rows[0]).conta, papel: ator.admin ? "admin" : emailAtor(ator) === demo ? "tp" : "upline" };
 }
 export async function consultarOnboarding(ator: AtorOnboarding, cursor?: unknown): Promise<DadosOnboarding> {
   if (cursor !== undefined && (!Number.isSafeInteger(cursor) || Number(cursor) < 1)) throw new ErroOnboarding("Página de histórico inválida.");

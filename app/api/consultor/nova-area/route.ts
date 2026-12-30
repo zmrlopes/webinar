@@ -1,3 +1,4 @@
+import { contaInicialDemo, SQL_DEMO_NOVO_TP, type SimulacaoNovoTP } from "@/lib/demo-novo-tp";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { podeVerNovaArea, type DadosNovaArea } from "@/lib/consultor-nova-area";
@@ -32,17 +33,18 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const { rows } = await db().query<{ nome: string; upline_email: string | null; upline_nome: string | null; nivel: string | null; pontos: string | null; atualizado_em: Date | null }>(
-      `select membro.nome, membro.upline_email, upline.nome as upline_nome, membro.nivel, membro.pontos, membro.atualizado_em
+    const { rows } = await db().query<{ simulacao?: SimulacaoNovoTP; nome: string; upline_email: string | null; upline_nome: string | null; nivel: string | null; pontos: string | null; atualizado_em: Date | null }>(
+      `select membro.nome, membro.upline_email, upline.nome as upline_nome, membro.nivel, membro.pontos, membro.atualizado_em, ${SQL_DEMO_NOVO_TP} as simulacao
        from equipa_afiliados membro
        left join equipa_afiliados upline on upline.email = membro.upline_email
        where membro.email = $1`,
       [email],
     );
-    const membro = rows[0];
+    const membro = rows[0] ? contaInicialDemo(email, rows[0]).conta : null;
     if (!membro) {
       return NextResponse.json({ erro: "Não encontrámos esta conta na equipa." }, { status: 403 });
     }
+    const simulacao = contaInicialDemo(email, membro).simulacao;
     const [welcomeAboard, proximoWebinar, links, formacao, formacoesEquipa, formacoesExternas, formacoesForum, primeirosPassos, avisosInicio, linkGrupoWelcomeAboard] = await Promise.all([
       obterElegibilidadeWelcomeAboard(email),
       buscarProximoWebinarPublico(),
@@ -95,6 +97,7 @@ export async function POST(request: Request): Promise<Response> {
     ]);
     const dados: DadosNovaArea = {
       nome: membro.nome,
+      simulacaoNovoTP: simulacao ? { ativo: true, desde: simulacao.desde, em: simulacao.em } : undefined,
       jornada: calcularJornadaConsultor(membro.nivel, membro.pontos, membro.atualizado_em),
       linkGrupoWelcomeAboard,
       primeirosPassos,
@@ -103,7 +106,7 @@ export async function POST(request: Request): Promise<Response> {
       acessoBlackfriday: true,
       linkPartilha: links.rows[0] ? new URL(`/${encodeURIComponent(links.rows[0].referencia)}`, request.url).href : null,
       upline: membro.upline_email ? { nome: membro.upline_nome, email: membro.upline_email } : null,
-      welcomeAboard,
+      welcomeAboard: simulacao ? { sessao1Concluida: false, sessao2Concluida: false } : welcomeAboard,
       proximoWebinar: proximoWebinar ? {
         id: proximoWebinar.id, titulo: proximoWebinar.titulo,
         comecaEm: proximoWebinar.sessaoExternaEm.toISOString(),

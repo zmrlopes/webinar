@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  LINK_CURSO_TRAVEL_PARTNER,
   podeVerNovaArea,
   ehContaPilotoNovaArea,
   type DadosNovaArea,
@@ -36,8 +35,6 @@ import { TravelPlannerNovaArea } from "./travel-planner";
 import { PropostaNovaArea } from "./proposta";
 import { OperadoresNovaArea } from "./operadores";
 import { PedidosOrcamentoNovaArea } from "./orcamentos";
-import { ComecaAqui } from "./onboarding";
-import { AcompanhamentoOnboarding } from "./onboarding-acompanhamento";
 import { NegocioNovaArea } from "./negocio";
 import { BarraJornada } from "./jornada";
 import { AcoesObrigatorias } from "./acoes-obrigatorias";
@@ -435,6 +432,7 @@ export default function NovaAreaConsultor() {
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />
             </>}
+            {ehContaTeste && dados.simulacaoNovoTP && <p className={estilos.resumo} role="status">Conta de teste · início como novo TP. Faturação e pontos de demonstração a zero; o histórico anterior está preservado.</p>}
             {ehContaTeste && seccao === "inicio" && <AcessosPlanoPessoal email={email} />}
             {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste && !informacoes?.onboardingConcluido ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
             {ehContaTeste && seccao === "inicio" && <ComunidadesPiloto key={`comunidades:${email}`} email={email} />}
@@ -444,11 +442,7 @@ export default function NovaAreaConsultor() {
             {ehContaTeste && seccao === "comeca-aqui" && <>
               {informacoes?.onboardingConcluido && <p className={estilos.resumo}>Onboarding concluído. O teu plano pessoal, compromisso, reuniões e histórico continuam disponíveis.</p>}
               <FichaIntegracao key={`integracao:${email}`} email={email} abrir={abrirSeccao} />
-              <details className={estilos.resumo}><summary>Primeiros passos e registos anteriores do Onboarding</summary><AcompanhamentoOnboarding email={email} feitosAtuais={feitos} abrir={abrirSeccao}><ComecaAqui
-              linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
-              abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}
-              feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso} titulo="Onboarding" embutido gruposNoDashboard
-            /></AcompanhamentoOnboarding></details></>}
+            </>}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor key={ehContaTeste ? pedidoPesquisa : undefined} email={email} nome={dados.nome} entrada={ehContaTeste ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "calendario-criativo" && <CalendarioCriativo key={ehContaTeste ? pedidoPesquisa : undefined} email={email} consultaInicial={ehContaTeste ? destinoPesquisa?.consulta : undefined} />}

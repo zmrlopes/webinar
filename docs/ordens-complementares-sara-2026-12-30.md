@@ -84,3 +84,28 @@ Esta correção de acesso não fecha as pendências já identificadas na revisã
 ligações a recursos específicos, guiões próprios de 45/60 dias e configuração
 mais completa das regras de intervenção. Os blocos funcionais acima não devem
 ser apresentados como equivalência integral, ponto por ponto, ao documento.
+
+## Arranque da demonstração e remoção do painel anterior
+
+Por pedido explícito seguinte, a conta de teste passa a apresentar o arranque
+de um novo TP. O script de reinício arquiva os registos de acompanhamento,
+Missão anterior, Core Rank atual, primeiros passos e avisos antigos num único
+registo recuperável, antes de preparar o estado inicial. A referência do sino,
+materiais e inscrições ficam preservados; não repõe notificações históricas.
+As datas de 26/12/2026–23/02/2027 continuam no arquivo da Missão anterior.
+
+A simulação aplica zero de faturação e pontos, Júnior e data de entrada nova
+apenas às leituras autorizadas da conta piloto. Nenhum valor oficial da tabela
+da equipa é alterado. Mapas mostra zero e um TP (o próprio), sem fabricar uma
+organização vazia com zero pessoas. A Missão e Core Rank começam por iniciar;
+compromisso, questionário, atividade e competências começam vazios. O mentor
+atribuído é preservado, e frequência obrigatória/push ficam desativados.
+
+O modelo anterior deixa de estar na página principal de Onboarding. Os seus
+registos permanecem apenas no Histórico da ficha. O Início também deixa de
+apresentar a checklist antiga em paralelo com o plano novo.
+
+O teste `scripts/testes-demo-novo-tp.ts` executa o reinício em tabelas temporárias,
+verifica o arquivo, a preservação dos dados MyOffice/terceiros/reservas, a Missão
+e Core Rank por iniciar, os valores zero, os acessos atuais e a persistência de
+novos passos após o reinício. Não faz envios ou alterações em dados reais.

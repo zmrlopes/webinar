@@ -1,3 +1,4 @@
+import { SQL_DEMO_NOVO_TP } from "./demo-novo-tp";
 import type { PoolClient } from "pg";
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
@@ -11,7 +12,8 @@ export async function sincronizarConclusaoOnboarding(q: Pick<PoolClient, "query"
     insert into dashboard_config (chave, valor)
     select $1, jsonb_build_object('em', now(), 'faturacao', tp.vendas, 'fichaAtualizadaEm', tp.atualizado_em, 'nome', tp.nome)
       from equipa_afiliados tp where tp.email = $2 and tp.vendas >= $3 and tp.atualizado_em is not null
+      and coalesce((${SQL_DEMO_NOVO_TP})->>'ativo', 'false') <> 'true'
     on conflict (chave) do nothing returning valor
-  ) select valor from nova union all select valor from dashboard_config where chave = $1 limit 1`, [CHAVE_CONCLUSAO_ONBOARDING, demo, META_ONBOARDING]);
+  ) select valor from nova union all select valor from dashboard_config where chave = $1 and coalesce((${SQL_DEMO_NOVO_TP})->>'ativo', 'false') <> 'true' limit 1`, [CHAVE_CONCLUSAO_ONBOARDING, demo, META_ONBOARDING]);
   return rows[0]?.valor ?? null;
 }

@@ -92,7 +92,7 @@ async function verificarVisibilidade() {
   await esperar(() => avaliar("document.querySelector('[data-painel-plano=compromisso]')?.open"), "O acesso não abriu o compromisso.");
   assert.equal(contas.get(demo).estado.inicio, null, "Consultar o plano não inicia nem reinicia etapas.");
   assert(await avaliar("[...document.querySelectorAll('#menu-nova-area button')].some(b=>b.getAttribute('aria-current')==='page'&&b.textContent.includes('Onboarding'))"), "A conclusão desviou a página para o Início.");
-  assert(await avaliar("!!(document.querySelector('[data-ficha-integracao]').compareDocumentPosition([...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Primeiros passos e registos anteriores')))&Node.DOCUMENT_POSITION_FOLLOWING)"), "O plano ficou por baixo dos registos anteriores.");
+  assert(await avaliar("!document.querySelector('#comeca-aqui')&&!document.querySelector('[aria-label=\"O meu Onboarding\"]')"), "O modelo antigo não deve duplicar o novo Onboarding.");
   assert.equal(await avaliar("document.querySelector('#plano-compromisso [name=objetivo]').value"), "Ganhar autonomia");
   await preencher('#plano-compromisso [name=prazo]', "2027-02-20");
   await avaliar("document.querySelector('#plano-compromisso form').requestSubmit()");

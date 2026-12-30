@@ -1,3 +1,4 @@
+import { contaInicialDemo, SQL_DEMO_NOVO_TP, type SimulacaoNovoTP } from "./demo-novo-tp";
 import type { PoolClient } from "pg";
 import { isDeepStrictEqual } from "node:util";
 import { db } from "./db";
@@ -18,7 +19,7 @@ type Q = Pick<PoolClient, "query">;
 const prefixo = (tp: string) => `dashboard2027:integracao:${tp}:`;
 const chave = (tp: string) => prefixo(tp) + "estado:v1";
 const emailAtor = (ator: AtorOnboarding) => ator.admin ? "admin" : ator.email.trim().toLowerCase();
-interface ContaIntegracao { email: string; nome: string; upline_email: string | null; data_registo: string | null; estado: string; atualizado_em: Date | string | null; nome_ator: string | null }
+interface ContaIntegracao { simulacao?: SimulacaoNovoTP; email: string; nome: string; upline_email: string | null; data_registo: string | null; estado: string; atualizado_em: Date | string | null; nome_ator: string | null }
 async function configPercurso(q: Q) {
   const eventos = await q.query<{ valor: EventoIndividual }>("select valor from dashboard_config where starts_with(chave, $1) order by (valor->>'ordem')::bigint desc", [PREFIXO_INDIVIDUAL + "evento:"]);
   return estadoIndividual(eventos.rows.map(r => r.valor));
@@ -28,9 +29,9 @@ async function contexto(ator: AtorOnboarding, tp: string, q: Q, bloquear = false
   const email = emailAtor(ator);
   if (!ator.admin && email !== demo && tp !== demo) throw new ErroIntegracao("Este piloto está disponível apenas às contas autorizadas.", 403);
   const { rows } = await q.query<ContaIntegracao>(`select tp.email, tp.nome, tp.upline_email, to_char(tp.data_registo, 'YYYY-MM-DD') as data_registo,
-    tp.estado, tp.atualizado_em, (select a.nome from equipa_afiliados a where a.email = $2) as nome_ator
+    tp.estado, tp.atualizado_em, ${SQL_DEMO_NOVO_TP} as simulacao, (select a.nome from equipa_afiliados a where a.email = $2) as nome_ator
     from equipa_afiliados tp where tp.email = $1 and ($3::boolean or exists(select 1 from equipa_afiliados a where a.email = $2))${bloquear ? " for share of tp" : ""}`, [tp, email, !!ator.admin]);
-  const conta = rows[0]; if (!conta) throw new ErroIntegracao("Conta não encontrada ou acesso retirado.", 403);
+  const conta = rows[0] ? contaInicialDemo(tp, rows[0]).conta : null; if (!conta) throw new ErroIntegracao("Conta não encontrada ou acesso retirado.", 403);
   const estado = (await q.query<{ valor: EstadoIntegracao }>("select valor from dashboard_config where chave = $1", [chave(tp)])).rows[0]?.valor ?? estadoInicialIntegracao();
   const individual = tp === demo ? await configPercurso(q) : null;
   const atribuido = individual?.configuracao.mentor ?? estado.mentorAtribuido;
@@ -38,7 +39,7 @@ async function contexto(ator: AtorOnboarding, tp: string, q: Q, bloquear = false
   if ((!proprio && !gerir) || (proprio && email !== demo)) throw new ErroIntegracao("Não tens acesso a esta ficha. A relação atual é verificada no servidor.", 403);
   if (bloquear && !ator.admin) await q.query("select email from equipa_afiliados where email = $1 for share", [email]);
   const autor: AutorIntegracao = { email, nome: ator.admin ? "Administração" : conta.nome_ator ?? email, papel: ator.admin ? "admin" : proprio ? "tp" : "mentor" };
-  const primeiroDireto = estado.orientacao?.dependenciasAtivas ? !!(await q.query<{ tem: boolean }>("select exists(select 1 from equipa_afiliados where upline_email = $1 and email <> $1) as tem", [tp])).rows[0]?.tem : false;
+  const primeiroDireto = !contaInicialDemo(tp, conta).simulacao && estado.orientacao?.dependenciasAtivas ? !!(await q.query<{ tem: boolean }>("select exists(select 1 from equipa_afiliados where upline_email = $1 and email <> $1) as tem", [tp])).rows[0]?.tem : false;
   return { conta, estado, autor, gerir, mentor: atribuido ?? conta.upline_email, individual, primeiroDireto };
 }
 async function legado(q: Q, tp: string, mentor: string | null, ator: AtorOnboarding) {
@@ -49,12 +50,13 @@ async function legado(q: Q, tp: string, mentor: string | null, ator: AtorOnboard
   const v2 = rows.find(r => r.chave === chaves[0]), v1 = rows.find(r => r.chave === chaves[1]);
   const feitosTP = v2 ? limparPrimeirosPassos(v2.valor) : migrarPrimeirosPassosAnteriores(v1?.valor);
   const manual = rows.find(r => r.chave === chaves[2]);
-  const presencas = (await q.query<{ sessao1: boolean; sessao2: boolean }>(`select (coalesce(tp.welcome_aboard_sessao1, false) or presencas.total >= 1) as sessao1,
-    (coalesce(tp.welcome_aboard_sessao2, false) or presencas.total >= 2) as sessao2 from equipa_afiliados tp left join lateral (
+  const presencas = (await q.query<{ sessao1: boolean; sessao2: boolean; simulacao?: SimulacaoNovoTP }>(`select (coalesce(tp.welcome_aboard_sessao1, false) or presencas.total >= 1) as sessao1,
+    (coalesce(tp.welcome_aboard_sessao2, false) or presencas.total >= 2) as sessao2, ${SQL_DEMO_NOVO_TP} as simulacao from equipa_afiliados tp left join lateral (
       select count(distinct r.webinar_id) as total from registrations r join webinars w on w.id = r.webinar_id
       where r.email = tp.email and r.cancelada_em is null and r.presenca = 'attended' and w.tipo = 'sincronizado' and w.titulo = $2
     ) presencas on true where tp.email = $1`, [tp, TITULO_WELCOME_ABOARD])).rows[0];
-  const progresso = comporProgressoMentor(manual?.valor, feitosTP, presencas?.sessao1, presencas?.sessao2);
+  const novoTP = !!presencas && !!contaInicialDemo(tp, presencas).simulacao;
+  const progresso = comporProgressoMentor(manual?.valor, feitosTP, !novoTP && presencas?.sessao1, !novoTP && presencas?.sessao2);
   return { ...progresso, progressoTP: { ...progresso.progressoTP, atualizadoEm: v2?.atualizado_em ? new Date(v2.atualizado_em).toISOString() : null }, atualizadoEm: manual?.atualizado_em ? new Date(manual.atualizado_em).toISOString() : null };
 }
 function historicoAnterior(conta: ContaIntegracao, estado: EstadoIntegracao, antigo: { feitos: string[] }) {
@@ -160,14 +162,16 @@ export async function guardarIntegracao(ator: AtorOnboarding, tp: string, valor:
 export async function listarIntegracoes(ator: AtorOnboarding) {
   const email = emailAtor(ator), piloto = !!ator.admin || email === demo;
   // A lista não lê reuniões, questionários, atividade, notas ou histórico de todas as pessoas.
-  const { rows } = await db().query<ContaIntegracao & { valor: EstadoIntegracao | null; legado: boolean }>(`select tp.email, tp.nome, tp.upline_email, to_char(tp.data_registo, 'YYYY-MM-DD') as data_registo, tp.estado, tp.atualizado_em,
+  const { rows } = await db().query<ContaIntegracao & { valor: EstadoIntegracao | null; legado: boolean }>(`select tp.email, tp.nome, tp.upline_email, to_char(tp.data_registo, 'YYYY-MM-DD') as data_registo, tp.estado, tp.atualizado_em, ${SQL_DEMO_NOVO_TP} as simulacao,
       ficha.valor, exists(select 1 from dashboard_config anterior where anterior.chave = 'consultor:mentor-checklist:' || coalesce(tp.upline_email, '') || ':' || tp.email || ':v1') as legado
     from equipa_afiliados tp left join dashboard_config ficha on ficha.chave = $4 || tp.email || ':estado:v1'
     where ($1::boolean or exists(select 1 from equipa_afiliados a where a.email = $2))
       and ($1::boolean or ($3::boolean and tp.email <> $2 and (tp.upline_email = $2 or ficha.valor->>'mentorAtribuido' = $2)) or (not $3::boolean and tp.email = $5))
     order by tp.data_registo desc nulls last, lower(tp.nome), tp.email`, [!!ator.admin, email, piloto, "dashboard2027:integracao:", demo]);
   const membros = [];
-  for (const conta of rows) {
+  for (const linha of rows) {
+    const conta = contaInicialDemo(linha.email, linha).conta;
+    if (!ator.admin && email === demo && contaInicialDemo(demo, linha).simulacao) continue;
     if (!piloto) {
       try { await contexto(ator, conta.email, db()); } catch (e) { if (e instanceof ErroIntegracao && e.status === 403) continue; throw e; }
       if (conta.email === email) continue;

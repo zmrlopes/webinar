@@ -1,0 +1,85 @@
+import "./_env";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import { db, fecharDb } from "../src/lib/db";
+import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo";
+import { CHAVE_DEMO_NOVO_TP, contaInicialDemo, simulacaoNovoTP } from "../src/lib/demo-novo-tp";
+import { registoReiniciavelDemo, reiniciarDemoNovoTP } from "../src/lib/demo-novo-tp-servidor";
+import { configuracaoInicialPercursos } from "../src/lib/percursos-individuais";
+import { consultarIndividual } from "../src/lib/percursos-individuais-servidor";
+import { consultarOnboarding } from "../src/lib/onboarding-tp-servidor";
+import { consultarIntegracao, listarIntegracoes } from "../src/lib/integracao-tp-servidor";
+import { consultarPercursoCore } from "../src/lib/core-rank-acompanhamento-servidor";
+import { sincronizarConclusaoOnboarding } from "../src/lib/onboarding-conclusao";
+import { lerNegocio } from "../src/lib/consultor-negocio-servidor";
+import { obterJornadaEquipa } from "../src/lib/consultor-jornada-servidor";
+import { atualizarPassoConsultor } from "../src/lib/progresso-consultor";
+
+assert(!registoReiniciavelDemo("dashboard2027:individual:outra@example.test:evento:1"));
+assert(!registoReiniciavelDemo(`consultor:mentor-checklist:${demo}:outra@example.test:v1`));
+assert(!registoReiniciavelDemo(`reservas:v1:${demo}:1`));
+assert(!registoReiniciavelDemo(`dashboard2027:sino:${demo}:v2:fonte:calendario`));
+assert(registoReiniciavelDemo(`dashboard2027:individual:${demo}:evento:1`));
+assert(registoReiniciavelDemo(`consultor:mentor-checklist:mentor@example.test:${demo}:v1`));
+const marca = { ativo: true, email: demo, desde: "2026-12-30", em: "2026-12-30T12:00:00Z", arquivo: "arquivo" };
+assert.equal(simulacaoNovoTP("outra@example.test", marca), null);
+assert.equal(contaInicialDemo("outra@example.test", { simulacao: marca, vendas: "5000" }).conta.vendas, "5000");
+assert.equal(contaInicialDemo(demo, { simulacao: marca, vendas: "5000" }).conta.vendas, "0");
+
+neonConfig.webSocketConstructor = globalThis.WebSocket;
+const transporte = new Pool({ connectionString: process.env.DATABASE_URL });
+const cliente = await transporte.connect(), pool = db(), queryOriginal = pool.query, connectOriginal = pool.connect;
+let serial = 0; const savepoints: string[] = [];
+const query = async (sql: string, args: unknown[] = []) => {
+  if (sql.startsWith("begin")) { const id = `demo_${++serial}`; savepoints.push(id); return cliente.query(`savepoint ${id}`); }
+  if (sql === "commit") return cliente.query(`release savepoint ${savepoints.pop()!}`);
+  if (sql === "rollback") return cliente.query(`rollback to savepoint ${savepoints.pop()!}`);
+  return cliente.query(sql, args);
+};
+try {
+  await cliente.query("begin");
+  for (const tabela of ["dashboard_config", "equipa_afiliados", "registrations", "webinars"]) await cliente.query(`create temp table ${tabela} (like public.${tabela} including all) on commit drop`);
+  const mentor = "mentor-demo@example.test", filho = "filho-demo@example.test";
+  for (const [email, pai] of [[mentor, null], [demo, mentor], [filho, demo]]) await cliente.query("insert into equipa_afiliados (email,nome,upline_email,nivel,estado,vendas,pontos,data_registo,atualizado_em) values ($1,$1,$2,'PRATA','ACTIVE',700000,17000,'2020-01-01',now())", [email, pai]);
+  const antes = (await cliente.query("select to_jsonb(tp) as valor from equipa_afiliados tp order by email")).rows;
+  const gravar = (chave: string, valor: unknown) => cliente.query("insert into dashboard_config(chave,valor) values($1,$2::jsonb)", [chave, JSON.stringify(valor)]);
+  const config = { ...configuracaoInicialPercursos(), mentor, inicioMissao: "2026-12-26" };
+  const id = randomUUID();
+  await gravar(`dashboard2027:individual:${demo}:evento:${id}`, { id, ordem: 1, em: "2026-12-26T12:00:00Z", autor: { papel: "admin", email: "admin", nome: "Admin" }, pedido: { acao: "configurar", idPedido: id, revisao: 0, configuracao: config } });
+  const inicio = randomUUID(); await gravar(`dashboard2027:individual:${demo}:evento:${inicio}`, { id: inicio, ordem: 2, em: "2026-12-26T12:00:00Z", autor: { papel: "admin", email: "admin", nome: "Admin" }, pedido: { acao: "iniciar-missao", idPedido: inicio, revisao: 1 } });
+  await gravar(`dashboard2027:onboarding:${demo}:conclusao`, { em: "2026-12-26T12:00:00Z", faturacao: 700000, nome: "TP" });
+  await gravar(`consultor:primeiros-passos:${demo}:v2`, [1, 2, 3, 4, 5]);
+  await gravar(`dashboard2027:sino:${demo}:v2:aviso:antigo`, { titulo: "Histórico" });
+  await gravar(`dashboard2027:sino:${demo}:v2:fonte:calendario`, { itens: [{ id: "base", revisao: "1" }] });
+  await gravar("dashboard2027:individual:outra@example.test:evento:preservar", { autor: "outra conta" });
+  await gravar(`reservas:v1:${demo}:preservar`, { reservado: true });
+  await gravar(`consultor:negocio:${demo}:v1`, { real: true, faturacao: 700000 });
+  pool.query = query as unknown as typeof pool.query;
+  pool.connect = (async () => ({ query, release() {} })) as unknown as typeof pool.connect;
+  const resultado = await reiniciarDemoNovoTP({ query } as Parameters<typeof reiniciarDemoNovoTP>[0], new Date(marca.em));
+  assert.equal(resultado.arquivados, 5);
+  const arquivo = (await cliente.query("select valor from dashboard_config where chave=$1", [resultado.arquivo])).rows[0].valor;
+  assert.equal(arquivo.registos.length, 5); assert(arquivo.registos.some((r: { valor: { pedido?: { acao: string } } }) => r.valor.pedido?.acao === "iniciar-missao"));
+  assert.deepEqual((await cliente.query("select to_jsonb(tp) as valor from equipa_afiliados tp order by email")).rows, antes, "Nem a conta oficial nem terceiros são zerados");
+  assert.equal((await cliente.query("select valor from dashboard_config where chave=$1", [CHAVE_DEMO_NOVO_TP])).rows[0].valor.ativo, true);
+  assert.equal(await sincronizarConclusaoOnboarding(), null, "Importação oficial alta não volta a concluir a simulação");
+  const ficha = await consultarIndividual({ email: demo }, false);
+  assert.equal(ficha.missao?.vendas, 0); assert.equal(ficha.missao?.inicio, null); assert.equal(ficha.missao?.concluida, false);
+  assert.equal(ficha.entrada, null); assert.equal(ficha.dias.length, 0); assert.equal(ficha.mentor, mentor);
+  assert.equal(ficha.configuracao.pushResumo, false); assert.equal(ficha.configuracao.frequencia, 0);
+  const onboarding = await consultarOnboarding({ email: demo }); assert.equal(onboarding.conta.faturacao, 0); assert.deepEqual(onboarding.feitos, []);
+  const integracao = await consultarIntegracao({ email: demo }, demo, false);
+  assert.equal(integracao.historicoAnterior, false); assert.equal(integracao.estado.inicio, null); assert.equal(integracao.estado.tarefas.length, 0); assert.deepEqual(integracao.estado.competencias, {});
+  assert.equal((await listarIntegracoes({ email: demo })).membros.length, 0, "A simulação começa sem equipa atribuída");
+  const core = await consultarPercursoCore({ email: demo }); assert.equal(core.inicio, null); assert(core.podeIniciar);
+  const jornada = await obterJornadaEquipa(demo, true); assert.equal(jornada?.jornada.pontos, 0); assert.equal(jornada?.jornada.patamarAtual, "Júnior");
+  const negocio = await lerNegocio(demo); assert.equal(Object.values(negocio!.meses)[0]!.faturacao, 0); assert.equal(Object.values(negocio!.meses)[0]!.consultores, 1, "O TP conta-se a si próprio");
+  assert.deepEqual(await lerNegocio("outra@example.test"), null);
+  await atualizarPassoConsultor(demo, 1, true); assert.deepEqual((await consultarOnboarding({ email: demo })).feitos, [1], "O novo progresso é persistente e não é mascarado para sempre");
+  for (const chave of [`reservas:v1:${demo}:preservar`, `dashboard2027:sino:${demo}:v2:fonte:calendario`, "dashboard2027:individual:outra@example.test:evento:preservar"]) assert.equal((await cliente.query("select count(*)::int as n from dashboard_config where chave=$1", [chave])).rows[0].n, 1);
+  console.log("OK reinício: arquivo recuperável, fontes MyOffice intactas, zero privado só no piloto, outros TPs e reservas preservados, referência do sino mantida, compromisso/atividade/competências vazios, Missão/Core por iniciar, mentor conservado, novos passos persistentes. SQL em tabelas temporárias; sem envios.");
+} finally {
+  pool.query = queryOriginal; pool.connect = connectOriginal;
+  await cliente.query("rollback"); cliente.release(); await transporte.end(); await fecharDb();
+}

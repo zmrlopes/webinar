@@ -102,7 +102,7 @@ export function InicioNovaArea(props: PropsInicio) {
     {acabadoAgora && <div role="status" className={estilos.concluido}>
       <span aria-hidden="true">✓</span><div><strong>Primeiros passos concluídos!</strong><p>O teu arranque está feito. A partir de agora, encontras aqui as novidades e os avisos da equipa.</p></div>
     </div>}
-    {aoComecar && feitos < TOTAL_PRIMEIROS_PASSOS && <div className={estilos.arranque}>
+    {!piloto && aoComecar && feitos < TOTAL_PRIMEIROS_PASSOS && <div className={estilos.arranque}>
       <div><span className={comuns.etiqueta}>ESTÁS A COMEÇAR?</span><h2>Vamos dar os primeiros passos.</h2>
         <p>Segue as tarefas do “{piloto ? "Onboarding" : "Começa aqui"}” e marca cada uma quando a concluíres.</p>
         <span className={estilos.progresso}>{feitos} de {TOTAL_PRIMEIROS_PASSOS} tarefas concluídas</span>

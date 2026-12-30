@@ -52,6 +52,7 @@ export interface ProximoWebinarNovaArea {
 }
 
 export interface DadosNovaArea {
+  simulacaoNovoTP?: { ativo: true; desde: string; em: string };
   nome: string;
   jornada: JornadaConsultor | null;
   linkGrupoWelcomeAboard: string;
