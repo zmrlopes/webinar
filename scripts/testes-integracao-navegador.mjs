@@ -8,8 +8,10 @@ import { basename, dirname, join, resolve } from "node:path";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
 import { aplicarPedidoIntegracao, COMPETENCIAS_INTEGRACAO, estadoInicialIntegracao, MODELO_INTEGRACAO, resumoIntegracao } from "../src/lib/integracao-tp.ts";
 import { acoesIntervencao, proximasAcoesIntegracao } from "../src/lib/integracao-orientada.ts";
-const testarOrientacao = process.argv.includes("--orientado");
-const base = "http://127.0.0.1:3054", depuracao = "http://127.0.0.1:9444", perfil = await mkdtemp(join(tmpdir(), "codex-integracao-"));
+const testarPublicado = process.argv.includes("--publicado");
+const testarVisibilidade = process.argv.includes("--visibilidade");
+const testarOrientacao = testarVisibilidade || process.argv.includes("--orientado");
+const base = testarPublicado ? "https://webinar.viajareviver.net" : "http://127.0.0.1:3054", depuracao = "http://127.0.0.1:9444", perfil = await mkdtemp(join(tmpdir(), "codex-integracao-"));
 const hoje = "2026-12-28", autor = { email: demo, nome: "Mentor de teste", papel: "mentor" };
 const contas = new Map([["tp-a@example.test", { nome: "TP A", estado: estadoInicialIntegracao(), eventos: [] }], ["tp-b@example.test", { nome: "TP B", estado: estadoInicialIntegracao(), eventos: [] }], [demo, { nome: "TP próprio", estado: estadoInicialIntegracao(), eventos: [] }]]);
 let numero = 0, ws, chrome, servidor; const pendentes = new Map(), erros = [];
@@ -17,8 +19,8 @@ function aplicar(email, acao, dados, papel = "mentor", pedido) {
   const conta = contas.get(email), resultado = aplicarPedidoIntegracao(conta.estado, pedido ?? { acao, dados, revisao: conta.estado.revisao, idPedido: crypto.randomUUID() }, { ...autor, papel }, new Date(hoje + "T12:00:00Z"), { tp: email, mentor: email === demo ? "mentor@example.test" : demo, primeiroTP: "tp-a@example.test" });
   conta.estado = resultado.estado; conta.eventos.unshift(resultado.evento);
 }
-for (const email of contas.keys()) aplicar(email, "iniciar", { inicio: hoje });
-aplicar(demo, "nota", { texto: "Nota reservada da administração", privada: true }, "admin");
+for (const email of contas.keys()) if (!testarVisibilidade || email !== demo) aplicar(email, "iniciar", { inicio: hoje });
+if (!testarVisibilidade) aplicar(demo, "nota", { texto: "Nota reservada da administração", privada: true }, "admin");
 const lista = admin => ({ ativo: true, hoje, admin, percursosIndisponiveis: false, membros: [...contas].filter(([email]) => admin || email !== demo).map(([email, c]) => ({ email, nome: c.nome, dataRegisto: hoje, mentor: demo, atualizadoEm: c.estado.atualizadoEm, resumo: resumoIntegracao(c.estado, hoje), ativo: true, historico: false, missaoAtiva: email !== demo, coreAtivo: email !== demo, missaoValor: null, missaoAtualizadaEm: null })) });
 function ficha(email, admin = false) {
   const c = contas.get(email), papel = admin ? "admin" : email === demo ? "tp" : "mentor", estado = structuredClone(c.estado);
@@ -40,11 +42,18 @@ async function responder({ requestId, request }) {
   try {
     if (!request.url.startsWith(base + "/")) { await cdp("Fetch.failRequest", { requestId, errorReason: "Aborted" }); return; }
     const caminho = new URL(request.url).pathname;
+    if (testarPublicado) {
+      const corpo = JSON.parse(request.postData ?? "{}");
+      if (caminho.startsWith("/api/") && (!['GET','HEAD','POST'].includes(request.method) || request.method==='POST' && ((corpo.acao && !['consultar','resumo','listar'].includes(corpo.acao)) || /\/(progresso|push|inscricoes)(\/|$)/.test(caminho)))) {
+        throw Error('Tentativa de escrita bloqueada no ensaio publicado: '+caminho);
+      }
+      await cdp("Fetch.continueRequest", { requestId }); return;
+    }
     if (!caminho.startsWith("/api/")) { await cdp("Fetch.continueRequest", { requestId }); return; }
     const corpo = JSON.parse(request.postData ?? "{}"), admin = caminho.startsWith("/api/admin/"); let dados = {}, status = 200;
     if (caminho === "/api/consultor/nova-area") dados = { nome: "Mentor de teste", jornada: null, linkGrupoWelcomeAboard: "", linkPartilha: null, upline: null, welcomeAboard: null, proximoWebinar: null, proximasFormacoes: [], primeirosPassos: { feitos: [], guardado: true }, avisos: [], erroAvisos: false, acessoBlackfriday: false };
     else if (caminho.endsWith("/acoes-obrigatorias")) dados = { pendentes: [] };
-    else if (caminho.endsWith("/informacoes")) dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos: [], naoLidos: 0, pendentes: 0, fontesIndisponiveis: [] };
+    else if (caminho.endsWith("/informacoes")) dados = { ativo: true, onboardingConcluido: testarVisibilidade, acessoCore: false, avisos: [], naoLidos: 0, pendentes: 0, fontesIndisponiveis: [] };
     else if (caminho.endsWith("/calendario")) dados = { mes: corpo.mes, acontecimentos: [], presenciais: [], proximos: [], forum: {} };
     else if (caminho.endsWith("/integracao")) {
       if (!corpo.tpEmail) dados = lista(admin);
@@ -59,21 +68,91 @@ async function responder({ requestId, request }) {
     await cdp("Fetch.fulfillRequest", { requestId, responseCode: status, responseHeaders: [{ name: "Content-Type", value: "application/json" }], body: Buffer.from(JSON.stringify(dados)).toString("base64") });
   } catch (e) { if (!/Invalid InterceptionId|WebSocket/.test(String(e))) erros.push(String(e)); try { await cdp("Fetch.failRequest", { requestId, errorReason: "Aborted" }); } catch {} }
 }
+async function verificarPublicado() {
+  await navegar("/consultor/nova-area?seccao=inicio");
+  await esperar(() => avaliar("document.querySelectorAll('[data-acessos-plano] a').length===3"), "A versão publicada ainda não mostra os acessos.");
+  for (const painel of ['compromisso','tarefas','reunioes']) {
+    await navegar('/consultor/nova-area?seccao=comeca-aqui&painel='+painel);
+    await esperar(() => avaliar(`!!document.querySelector('[data-plano-orientado] #plano-${painel}[open]')`), 'O painel publicado não abriu: '+painel);
+    assert(await avaliar("[...document.querySelectorAll('#menu-nova-area button')].some(b=>b.getAttribute('aria-current')==='page'&&b.textContent.includes('Onboarding'))"), 'A página publicada desviou do Onboarding.');
+  }
+  assert(await avaliar("!!document.querySelector('#plano-compromisso input[name=objetivo]')&&!!document.querySelector('[data-tarefas-partilhadas]')&&!!document.querySelector('[data-agenda-bilateral]')"));
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await navegar('/consultor/nova-area?seccao=comeca-aqui&painel=compromisso');
+  await esperar(() => avaliar("document.querySelector('#plano-compromisso')?.open"), 'O compromisso publicado não abriu no telemóvel.');
+  assert(await avaliar("document.documentElement.scrollWidth<=innerWidth+1"));
+  assert.deepEqual(erros, []);
+  console.log('OK publicado: três acessos no Início, Onboarding presente e estável, compromisso/tarefas/reuniões abrem dados reais autorizados, telemóvel sem corte. Apenas consultas; sem submissões, leituras marcadas ou envios.');
+}
+async function verificarVisibilidade() {
+  await navegar("/consultor/nova-area?seccao=inicio");
+  await esperar(() => avaliar("document.querySelectorAll('[data-acessos-plano] a').length===3"), "Faltam os acessos claros no Início.");
+  assert(await avaliar("[...document.querySelectorAll('#menu-nova-area button')].some(b=>b.textContent.includes('Onboarding'))"), "A conclusão não pode esconder o Onboarding do piloto.");
+  await avaliar("document.querySelector('[data-acessos-plano] a[href*=compromisso]').click()");
+  await esperar(() => avaliar("document.querySelector('[data-painel-plano=compromisso]')?.open"), "O acesso não abriu o compromisso.");
+  assert.equal(contas.get(demo).estado.inicio, null, "Consultar o plano não inicia nem reinicia etapas.");
+  assert(await avaliar("[...document.querySelectorAll('#menu-nova-area button')].some(b=>b.getAttribute('aria-current')==='page'&&b.textContent.includes('Onboarding'))"), "A conclusão desviou a página para o Início.");
+  assert(await avaliar("!!(document.querySelector('[data-ficha-integracao]').compareDocumentPosition([...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Primeiros passos e registos anteriores')))&Node.DOCUMENT_POSITION_FOLLOWING)"), "O plano ficou por baixo dos registos anteriores.");
+  assert.equal(await avaliar("document.querySelector('#plano-compromisso [name=objetivo]').value"), "Ganhar autonomia");
+  await preencher('#plano-compromisso [name=prazo]', "2027-02-20");
+  await avaliar("document.querySelector('#plano-compromisso form').requestSubmit()");
+  await esperar(() => !!contas.get(demo).estado.orientacao?.compromisso?.confirmado, "O compromisso não foi guardado.");
+  await esperar(() => avaliar("!document.querySelector('#plano-compromisso button').disabled"), "O compromisso ainda está a guardar.");
+  await avaliar("document.querySelector('button[aria-controls=plano-tarefas]').click()");
+  await esperar(() => avaliar("document.querySelector('#plano-tarefas')?.open"), "O ponto 4 não abriu.");
+  assert(await avaliar("document.querySelector('[data-tarefas-partilhadas]').textContent.includes('ainda não iniciou')"), "A ausência de tarefas deve estar explicada.");
+  await avaliar("document.querySelector('button[aria-controls=plano-reunioes]').click()");
+  await esperar(() => avaliar("document.querySelector('#plano-reunioes')?.open"), "O ponto 5 não abriu.");
+  await avaliar("document.querySelector('#plano-reunioes summary').parentElement.querySelectorAll('details')[0].open=true");
+  assert.equal(await avaliar("document.querySelectorAll('#plano-reunioes input[type=datetime-local]').length"), 3);
+  await clicar("Abrir mensagens prontas para copiar");
+  await esperar(() => avaliar("document.querySelector('#plano-mensagens')?.open"), "As mensagens não abriram.");
+  await avaliar("document.querySelector('#plano-mensagens details').open=true");
+  assert(await avaliar("document.querySelector('#plano-mensagens textarea').value.includes('TP próprio')"), "A mensagem não usa o nome do TP.");
+  const compromisso = structuredClone(contas.get(demo).estado.orientacao.compromisso);
+  aplicar(demo, "iniciar", { inicio: hoje });
+  await navegar("/consultor/nova-area?seccao=comeca-aqui&painel=tarefas");
+  await esperar(() => avaliar("!!document.querySelector('[data-tarefas-partilhadas] form')"), "Não apareceram as tarefas atribuídas.");
+  await preencher('[data-tarefas-partilhadas] form textarea[name=motivo]', "Confirmei o acesso e testei a ferramenta.");
+  await avaliar("document.querySelector('[data-tarefas-partilhadas] form').requestSubmit()");
+  await esperar(() => contas.get(demo).estado.tarefas.some(t=>t.estado==='reportada'), "Não reportou a execução.");
+  const tarefa = contas.get(demo).estado.tarefas.find(t=>t.estado==='reportada');
+  await navegar("/admin/acompanhamento"); await abrir(demo);
+  await esperar(() => avaliar(`!!document.getElementById('tarefa-${tarefa.id}')?.querySelector('input[type=checkbox]')`), "O mentor não recebeu a mesma tarefa.");
+  await avaliar(`(() => {const e=document.getElementById('tarefa-${tarefa.id}');e.closest('details').open=true;e.querySelector('input[type=checkbox]').click()})()`);
+  await esperar(() => contas.get(demo).estado.tarefas.find(t=>t.id===tarefa.id).estado==='validada', "O mentor não validou a tarefa.");
+  await navegar("/consultor/nova-area?seccao=comeca-aqui&painel=tarefas");
+  await esperar(() => avaliar(`document.querySelector('[data-tarefa-partilhada="${tarefa.id}"]')?.dataset.estado==='validada'`), "A validação não apareceu no TP.");
+  assert.deepEqual(contas.get(demo).estado.orientacao.compromisso, compromisso, "Iniciar as etapas não apaga o compromisso anterior.");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert(await avaliar("document.documentElement.scrollWidth<=innerWidth+1"), "As tarefas não cabem no telemóvel.");
+  await navegar("/consultor/nova-area?seccao=comeca-aqui&painel=compromisso");
+  await esperar(() => avaliar("document.querySelector('#plano-compromisso')?.open"), "O compromisso deixou de abrir após atualizar.");
+  await esperar(() => avaliar("(() => {const r=document.querySelector('#plano-compromisso').getBoundingClientRect();return r.top>=0&&r.top<100})()"), "A ligação deve mostrar o compromisso no ecrã, sem voltar ao cabeçalho.");
+  const captura = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  await writeFile(join(tmpdir(), "compromisso-visivel-mobile.png"), Buffer.from(captura.data, "base64"));
+  assert.deepEqual(erros, []);
+  console.log("OK Chrome visibilidade: Onboarding concluído continua no menu/ligação direta, três acessos no Início, compromisso no topo sem iniciar etapas, tarefas reportadas/validadas nas duas vistas, agenda/mensagens visíveis, dados preservados e telemóvel. APIs simuladas; sem BD ou envios.");
+}
 try {
-  for (const porta of [3054, 9444]) await new Promise((resolve, reject) => { const s = createServer(); s.once("error", reject); s.listen(porta, "127.0.0.1", () => s.close(resolve)); });
-  servidor = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", "3054"], { windowsHide: true, stdio: "ignore", env: { ...process.env, ADMIN_USER: "teste-isolado", ADMIN_PASSWORD: "teste-local-sem-acesso-real" } });
+  for (const porta of (testarPublicado ? [9444] : [3054, 9444])) await new Promise((resolve, reject) => { const s = createServer(); s.once("error", reject); s.listen(porta, "127.0.0.1", () => s.close(resolve)); });
+  if (!testarPublicado) servidor = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", "3054"], { windowsHide: true, stdio: "ignore", env: { ...process.env, ADMIN_USER: "teste-isolado", ADMIN_PASSWORD: "teste-local-sem-acesso-real" } });
   await esperar(async () => { try { return (await fetch(base + "/consultor/nova-area")).ok; } catch { return false; } }, "O build não arrancou.");
   chrome = spawn(process.env.CHROME_BIN ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", ["--headless=new", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=9444", `--user-data-dir=${perfil}`, "--no-first-run", "about:blank"], { windowsHide: true, stdio: "ignore" });
   let paginas; await esperar(async () => { try { paginas = await (await fetch(depuracao + "/json/list")).json(); return paginas.some(p => p.type === "page"); } catch { return false; } }, "Chrome não arrancou.");
   ws = new WebSocket(paginas.find(p => p.type === "page").webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.addEventListener("open", resolve, { once: true }); ws.addEventListener("error", reject, { once: true }); });
   ws.addEventListener("message", e => { const m = JSON.parse(e.data), pedido = pendentes.get(m.id); if (pedido) { clearTimeout(pedido.timer); pendentes.delete(m.id); m.error ? pedido.reject(Error(m.error.message)) : pedido.resolve(m.result); } else if (m.method === "Fetch.requestPaused") void responder(m.params); else if (m.method === "Runtime.exceptionThrown") erros.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); });
-  await cdp("Page.enable"); await cdp("Runtime.enable"); await cdp("Network.enable"); await cdp("Network.setExtraHTTPHeaders", { headers: { Authorization: "Basic " + Buffer.from("teste-isolado:teste-local-sem-acesso-real").toString("base64") } });
+  await cdp("Page.enable"); await cdp("Runtime.enable"); await cdp("Network.enable"); if (!testarPublicado) await cdp("Network.setExtraHTTPHeaders", { headers: { Authorization: "Basic " + Buffer.from("teste-isolado:teste-local-sem-acesso-real").toString("base64") } });
   await cdp("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.origin===${JSON.stringify(base)})localStorage.setItem('backoffice-consultor-email',${JSON.stringify(demo)});` });
   await navegar("/consultor/nova-area?seccao=mentor-checklist");
-  if (testarOrientacao) {
+  if (testarPublicado) {
+    await verificarPublicado();
+  } else if (testarVisibilidade) {
+    await verificarVisibilidade();
+  } else if (testarOrientacao) {
     const propria = "/consultor/nova-area?seccao=mentor-checklist&tp=" + encodeURIComponent(demo);
     async function formulario(botao) { await esperar(() => avaliar(`[...document.querySelectorAll('[data-plano-orientado] form button')].some(b=>b.textContent.trim()===${JSON.stringify(botao)}&&!b.disabled)`), "O pedido anterior ainda nao terminou ou o formulario nao esta disponivel."); await avaliar(`(() => {const b=[...document.querySelectorAll('[data-plano-orientado] form button')].find(b=>b.textContent.trim()===${JSON.stringify(botao)});if(!b)throw Error('Formulário em falta: '+${JSON.stringify(botao)});window.formPlano=b.closest('form');let p=b.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement;}window.formPlano.scrollIntoView({block:'center'});})()`); }
     async function campoPlano(nome, valor) { await avaliar(`window.formPlano.querySelector('[name="${nome}"]').setAttribute('data-campo-plano','ativo')`); await preencher('[data-campo-plano=ativo]', valor); await avaliar("document.querySelector('[data-campo-plano=ativo]').removeAttribute('data-campo-plano')"); }

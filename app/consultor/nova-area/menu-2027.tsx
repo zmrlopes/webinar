@@ -30,7 +30,7 @@ export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider, onboarding
     return item.itens ? item.itens.some(ativo) : item.destino === seccao && (!item.vista || item.vista === vista);
   }
   function itemMenu(item: ItemMenu2027) {
-    const identidade = <>{item.icone && <IconeDashboard tipo={item.icone} />}<span>{item.titulo}</span></>;
+    const identidade = <>{item.icone && <IconeDashboard tipo={item.icone} />}<span>{item.titulo}{item.destino === "comeca-aqui" && onboardingConcluido && <small> · Concluído</small>}</span></>;
     if (item.itens) return <details key={item.titulo} className={css.grupoMenu}>
       <summary className={css.menuTitulo} data-ativo={ativo(item)}>{identidade}<svg className={css.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></summary>
       <div className={css.submenu}>{item.itens.map(itemMenu)}</div>
@@ -39,7 +39,7 @@ export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider, onboarding
   }
   return <div className={css.menuLista}>
     <span className={css.menuLegenda}>A TUA ÁREA DE TRABALHO</span>
-    {MENU_DASHBOARD_2027.filter(item => !onboardingConcluido || item.destino !== "comeca-aqui").map(itemMenu)}
+    {MENU_DASHBOARD_2027.map(itemMenu)}
     {souLider && itemMenu({ titulo: "Admin", destino: "admin", icone: "pessoa" })}
   </div>;
 }

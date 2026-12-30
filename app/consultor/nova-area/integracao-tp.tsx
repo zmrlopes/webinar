@@ -85,7 +85,7 @@ export function FichaIntegracao({ email, admin = false, tpEmail = demo, aoVoltar
   const [tab, setTab] = useState("integracao"), [etapaAberta, setEtapaAberta] = useState<string | null | undefined>(undefined), [mensagem, setMensagem] = useState("");
   const pedidos = useRef(new Map<string, PedidoIntegracao>()), cabecalho = useRef<HTMLHeadingElement>(null);
   const etapasAnteriores = useRef<Record<string, { concluidaEm: string | null }>>({});
-  useEffect(() => { cabecalho.current?.focus(); }, [dados?.conta.email]);
+  useEffect(() => { const parametros = new URLSearchParams(location.search); cabecalho.current?.focus({ preventScroll: parametros.has("painel") || parametros.has("reuniao") }); }, [dados?.conta.email]);
   useEffect(() => {
     if (!dados) return;
     const id = new URLSearchParams(location.search).get("tarefa"), tarefa = dados.estado.tarefas.find(t => t.id === id);

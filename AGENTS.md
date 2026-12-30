@@ -8,6 +8,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por correção seguinte de 30/12/2026, o utilizador não encontrava o Onboarding
+na conta de teste. Mantê-lo visível e acessível no piloto mesmo após a conclusão,
+sem redirecionar para Início nem apagar/reiniciar a conclusão ou os percursos.
+No Início, três acessos diretos abrem compromisso, tarefas partilhadas/intervenção
+e reuniões/guiões/mensagens. Na página Onboarding, mostrar o plano antes dos
+registos anteriores. Sem integração iniciada, explicar a ausência de tarefas;
+não criar datas ou tarefas fictícias para demonstração. Compromisso e
+disponibilidade continuam utilizáveis. A fila e os rascunhos privados mantêm
+as permissões do mentor/admin. Correr também o teste de navegador de integração
+com `--visibilidade`; `--publicado` verifica só consultas reais, sem submeter,
+marcar leituras ou enviar comunicações.
+
 Por indicação de 30/12/2026, executar integralmente o complemento da Sara
 `docs/Ordens_Complementares_Dashboard_Tropa_de_Elite.docx`, nas áreas existentes
 e no âmbito do piloto. O plano e as verificações estão em

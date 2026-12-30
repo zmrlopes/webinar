@@ -45,7 +45,7 @@ import { PesquisaGlobal } from "./pesquisa-global";
 import { AcompanhamentoCoreRank } from "./core-rank-acompanhamento";
 import { CoreRankDia } from "./core-rank-dia";
 import { ComunidadesPiloto } from "./comunidades";
-import { CartaoProximaAcao } from "./plano-orientado";
+import { AcessosPlanoPessoal, CartaoProximaAcao } from "./plano-orientado";
 import orientado from "./plano-orientado.module.css";
 import { MarketingPiloto } from "./marketing";
 import { SinoInformacoes } from "./informacoes";
@@ -103,9 +103,6 @@ export default function NovaAreaConsultor() {
   const [pedidoPesquisa, setPedidoPesquisa] = useState(0);
   const [informacoes, setInformacoes] = useState<EstadoInformacoesPiloto | null>(null);
   useEffect(() => { setInformacoes(null); }, [email]);
-  useEffect(() => {
-    if (email === EMAIL_PAINEL_DEMONSTRACAO && informacoes?.onboardingConcluido && seccao === "comeca-aqui") setSeccao("inicio");
-  }, [email, informacoes?.onboardingConcluido, seccao]);
   useEffect(() => {
     if (!pedidoPesquisa || !destinoPesquisa || destinoPesquisa.comunicadoId) return;
     const alvo = destinoPesquisa.ancora ? document.getElementById(destinoPesquisa.ancora) : conteudo.current;
@@ -438,16 +435,20 @@ export default function NovaAreaConsultor() {
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />
             </>}
+            {ehContaTeste && seccao === "inicio" && <AcessosPlanoPessoal email={email} />}
             {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste && !informacoes?.onboardingConcluido ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
             {ehContaTeste && seccao === "inicio" && <ComunidadesPiloto key={`comunidades:${email}`} email={email} />}
             {ehContaTeste && seccao === "inicio" && <AvisoIntegracaoTP key={`aviso-integracao:${email}`} email={email} />}
             {seccao === "comunicados" && <ComunicadosSeccao key={ehContaTeste ? pedidoPesquisa : undefined} email={email} comunicadoId={ehContaTeste ? destinoPesquisa?.comunicadoId : undefined} />}
             {ehContaTeste && seccao === "marketing" && <MarketingPiloto key={email} email={email} abrir={abrirSeccao} abrirComunicado={id => abrirPesquisa({ tipo: "seccao", seccao: "comunicados", comunicadoId: id })} />}
-            {ehContaTeste && !informacoes?.onboardingConcluido && seccao === "comeca-aqui" && <AcompanhamentoOnboarding email={email} feitosAtuais={feitos} abrir={abrirSeccao}><ComecaAqui
+            {ehContaTeste && seccao === "comeca-aqui" && <>
+              {informacoes?.onboardingConcluido && <p className={estilos.resumo}>Onboarding concluído. O teu plano pessoal, compromisso, reuniões e histórico continuam disponíveis.</p>}
+              <FichaIntegracao key={`integracao:${email}`} email={email} abrir={abrirSeccao} />
+              <details className={estilos.resumo}><summary>Primeiros passos e registos anteriores do Onboarding</summary><AcompanhamentoOnboarding email={email} feitosAtuais={feitos} abrir={abrirSeccao}><ComecaAqui
               linkGrupo={dados.linkGrupoWelcomeAboard || null} linkCurso={LINK_CURSO_TRAVEL_PARTNER}
               abrir={abrirSeccao} nome={dados.nome} nomeUpline={dados.upline?.nome}
               feitos={feitos} alternar={numero => void alternarPasso(numero)} aGuardar={aGuardarPasso} erro={erroProgresso} titulo="Onboarding" embutido gruposNoDashboard
-            /></AcompanhamentoOnboarding>}
+            /></AcompanhamentoOnboarding></details></>}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor key={ehContaTeste ? pedidoPesquisa : undefined} email={email} nome={dados.nome} entrada={ehContaTeste ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "calendario-criativo" && <CalendarioCriativo key={ehContaTeste ? pedidoPesquisa : undefined} email={email} consultaInicial={ehContaTeste ? destinoPesquisa?.consulta : undefined} />}
@@ -460,7 +461,6 @@ export default function NovaAreaConsultor() {
             {seccao === "orcamentos" && <PedidosOrcamentoNovaArea email={email} />}
             {seccao === "propostas" && <PropostaNovaArea email={email} abrirPlanner={() => abrirSeccao("travel-planner")} />}
             {coreAberto && <div hidden={seccao !== "core-rank"}>{ehContaTeste ? <CoreRankDia key={`core-dia:${email}`} email={email} abrir={abrirSeccao} abrirArquivo={abrirRelatoriosCore} historico2026={<CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} somenteLeitura />} /> : <CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} />}</div>}
-            {ehContaTeste && seccao === "comeca-aqui" && !informacoes?.onboardingConcluido && <FichaIntegracao key={`integracao:${email}`} email={email} abrir={abrirSeccao} />}
             {seccao === "mentor-checklist" && <><IntegracoesMentor key={email} email={email} />{!ehContaTeste && <ChecklistMentor email={email} excluirPiloto />}</>}
             {!ehContaTeste && informacoes?.acessoCore && (seccao === "mentor-checklist" || seccao === "core-rank") && <details className={dashboard2027.acompanhamentoAscendente}><summary>Acompanhar Core Rank · conta de teste</summary><AcompanhamentoCoreRank key={email} email={email} /></details>}
             {seccao === "proximo-webinar" && <ProximoWebinar webinar={dados.proximoWebinar} email={email} aoInscrever={() => setDados(atual => atual?.proximoWebinar ? { ...atual, proximoWebinar: { ...atual.proximoWebinar, inscrito: true } } : atual)} />}

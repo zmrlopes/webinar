@@ -56,3 +56,31 @@ As datas de referência e os limiares são configuráveis. A ausência de check-
 livre não gera atraso. As novas dependências ficam para revisão nos percursos
 existentes antes de bloquear qualquer tarefa. Integrações externas de agenda e
 novos envios não são ativados por inferência.
+
+## Correção de acesso e visibilidade
+
+O utilizador não encontrava o Onboarding na conta de teste. A consulta publicada
+confirmou `onboardingConcluido: true`: o menu escondia a entrada e a página
+redirecionava o acesso direto para o Início. A integração nova ainda não tinha
+data de início ou tarefas; não foi iniciada artificialmente para demonstrar a UI.
+
+Por esta correção, o Onboarding permanece acessível no piloto mesmo concluído,
+assinalando esse estado sem o apagar. O Início mostra três acessos diretos:
+compromisso, tarefas partilhadas/intervenção e reuniões/guiões/mensagens.
+O plano surge antes dos registos antigos e as ligações abrem o bloco escolhido.
+O TP vê a execução reportada, a espera pelo mentor e o feedback/validação nas
+mesmas tarefas; os pedidos de apoio mantêm o seu estado. Sem arranque registado,
+o painel explica a ausência de tarefas, mas permite compromisso e disponibilidade.
+O mentor continua a gerir a fila autorizada e os guiões; as notas privadas não
+passam para o TP. O menu admin passa também a identificar a Missão 15K.
+
+O teste `node --import tsx scripts/testes-integracao-navegador.mjs --visibilidade`
+reproduz Onboarding concluído e integração sem arranque, verifica os acessos,
+o compromisso preenchido pelo questionário, o reporte TP e validação mentor,
+preservação e apresentação móvel. A variante `--publicado` faz apenas consultas
+na versão pública: não submete formulários nem marca avisos como lidos.
+
+Esta correção de acesso não fecha as pendências já identificadas na revisão:
+ligações a recursos específicos, guiões próprios de 45/60 dias e configuração
+mais completa das regras de intervenção. Os blocos funcionais acima não devem
+ser apresentados como equivalência integral, ponto por ponto, ao documento.
