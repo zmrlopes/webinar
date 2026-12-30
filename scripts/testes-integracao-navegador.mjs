@@ -81,8 +81,9 @@ async function verificarPublicado() {
   await captura("jornada-15k-publicada.png", true);
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert(await avaliar("document.documentElement.scrollWidth<=innerWidth+1"));
+  const concluida = !(await situacoes()).includes("atual"); // Com a Missão concluída não há próximo passo.
   await navegar("/consultor/nova-area?seccao=inicio");
-  await esperar(() => avaliar("!!document.querySelector('[data-proxima-acao=movel]')"), "O próximo passo não aparece no Início.");
+  await esperar(() => avaliar(`!!document.querySelector('[data-calendario-simplificado]')&&(${concluida}||!!document.querySelector('[data-proxima-acao=movel]'))`), "O próximo passo não aparece no Início.");
   assert.equal(await avaliar("document.querySelectorAll('[data-acessos-plano]').length"), 0);
   assert.deepEqual(erros, []);
   console.log('OK publicado: oito etapas da Missão 15K com dados reais autorizados, uma só aberta, próximo passo no Início e telemóvel sem corte. Apenas consultas; sem submissões, leituras marcadas ou envios.');
