@@ -1,0 +1,25 @@
+.raiz { min-width: 0; margin-block: 20px; color: #24372c; }
+.raiz h3 { font-size: 18px; }
+.bloco { margin-block: 12px; padding: 16px; border: 1px solid #dcdccf; border-radius: 12px; background: #fffefa; }
+.bloco summary { min-height: 36px; font-weight: 700; cursor: pointer; }
+.bloco article { margin-block: 14px; padding: 12px; border: 1px solid #e5e3d9; border-radius: 10px; }
+.bloco article[data-urgente=true] { border-left: 4px solid #ab3c53; background: #fff3f5; }
+.bloco textarea { width: 100%; min-height: 90px; }
+.raiz label { display: grid; gap: 6px; font-size: 13px; }
+.raiz label:has(input[type=checkbox]) { display: flex; align-items: start; gap: 8px; padding-block: 5px; }
+.raiz input, .raiz select, .raiz textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px; border: 1px solid #cbcdbd; border-radius: 7px; background: white; color: #24372c; font: inherit; }
+.raiz input[type=checkbox] { width: 18px; height: 18px; flex: none; }
+.form fieldset { display: grid; gap: 12px; min-width: 0; margin: 14px 0; padding: 0; border: 0; }
+.raiz button, .proxima button { min-height: 42px; padding: 9px 13px; border: 1px solid #39452a; border-radius: 8px; background: #39452a; color: #fffefa; font: inherit; font-size: 13px; cursor: pointer; }
+.raiz button:disabled { opacity: .5; cursor: wait; }
+.raiz a, .proxima a { display: inline-block; padding-block: 7px; margin-right: 12px; color: #39452a; font-size: 13px; font-weight: 700; }
+.acoes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 10px; }
+.acoes article { padding: 14px; border: 1px solid #d3d8c7; border-radius: 12px; background: #f3f5eb; }
+.acoes article[data-bloqueada=true], .aviso { padding: 14px; border: 1px solid #e3c5ce; border-radius: 10px; background: #fcf0f3; }
+.proxima { min-width: 0; margin-block: 16px; padding: 18px; border: 1px solid #d3d8c7; border-radius: 15px; background: #fffefa; color: #24372c; }
+.proxima > span { font-size: 10px; color: #73551e; font-weight: 700; }
+.proxima h2 { margin-block: 8px; font-size: 17px; }
+.proxima p, .proxima summary { font-size: 12px; }
+.jornada { display: grid; grid-template-columns: minmax(0,2fr) minmax(240px,1fr); gap: 20px; align-items: start; }
+.movel { display: none; }
+@media(max-width:760px) { .jornada { display:block; } .pc { display:none; } .movel { display:block; } .raiz input,.raiz select,.raiz textarea { font-size:16px; } }

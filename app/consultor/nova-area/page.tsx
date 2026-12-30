@@ -45,6 +45,8 @@ import { PesquisaGlobal } from "./pesquisa-global";
 import { AcompanhamentoCoreRank } from "./core-rank-acompanhamento";
 import { CoreRankDia } from "./core-rank-dia";
 import { ComunidadesPiloto } from "./comunidades";
+import { CartaoProximaAcao } from "./plano-orientado";
+import orientado from "./plano-orientado.module.css";
 import { MarketingPiloto } from "./marketing";
 import { SinoInformacoes } from "./informacoes";
 import type { EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
@@ -360,7 +362,7 @@ export default function NovaAreaConsultor() {
           </div>
         </header>
 
-        {!soAdmin && <BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />}
+        {!soAdmin && <div className={ehContaTeste ? orientado.jornada : undefined}><BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />{ehContaTeste && <CartaoProximaAcao email={email} variante="pc" />}</div>}
 
         <div className={estilos.layout}>
           <aside className={`${estilos.lateral} ${ehContaTeste ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>
@@ -431,6 +433,7 @@ export default function NovaAreaConsultor() {
 
           <main id="conteudo-nova-area" ref={conteudo} tabIndex={-1} aria-label="Conteúdo da secção" className={estilos.conteudo}>
             {ehContaTeste && seccao === "inicio" && <CalendarioConsultor email={email} nome={dados.nome} simplificado aoInscrever={atualizarInscricaoCalendario} />}
+            {ehContaTeste && seccao === "inicio" && <CartaoProximaAcao email={email} variante="movel" />}
             {seccao === "admin" && souLider && <>
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />

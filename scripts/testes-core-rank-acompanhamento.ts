@@ -49,7 +49,8 @@ async function q(sql: string, args: unknown[] = []) {
     while (email && membros.has(email) && !vistos.has(email)) { vistos.add(email); email = membros.get(email)!.upline; }
     const ator = String(args[1]);
     if (args[2] || vistos.has(ator)) rows = [{ email: demo, nome: membros.get(demo)!.nome, nome_ator: membros.get(ator)?.nome ?? null }];
-  } else if (sql.startsWith("select valor from dashboard_config where starts_with")) rows = [...memoria.entries()].filter(([k]) => k.startsWith(String(args[0]))).map(([, valor]) => ({ valor })).sort((a, b) => (b.valor as EventoPercursoCore).ordem - (a.valor as EventoPercursoCore).ordem);
+  } else if (sql.startsWith("select valor from dashboard_config where chave =")) rows = memoria.has(String(args[0])) ? [{ valor: memoria.get(String(args[0])) }] : [];
+  else if (sql.startsWith("select valor from dashboard_config where starts_with")) rows = [...memoria.entries()].filter(([k]) => k.startsWith(String(args[0]))).map(([, valor]) => ({ valor })).sort((a, b) => (b.valor as EventoPercursoCore).ordem - (a.valor as EventoPercursoCore).ordem);
   else if (sql.startsWith("insert into dashboard_config")) {
     assert(!memoria.has(String(args[0])), "Eventos e histórico não são substituídos"); memoria.set(String(args[0]), jsonb(JSON.parse(String(args[1]))));
   } else if (sql.startsWith("update dashboard_config")) memoria.set(String(args[0]), jsonb(JSON.parse(String(args[1]))));
@@ -120,6 +121,12 @@ try {
   const resultado = eventos().find(e => e.pedido.acao === "resultados")!;
   assert(resultado.pedido.acao === "resultados");
   await q("update dashboard_config set valor = $2::jsonb where chave = $1", [prefixo + resultado.id, JSON.stringify({ ...resultado, pedido: { acao: "resultados", resultados: { ...resultado.pedido.resultados, fim: ontem } } })]);
+  const chaveIntegracao = `dashboard2027:integracao:${demo}:estado:v1`;
+  await q("insert into dashboard_config (chave, valor) values ($1,$2::jsonb)", [chaveIntegracao, JSON.stringify({ orientacao: { dependenciasAtivas: true, escolha: { opcao: "vendas", estado: "ativo" } } })]);
+  await assert.rejects(guardarPercursoCore({ email: demo }, { acao: "iniciar", idPedido: randomUUID(), anteriorId: primeiro }), /Vendas \+ liderança/);
+  await q("update dashboard_config set valor = $2::jsonb where chave = $1", [chaveIntegracao, JSON.stringify({ orientacao: { dependenciasAtivas: true, escolha: { opcao: "ambos", estado: "ativo" } } })]);
+  await assert.rejects(guardarPercursoCore({ email: demo }, { acao: "iniciar", idPedido: randomUUID(), anteriorId: primeiro }), /liderança/);
+  await q("update dashboard_config set valor = $2::jsonb where chave = $1", [chaveIntegracao, JSON.stringify({ orientacao: { dependenciasAtivas: true, escolha: { opcao: "ambos", estado: "ativo" }, cicloCoreAutorizado: primeiro } })]);
   const segundo = randomUUID();
   await guardarPercursoCore({ email: demo }, { acao: "iniciar", idPedido: segundo, anteriorId: primeiro });
   dados = await consultarPercursoCore({ email: demo }); assert.equal(dados.percursoId, segundo); assert.equal(dados.resultados, null); assert.equal(dados.atividade.contactos, null);

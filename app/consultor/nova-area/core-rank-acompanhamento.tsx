@@ -6,6 +6,7 @@ import { dataLisboa, GRUPOS_CORE, TAREFAS_CORE, type EstadoTarefa } from "@/lib/
 import { usePainelPiloto } from "./use-painel-piloto";
 import s from "./onboarding-acompanhamento.module.css";
 import c from "./core-rank-acompanhamento.module.css";
+import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
 
 const euros = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const data = (v: string) => new Date(v.length === 10 ? `${v}T12:00:00Z` : v).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", year: "numeric", ...(v.length > 10 ? { hour: "2-digit", minute: "2-digit" } : {}) });
@@ -20,6 +21,8 @@ export function AcompanhamentoCoreRank({ email, admin = false, historico2026, ab
   const { dados, erro, aCarregar, aGuardar, carregar, executar } = usePainelPiloto<DadosPercursoCore>(admin ? "/api/admin/core-rank-acompanhamento" : "/api/consultor/nova-area/core-rank-acompanhamento", email,
     { ...(percursoId ? { percursoId } : {}), ...(cursor ? { cursor } : {}) });
   const [ponto, setPonto] = useState(vazio), [editar, setEditar] = useState<EventoPercursoCore | null>(null), [mensagem, setMensagem] = useState("");
+  const [verArquivoPlano, setVerArquivoPlano] = useState(false);
+  const { dados: planoPessoal } = usePainelPiloto<{ opcaoPlano: string; escolhaDefinida: boolean }>("/api/consultor/nova-area/integracao", email, { acao: "resumo", tpEmail: demo }, email === demo && !admin);
   const envio = useRef<{ assinatura: string; pedido: PedidoPercursoCore } | null>(null);
   const formulario = useRef<HTMLFormElement>(null), selecionado = dados?.percursoId;
   const [arquivoAberto, setArquivoAberto] = useState(!!abrirArquivo);
@@ -50,6 +53,7 @@ export function AcompanhamentoCoreRank({ email, admin = false, historico2026, ab
     }
   }
   if (!dados) return <div className={s.raiz}>{aCarregar && !erro ? <p role="status">A carregar o acompanhamento…</p> : <div role="alert" className={s.erro}><p>{erro}</p><button onClick={() => void carregar()}>Tentar novamente</button></div>}</div>;
+  if (planoPessoal?.escolhaDefinida && planoPessoal.opcaoPlano === "vendas" && !verArquivoPlano) return <section className={s.raiz}><h2>O teu percurso de vendas</h2><p>Manténs a formação prática, as ferramentas e a Missão 15K. Podes rever a opção com o mentor no plano pessoal.</p><a href={`/consultor/nova-area?seccao=mentor-checklist&tp=${encodeURIComponent(demo)}`}>Rever o meu plano pessoal →</a>{dados.percursoId && <button onClick={() => setVerArquivoPlano(true)}>Consultar o histórico Core Rank já existente</button>}</section>;
   const estado = estadoPercursoCore(dados), prazo = dados.inicio ? prazoPercursoCore(dados.inicio, dados.hoje) : null;
   const ult = dados.ultimoCheckin?.pedido, apoio = ult?.acao === "registo" && (ult.ponto.pedirApoio || ult.ponto.bloqueios);
   const versoes = new Map<string, number>();

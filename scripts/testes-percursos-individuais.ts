@@ -117,8 +117,8 @@ try {
   const novosConfig = { ...conf, idPedido: randomUUID(), revisao: 1, configuracao: { ...conf.configuracao, mentor: novo } }; await guardarIndividual({ admin: true }, novosConfig);
   await assert.rejects(ler(atribuido), (e: unknown) => e instanceof ErroIndividual && e.status === 403); await assert.rejects(guardarIndividual({ email: atribuido }, { ...nota, idPedido: randomUUID(), revisao: 2 }));
   await q("update equipa_afiliados set upline_email = $1 where email = $2", [novo, demo]); await assert.rejects(ler(direto)); await assert.rejects(ler(avo)); assert.equal((await ler(novo)).permissoes.gerir, true);
-  await q("update equipa_afiliados set vendas = $1 where email = $2", ["10000", demo]); ficha = await ler(); assert.equal(ficha.missao?.concluida, true); assert.equal(ficha.missao?.grupoConcluido, false);
-  await q("update equipa_afiliados set vendas = $1 where email = $2", ["15000", demo]); assert.equal((await ler()).missao?.grupoConcluido, true);
+  await q("update equipa_afiliados set vendas = $1 where email = $2", ["10000", demo]); ficha = await ler(); assert.equal(ficha.missao?.concluida, false); assert.equal(ficha.missao?.grupoConcluido, false);
+  await q("update equipa_afiliados set vendas = $1 where email = $2", ["15000", demo]); assert.equal((await ler()).missao?.grupoConcluido, true); assert.equal((await ler()).missao?.concluida, true);
   await q("update equipa_afiliados set vendas = $1 where email = $2", [null, demo]); assert.equal((await ler()).missao?.vendas, null);
   assert.deepEqual(memoria.get("preservar:jornada"), { pontos: 12500, nivel: "Prata" });
   await q("insert into dashboard_config (chave, valor) values ($1, $2::jsonb)", [`consultor:primeiros-passos:${demo}:v2`, '[1]']);
@@ -128,7 +128,7 @@ try {
   assert.equal(estado.dias.length, 2); assert(estado.dias[0]!.numeros.contactos === 0 && estado.dias[0]!.numeros.convites === null);
   falhar = true; await assert.rejects(ler()); falhar = false;
   assert(planos.filter(p => p.sql.startsWith("insert into dashboard_config") && String(p.args[0]).startsWith(PREFIXO_INDIVIDUAL)).every(p => !String(p.args[1]).includes("documentosClientes")));
-  console.log("OK: entrada/sugestão, Missão 10K distinta dos 15K, tarefas/fases, mentor atual e revogação, atividade única partilhada, dois dias atómicos, referências únicas, ajustes/cancelamentos, zeros, versões, autoria, idempotência JSONB, estados, resumo semanal, sem alterar Jornada ou validar declarações; sem envios.");
+  console.log("OK: entrada/sugestão, Missão 15K sem reiniciar datas, tarefas/fases, mentor atual e revogação, atividade única partilhada, dois dias atómicos, referências únicas, ajustes/cancelamentos, zeros, versões, autoria, idempotência JSONB, estados, resumo semanal, sem alterar Jornada ou validar declarações; sem envios.");
 } finally { pool.query = originalQuery; pool.connect = originalConnect; globalThis.fetch = originalFetch; await fecharDb(); }
 if (process.argv.includes("--db") || process.argv.includes("--db-ws")) {
   const { neon } = await import("@neondatabase/serverless"), sql = neon(process.env.DATABASE_URL!);

@@ -56,7 +56,7 @@ export const TAREFAS_MISSAO: TarefaIndividual[] = [
   tarefa("missao-conversao", "Rever a conversão com o mentor", "Identifica o que avançou e uma melhoria concreta no processo de reserva.", 31, 45),
   tarefa("missao-fechar", "Rever propostas em aberto", "Faz os follow-ups combinados e atualiza o próximo passo de cada proposta nas ferramentas existentes.", 46, 60, "propostas"),
   tarefa("missao-consolidar", "Consolidar os procedimentos", "Explica ao mentor como fazes uma reserva e o acompanhamento posterior.", 46, 60),
-  tarefa("missao-rever-meta", "Avaliar a Missão 10K", "Revê a faturação própria importada e combina os próximos objetivos com o mentor.", 46, 60, "negocio"),
+  tarefa("missao-rever-meta", "Avaliar a Missão 15K", "Revê a faturação própria importada e combina os próximos objetivos com o mentor.", 46, 60, "negocio"),
 ];
 export const MARCOS_CORE_INDIVIDUAL = [{ dia: 15, vendas: 1000, tps: 0 }, { dia: 30, vendas: 2500, tps: 1 }, { dia: 45, vendas: 4000, tps: 1 }, { dia: 60, vendas: 5000, tps: 2 }];
 export const REUNIOES_SUGERIDAS = [1, 2, 7, 15, 30, 45, 60];

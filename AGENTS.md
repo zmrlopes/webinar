@@ -8,6 +8,34 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 30/12/2026, executar integralmente o complemento da Sara
+`docs/Ordens_Complementares_Dashboard_Tropa_de_Elite.docx`, nas áreas existentes
+e no âmbito do piloto. O plano e as verificações estão em
+`docs/ordens-complementares-sara-2026-12-30.md`. O utilizador confirmou a Missão
+15K, mantendo o início de 26/12/2026 e o fim de 23/02/2027; não reiniciar os
+percursos nem modificar as regras oficiais da Jornada/Core Rank. As novas
+dependências aguardam revisão antes da ativação nas fichas existentes, preservam
+execuções e permitem exceções justificadas. Plano pessoal/compromisso usam o
+questionário atual, com proposta do responsável e confirmação do próprio TP.
+Os novos campos partilhados são exclusivos do TP, responsável atual e admin;
+notas/rascunhos privados não se propagam aos restantes autores ou ascendentes.
+Tarefas, intervenções, agenda e guiões usam estado/eventos da integração atual,
+com revisão, autoria e idempotência. A agenda é bilateral; confirmar só pela
+outra parte, verificar conflitos e projetar o mesmo evento para os participantes
+no calendário existente. Reagendar preserva o evento atual até novo acordo;
+cancelamentos e reaberturas mantêm histórico. Guiões encerrados só se alteram
+com reabertura justificada. Convites e mensagens são preparados para copiar;
+nenhum envio automático. Lembretes configurados são do sino; o push semanal
+existente mantém as regras. Plano social reutiliza Marketing/stories, e a
+duplicação exige um TP direto real e atribuição da liderança, sem permissões
+implícitas sobre terceiros. Desenvolvimento de liderança tem ações e revisões,
+validação explícita e não altera patamares. Novos ciclos Core do plano revisto
+exigem validação da liderança, além dos limites e do início voluntário atuais.
+Correr `scripts/testes-integracao-orientada.ts --db`, integração/percursos/Core
+com `--db`, navegador de integração normal e `--orientado`, regressões de
+calendário, pesquisa, mentor, Onboarding, Jornada, sino e nova área, typecheck e
+build; BD e navegadores de teste isolados, sem envios nem dados reais fictícios.
+
 Por indicação seguinte de 30/12/2026, retirar do sino os avisos das 22 formações
 da importação inicial Zoom e das previsões que substituíram, preservando os
 registos e sem confirmar leituras. A fonte inicial tem `visivel=false`; os

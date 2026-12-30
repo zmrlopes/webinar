@@ -11,6 +11,7 @@ import type { Periodo } from "./dashboard-sincronizar";
 import { periodosCoreForaPrazo, PREFIXO_RESULTADO_TARDIO } from "./core-rank-fora-prazo";
 import { atividadePartilhadaCore } from "./atividade-partilhada-core";
 import { estadoIndividual, type EventoIndividual } from "./percursos-individuais";
+import type { EstadoIntegracao } from "./integracao-tp";
 
 const PREFIXO = `dashboard2027:core-rank:${demo}:evento:`;
 const atorEmail = (a: AtorOnboarding) => a.admin ? "admin" : a.email.trim().toLowerCase();
@@ -98,6 +99,10 @@ export async function guardarPercursoCore(ator: AtorOnboarding, valor: unknown):
     let ordemInicial: number | undefined;
     if (pedido.acao === "iniciar") {
       if (papel !== "tp") throw new ErroPercursoCore("O próprio TP inicia o seu percurso.", 403);
+      const ficha = (await q.query<{ valor: EstadoIntegracao }>("select valor from dashboard_config where chave = $1 for share", [`dashboard2027:integracao:${demo}:estado:v1`])).rows[0]?.valor?.orientacao;
+      if (ficha?.escolha && (ficha.escolha.opcao !== "ambos" || ficha.escolha.estado !== "ativo")) throw new ErroPercursoCore("Confirma a opção Vendas + liderança no teu plano pessoal antes de aderir.", 409);
+      if (ficha?.dependenciasAtivas && !ficha.escolha && !estadoIndividual(await individuaisCore(q)).entrada?.construirEquipa) throw new ErroPercursoCore("Confirma a opção Vendas + liderança no teu plano pessoal antes de aderir.", 409);
+      if (ficha?.dependenciasAtivas && inicio && ficha.cicloCoreAutorizado !== inicio.id) throw new ErroPercursoCore("A liderança precisa de validar o próximo ciclo. O prazo anterior mantém-se.", 409);
       if (pedido.anteriorId !== (inicio?.id ?? null) || !podeIniciar(eventos, hoje)) throw new ErroPercursoCore("Já existe um percurso em curso. Se o concluíste hoje, o próximo pode começar amanhã para não repetir resultados do mesmo dia.", 409);
     } else {
       const inicioPedido = eventos.find(e => e.id === pedido.percursoId && e.pedido.acao === "iniciar");

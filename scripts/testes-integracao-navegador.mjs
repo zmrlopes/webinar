@@ -7,12 +7,14 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
 import { aplicarPedidoIntegracao, COMPETENCIAS_INTEGRACAO, estadoInicialIntegracao, MODELO_INTEGRACAO, resumoIntegracao } from "../src/lib/integracao-tp.ts";
+import { acoesIntervencao, proximasAcoesIntegracao } from "../src/lib/integracao-orientada.ts";
+const testarOrientacao = process.argv.includes("--orientado");
 const base = "http://127.0.0.1:3054", depuracao = "http://127.0.0.1:9444", perfil = await mkdtemp(join(tmpdir(), "codex-integracao-"));
 const hoje = "2026-12-28", autor = { email: demo, nome: "Mentor de teste", papel: "mentor" };
 const contas = new Map([["tp-a@example.test", { nome: "TP A", estado: estadoInicialIntegracao(), eventos: [] }], ["tp-b@example.test", { nome: "TP B", estado: estadoInicialIntegracao(), eventos: [] }], [demo, { nome: "TP próprio", estado: estadoInicialIntegracao(), eventos: [] }]]);
 let numero = 0, ws, chrome, servidor; const pendentes = new Map(), erros = [];
 function aplicar(email, acao, dados, papel = "mentor", pedido) {
-  const conta = contas.get(email), resultado = aplicarPedidoIntegracao(conta.estado, pedido ?? { acao, dados, revisao: conta.estado.revisao, idPedido: crypto.randomUUID() }, { ...autor, papel }, new Date(hoje + "T12:00:00Z"));
+  const conta = contas.get(email), resultado = aplicarPedidoIntegracao(conta.estado, pedido ?? { acao, dados, revisao: conta.estado.revisao, idPedido: crypto.randomUUID() }, { ...autor, papel }, new Date(hoje + "T12:00:00Z"), { tp: email, mentor: email === demo ? "mentor@example.test" : demo, primeiroTP: "tp-a@example.test" });
   conta.estado = resultado.estado; conta.eventos.unshift(resultado.evento);
 }
 for (const email of contas.keys()) aplicar(email, "iniciar", { inicio: hoje });
@@ -22,6 +24,7 @@ function ficha(email, admin = false) {
   const c = contas.get(email), papel = admin ? "admin" : email === demo ? "tp" : "mentor", estado = structuredClone(c.estado);
   estado.notas = estado.notas.filter(n => !n.privada || admin);
   return { conta: { email, nome: c.nome, dataRegisto: hoje }, papel, mentor: demo, hoje, estado, resumo: resumoIntegracao(estado, hoje), historicoAnterior: false, acessoOnboardingAnterior: false,
+    orientacaoAutorizada: testarOrientacao, opcaoPlano: estado.orientacao?.escolha?.opcao ?? "vendas", proximasAcoes: proximasAcoesIntegracao(estado, papel), acoesIntervencao: acoesIntervencao(estado), entradaPlano: { motivacao: "Aprender", objetivo: "Ganhar autonomia", disponibilidade: 5, dificuldades: "Pesquisa", blocos: "Tarde", apoio: "Exercício" },
     legado: { feitos: [], feitosMentor: [], automaticos: [], atualizadoEm: null, progressoTP: { feitos: [], sessao1Concluida: false, sessao2Concluida: false, atualizadoEm: null } }, eventos: c.eventos.filter(e => !e.privada || admin), percursos: null };
 }
 function cdp(method, params = {}) {
@@ -30,7 +33,7 @@ function cdp(method, params = {}) {
 async function avaliar(expression) { const r = await cdp("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; }
 async function esperar(consulta, mensagem) { const fim = Date.now() + 20000; while (Date.now() < fim) { if (await consulta()) return; await new Promise(r => setTimeout(r, 100)); } throw Error(mensagem); }
 async function clicar(texto, raiz = "document") { await avaliar(`(() => {const b=[...${raiz}.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(texto)});if(!b)throw Error('Botão em falta: '+${JSON.stringify(texto)});b.click();})()`); }
-async function preencher(seletor, valor) { await avaliar(`(() => {const e=document.querySelector(${JSON.stringify(seletor)});if(!e)throw Error('Campo em falta');Object.getOwnPropertyDescriptor(e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(valor)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`); }
+async function preencher(seletor, valor) { await avaliar(`(() => {const e=document.querySelector(${JSON.stringify(seletor)});if(!e)throw Error('Campo em falta');Object.getOwnPropertyDescriptor(e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(valor)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`); }
 async function abrir(email) { await esperar(() => avaliar(`!!document.querySelector('button[aria-label="Abrir ficha de ${contas.get(email).nome}"]')`), "Não apareceu o cartão do TP."); await avaliar(`document.querySelector('button[aria-label="Abrir ficha de ${contas.get(email).nome}"]').click()`); await esperar(() => avaliar(`!!document.querySelector('[data-ficha-integracao="${email}"]')`), "Não abriu a ficha individual."); }
 async function navegar(caminho) { await cdp("Page.navigate", { url: base + caminho }); }
 async function responder({ requestId, request }) {
@@ -42,6 +45,7 @@ async function responder({ requestId, request }) {
     if (caminho === "/api/consultor/nova-area") dados = { nome: "Mentor de teste", jornada: null, linkGrupoWelcomeAboard: "", linkPartilha: null, upline: null, welcomeAboard: null, proximoWebinar: null, proximasFormacoes: [], primeirosPassos: { feitos: [], guardado: true }, avisos: [], erroAvisos: false, acessoBlackfriday: false };
     else if (caminho.endsWith("/acoes-obrigatorias")) dados = { pendentes: [] };
     else if (caminho.endsWith("/informacoes")) dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos: [], naoLidos: 0, pendentes: 0, fontesIndisponiveis: [] };
+    else if (caminho.endsWith("/calendario")) dados = { mes: corpo.mes, acontecimentos: [], presenciais: [], proximos: [], forum: {} };
     else if (caminho.endsWith("/integracao")) {
       if (!corpo.tpEmail) dados = lista(admin);
       else {
@@ -49,7 +53,7 @@ async function responder({ requestId, request }) {
           try { aplicar(corpo.tpEmail, "", {}, admin ? "admin" : corpo.tpEmail === demo ? "tp" : "mentor", corpo.pedido); }
           catch (e) { status = e.status ?? 400; dados = { erro: e.message }; }
         }
-        if (status === 200) dados = corpo.acao === "resumo" ? { iniciado: true, alertas: false, resumo: resumoIntegracao(contas.get(corpo.tpEmail).estado, hoje) } : ficha(corpo.tpEmail, admin);
+        if (status === 200) dados = corpo.acao === "resumo" ? { iniciado: true, alertas: false, resumo: resumoIntegracao(contas.get(corpo.tpEmail).estado, hoje), proximasAcoes: proximasAcoesIntegracao(contas.get(corpo.tpEmail).estado, "tp"), opcaoPlano: contas.get(corpo.tpEmail).estado.orientacao?.escolha?.opcao ?? "vendas", escolhaDefinida: true } : ficha(corpo.tpEmail, admin);
       }
     } else { status = 503; dados = { erro: "Fonte fora deste ensaio isolado." }; }
     await cdp("Fetch.fulfillRequest", { requestId, responseCode: status, responseHeaders: [{ name: "Content-Type", value: "application/json" }], body: Buffer.from(JSON.stringify(dados)).toString("base64") });
@@ -69,6 +73,35 @@ try {
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.origin===${JSON.stringify(base)})localStorage.setItem('backoffice-consultor-email',${JSON.stringify(demo)});` });
   await navegar("/consultor/nova-area?seccao=mentor-checklist");
+  if (testarOrientacao) {
+    const propria = "/consultor/nova-area?seccao=mentor-checklist&tp=" + encodeURIComponent(demo);
+    async function formulario(botao) { await esperar(() => avaliar(`[...document.querySelectorAll('[data-plano-orientado] form button')].some(b=>b.textContent.trim()===${JSON.stringify(botao)}&&!b.disabled)`), "O pedido anterior ainda nao terminou ou o formulario nao esta disponivel."); await avaliar(`(() => {const b=[...document.querySelectorAll('[data-plano-orientado] form button')].find(b=>b.textContent.trim()===${JSON.stringify(botao)});if(!b)throw Error('Formulário em falta: '+${JSON.stringify(botao)});window.formPlano=b.closest('form');let p=b.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement;}window.formPlano.scrollIntoView({block:'center'});})()`); }
+    async function campoPlano(nome, valor) { await avaliar(`window.formPlano.querySelector('[name="${nome}"]').setAttribute('data-campo-plano','ativo')`); await preencher('[data-campo-plano=ativo]', valor); await avaliar("document.querySelector('[data-campo-plano=ativo]').removeAttribute('data-campo-plano')"); }
+    async function guardarPlano() { await avaliar("window.formPlano.requestSubmit()"); }
+    await navegar(propria); await esperar(() => avaliar("!!document.querySelector('[data-plano-orientado]')"), "O novo plano não apareceu.");
+    await formulario("Confirmar o meu percurso"); await campoPlano("opcao", "ambos"); await campoPlano("motivo", "Escolhi vendas e liderança com o mentor"); await guardarPlano();
+    await esperar(() => contas.get(demo).estado.orientacao?.escolha?.opcao === "ambos", "Não guardou a opção de liderança.");
+    await formulario("Confirmar o meu compromisso"); assert.equal(await avaliar("window.formPlano.querySelector('[name=objetivo]').value"), "Ganhar autonomia", "Reutiliza o questionário, sem pedir tudo de novo");
+    await campoPlano("prazo", "2027-02-20"); await guardarPlano(); await esperar(() => !!contas.get(demo).estado.orientacao?.compromisso?.confirmado, "Não confirmou o compromisso.");
+    await formulario("Partilhar disponibilidades"); await campoPlano("opcao1", "2027-01-05T10:00"); await campoPlano("opcao2", "2027-01-06T11:00"); await guardarPlano();
+    await esperar(() => contas.get(demo).estado.orientacao?.agenda["reuniao-1"]?.opcoes.length === 2, "Não partilhou duas disponibilidades.");
+    const idReuniao = contas.get(demo).estado.orientacao.agenda["reuniao-1"].id;
+    await navegar("/admin/acompanhamento"); await abrir(demo); await esperar(() => avaliar("!!document.querySelector('[data-plano-orientado]')"), "A vista admin perdeu o plano.");
+    await formulario("Propor horário à outra parte"); await campoPlano("proposta", "2027-01-05T10:00"); await campoPlano("motivo", "Escolhi o primeiro horário proposto"); await guardarPlano();
+    await esperar(() => contas.get(demo).estado.orientacao.agenda["reuniao-1"].estado === "proposta", "Não guardou a proposta do mentor.");
+    await navegar(propria); await esperar(() => avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent.includes('Concordo com este horário'))"), "O TP não recebeu a proposta.");
+    await clicar("Concordo com este horário · confirmar reunião"); await esperar(() => contas.get(demo).estado.orientacao.agenda["reuniao-1"].estado === "confirmada", "Não confirmou pela outra parte.");
+    assert.equal(contas.get(demo).estado.orientacao.agenda["reuniao-1"].id, idReuniao); assert.equal(contas.get(demo).estado.inicio, hoje);
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    assert(await avaliar("document.documentElement.scrollWidth<=innerWidth+1"), "O plano não cabe no telemóvel.");
+    await navegar("/consultor/nova-area?seccao=inicio"); await esperar(() => avaliar("!!document.querySelector('[data-proxima-acao=movel]')&&!!document.querySelector('[data-calendario-simplificado]')"), "A próxima ação não apareceu no Início.");
+    assert(await avaliar("(() => {const c=document.querySelector('[data-calendario-simplificado]').getBoundingClientRect(),a=document.querySelector('[data-proxima-acao=movel]').getBoundingClientRect();return a.top>=c.bottom-1&&getComputedStyle(document.querySelector('[data-proxima-acao=pc]')).display==='none'})()"), "No telemóvel a ação deve ficar após o calendário.");
+    const movel = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }); await writeFile(join(tmpdir(), "orientacao-proxima-acao-mobile.png"), Buffer.from(movel.data, "base64"));
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+    assert(await avaliar("(() => {const a=document.querySelector('[data-proxima-acao=pc]'),j=a.previousElementSibling;return a.getBoundingClientRect().left>=j.getBoundingClientRect().right&&getComputedStyle(document.querySelector('[data-proxima-acao=movel]')).display==='none'})()"), "No computador a ação deve ficar junto à Jornada.");
+    assert.equal(contas.get("tp-b@example.test").estado.orientacao, undefined, "O trabalho de um TP não altera outro"); assert.deepEqual(erros, []);
+    console.log("OK Chrome orientação: escolha dinâmica, compromisso preenchido pelo questionário, disponibilidade e concordância bilateral, ID e início preservados, ações após calendário no telemóvel/junto à Jornada no PC, isolamento entre fichas. APIs fictícias, sem BD ou envios.");
+  } else {
   await esperar(() => avaliar("document.querySelectorAll('button[aria-label^=\"Abrir ficha de\"]').length === 2"), "A lista do mentor não apareceu.");
   await preencher('input[placeholder="Nome ou email"]', "TP"); await abrir("tp-a@example.test");
   const raizA = `document.querySelector('[data-ficha-integracao="tp-a@example.test"]')`;
@@ -114,6 +147,7 @@ try {
   await clicar("Competências"); assert(await avaliar("[...document.querySelectorAll('button')].some(b=>b.textContent==='Guardar avaliação')"));
   assert.deepEqual(erros, []);
   console.log("OK Chrome: duas fichas independentes, sete etapas, fecho automático/próxima etapa, pesquisa preservada, conclusão fora de ativos, percursos separados, reabertura e recálculo, sessão TP e admin, notas privadas e telemóvel sem deslocação horizontal. APIs simuladas; sem BD ou envios.");
+  }
 } finally {
   if (ws?.readyState === WebSocket.OPEN) { try { await cdp("Browser.close"); } catch {} ws.close(); }
   for (const p of pendentes.values()) { clearTimeout(p.timer); p.resolve({}); } pendentes.clear(); servidor?.kill(); chrome?.kill();

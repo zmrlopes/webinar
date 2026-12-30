@@ -45,8 +45,9 @@ async function main() {
   const documentoId = "00000000-0000-4000-8000-000000000001";
   let semMembro = false, fonteEmErro = "";
   pool.query = (async (sql: string, args: unknown[] = []) => {
-    assert(sql.trim().startsWith("select"), "A pesquisa é só de leitura e não altera dados ou quotas de IA");
+    assert(/^(select|with)\b/.test(sql.trim()), "A pesquisa é só de leitura e não altera dados ou quotas de IA");
     consultas.push({ sql, args });
+    if (sql.startsWith("with configuracao as")) return { rows: [] };
     if (fonteEmErro && sql.includes(fonteEmErro)) throw Error("Falha simulada");
     if (sql.includes("from equipa_afiliados")) return { rows: semMembro ? [] : [{ nome: "TP teste" }] };
     if (sql.includes("starts_with(chave")) return { rows: [

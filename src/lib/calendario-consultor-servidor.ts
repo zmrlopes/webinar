@@ -9,6 +9,7 @@ import { aplicarDetalhesCalendario } from "./calendario-detalhes-servidor";
 import { complementarCalendarioSara } from "./calendario-sara-2027";
 import { retiradasCalendarioSara } from "./calendario-sara-servidor";
 import { temDashboard2027 } from "./dashboard-tp-2027";
+import { reunioesAcompanhamentoCalendario } from "./integracao-agenda-servidor";
 
 export interface SessaoCalendario {
   id: string; titulo: string; tipo: string; publico_para_leads: boolean;
@@ -46,7 +47,7 @@ export function acontecimentosExternas(externas: ExternaCalendario[]): Acontecim
 
 /** Mesmas fontes e destinatários do calendário completo, sem depender do mês escolhido. */
 export async function obterProximosCompromissos(email: string, forumDoMes: AcontecimentoCalendario[], agora = new Date(), todos = false): Promise<AcontecimentoCalendario[]> {
-  const [sessoes, externas, forum, retiradas] = await Promise.all([
+  const [sessoes, externas, forum, retiradas, reunioes] = await Promise.all([
     db().query<SessaoCalendario>(
       `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
          starts_with(coalesce(w.sessao_externa_id,''), 'zoom-proprio:') as zoom_proprio,
@@ -65,6 +66,7 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
        where sessao_externa_em >= $1::timestamptz order by sessao_externa_em, id`, [agora.toISOString()]),
     listarFormacoesForumFuturas(true, agora.getTime()),
     retiradasCalendarioSara(email),
+    reunioesAcompanhamentoCalendario(email),
   ]);
   const encontros = eventosPresenciais2027(diaEmPortugal(agora));
   const online = Array.from({ length: 12 }, (_, i) => eventosEquipa2027(`2027-${String(i + 1).padStart(2, "0")}`))
@@ -73,7 +75,7 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
   return aplicarDetalhesCalendario(email, semIdentificadoresZoom(proximosCompromissos(complementarCalendarioSara(email, [
     ...acontecimentosSessoes(sessoes.rows),
     ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas, temDashboard2027(email)),
-    ...encontros, ...online,
+    ...encontros, ...online, ...reunioes,
   ], { retiradas }), agora, todos ? Number.MAX_SAFE_INTEGER : 4)));
 }
 

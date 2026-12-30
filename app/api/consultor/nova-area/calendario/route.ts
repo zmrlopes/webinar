@@ -33,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
   if (compacto && !temDashboard2027(email)) return NextResponse.json({ erro: "Este resumo ainda está em teste." }, { status: 403 });
   try {
     const inicio = `${mes}-01`, fim = `${mudarMes(mes, 1)}-01`;
-    const [sessoes, externas, forum, retiradas] = await Promise.all([
+    const [sessoes, externas, forum, retiradas, reunioes] = await Promise.all([
       db().query<SessaoCalendario>(
         `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
            starts_with(coalesce(w.sessao_externa_id,''), 'zoom-proprio:') as zoom_proprio,
@@ -57,8 +57,10 @@ export async function POST(request: Request): Promise<Response> {
       ),
       obterCalendarioForum(mes),
       retiradasCalendarioSara(email),
+      reunioesAcompanhamentoCalendario(email, mes),
     ]);
     const acontecimentos: AcontecimentoCalendario[] = [
+      ...reunioes,
       ...acontecimentosSessoes(sessoes.rows),
       ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), forum.formacoes, temDashboard2027(email)),
     ];
@@ -86,3 +88,4 @@ export async function POST(request: Request): Promise<Response> {
     return NextResponse.json({ erro: "Não foi possível carregar o calendário. Tenta novamente." }, { status: 500 });
   }
 }
+import { reunioesAcompanhamentoCalendario } from "@/lib/integracao-agenda-servidor";

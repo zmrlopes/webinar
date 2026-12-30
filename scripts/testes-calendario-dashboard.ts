@@ -59,8 +59,9 @@ async function main() {
     { id: "manual", titulo: "Core Rank - Registos", tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date("2027-01-20T21:00:00Z"), duracao_minutos: 90, inscrito: true, tem_acesso_zoom: true, zoom_proprio: true, zoom_reuniao_id: "12345678901" },
   ];
   pool.query = (async (sql: string, args: unknown[] = []) => {
-    assert(sql.trim().startsWith("select"), "Leituras do calendário não gravam inscrições nem enviam comunicações");
+    assert(/^(select|with)\b/.test(sql.trim()), "Leituras do calendário não gravam inscrições nem enviam comunicações");
     consultas.push({ sql, args });
+    if (sql.startsWith("with configuracao as")) return { rows: [] };
     if (sql.includes("from equipa_afiliados")) return { rows: args[0] === fora ? [] : [{ email: args[0], nome: "TP" }] };
     if (sql.includes("chave = any($1::text[])")) return { rows: [] };
     if (args[0] === CHAVE_SESSOES_INICIAIS_ZOOM) return { rows: referenciaZoom ? [{ valor: { sessoes: ["sessao-manual"] } }] : [] };

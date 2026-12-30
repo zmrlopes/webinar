@@ -5,12 +5,14 @@ import type { SeccaoNovaArea } from "@/lib/consultor-navegacao";
 import { usePainelPiloto } from "./use-painel-piloto";
 import s from "./onboarding-acompanhamento.module.css";
 import c from "./marketing.module.css";
+import { PlanoSocialMarketing } from "./plano-orientado";
 export function MarketingPiloto({ email, abrir, abrirComunicado }: { email: string; abrir: (s: SeccaoNovaArea) => void; abrirComunicado: (id: number) => void }) {
   const { dados, erro, aCarregar, carregar } = usePainelPiloto<DadosMarketing>("/api/consultor/nova-area/marketing", email);
   const [cache, setCache] = useState<DadosMarketing | null>(null), [consulta, setConsulta] = useState(""), [categoria, setCategoria] = useState("");
   useEffect(() => { if (dados) setCache(v => juntarMarketing(v, dados)); else setCache(null); }, [dados]);
   const itens = filtrarMarketing(cache?.itens ?? [], consulta, categoria);
   return <section className={s.raiz} aria-label="Promoções e recursos de marketing"><header className={s.intro}><div><span className={s.etiqueta}>PROMOÇÕES E MARKETING</span><h1>Recursos para comunicar<span>.</span></h1><p>Encontra campanhas publicadas, materiais, guiões e formações de marketing da equipa.</p></div></header>
+    <PlanoSocialMarketing email={email} />
     <div className={c.ferramentas}><button onClick={() => abrir("reservas")}><strong>Criar templates</strong><span>Prepara uma publicação com as ferramentas existentes →</span></button><button onClick={() => abrir("calendario-criativo")}><strong>Calendário criativo</strong><span>Consulta as ideias de conteúdos →</span></button></div>
     <div className={c.filtros}><label>Pesquisar materiais<input type="search" value={consulta} onChange={e => setConsulta(e.target.value)} placeholder="Instagram, Canva, campanha, guião…" /></label><label>Categoria<select value={categoria} onChange={e => setCategoria(e.target.value)}><option value="">Todas</option>{Object.entries(CATEGORIAS_MARKETING).map(([id, titulo]) => <option key={id} value={id}>{titulo}</option>)}</select></label><button onClick={() => void carregar()}>Atualizar</button></div>
     {erro && <p className={s.erro} role="alert">{erro}</p>}{!!cache?.fontesIndisponiveis.length && <div className={s.erro} role="alert"><p>Consulta incompleta: {cache.fontesIndisponiveis.join(", ")}. Os últimos materiais consultados dessas fontes mantêm-se visíveis.</p><button onClick={() => void carregar()}>Tentar novamente</button></div>}

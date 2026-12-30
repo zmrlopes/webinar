@@ -11,6 +11,8 @@ import { limparPrimeirosPassos, migrarPrimeirosPassosAnteriores } from "./primei
 import { aplicarPedidoIntegracao, ErroIntegracao, estadoInicialIntegracao, MODELO_INTEGRACAO, resumoIntegracao, sincronizarTarefasIntegracao, validarPedidoIntegracao, type AutorIntegracao, type EstadoIntegracao, type EventoIntegracao } from "./integracao-tp";
 import type { AtorOnboarding } from "./onboarding-tp-servidor";
 import { TITULO_WELCOME_ABOARD } from "./webinars";
+import { ACOES_ORIENTADAS, acoesIntervencao, ErroOrientacao, orientacaoDoEstado, proximasAcoesIntegracao } from "./integracao-orientada";
+import { verificarConflitoAgenda } from "./integracao-agenda-servidor";
 
 type Q = Pick<PoolClient, "query">;
 const prefixo = (tp: string) => `dashboard2027:integracao:${tp}:`;
@@ -36,7 +38,8 @@ async function contexto(ator: AtorOnboarding, tp: string, q: Q, bloquear = false
   if ((!proprio && !gerir) || (proprio && email !== demo)) throw new ErroIntegracao("Não tens acesso a esta ficha. A relação atual é verificada no servidor.", 403);
   if (bloquear && !ator.admin) await q.query("select email from equipa_afiliados where email = $1 for share", [email]);
   const autor: AutorIntegracao = { email, nome: ator.admin ? "Administração" : conta.nome_ator ?? email, papel: ator.admin ? "admin" : proprio ? "tp" : "mentor" };
-  return { conta, estado, autor, gerir, mentor: atribuido ?? conta.upline_email };
+  const primeiroDireto = estado.orientacao?.dependenciasAtivas ? !!(await q.query<{ tem: boolean }>("select exists(select 1 from equipa_afiliados where upline_email = $1 and email <> $1) as tem", [tp])).rows[0]?.tem : false;
+  return { conta, estado, autor, gerir, mentor: atribuido ?? conta.upline_email, individual, primeiroDireto };
 }
 async function legado(q: Q, tp: string, mentor: string | null, ator: AtorOnboarding) {
   // As antigas marcas são privadas por mentor. Uma mudança não as expõe ao novo mentor.
@@ -66,13 +69,25 @@ export async function consultarIntegracao(ator: AtorOnboarding, tp: string, comP
     const eventos = (await q.query<{ valor: EventoIntegracao }>("select valor from dashboard_config where starts_with(chave, $1) order by (valor->'pedido'->>'revisao')::bigint desc", [prefixo(tp) + "evento:"])).rows.map(r => r.valor);
     const historico = historicoAnterior(c.conta, c.estado, antigo), hoje = dataLisboa();
     const estado = sincronizarTarefasIntegracao(c.estado, antigo);
+    const responsavel = !!ator.admin || emailAtor(ator) === tp || emailAtor(ator) === c.mentor;
+    const orientacao = orientacaoDoEstado(estado);
+    const opcao = orientacao.escolha?.opcao ?? (c.individual?.entrada?.construirEquipa ? "ambos" : "vendas");
+    if (!responsavel) delete estado.orientacao;
+    else if (estado.orientacao) estado.orientacao.guioes = Object.fromEntries(Object.entries(orientacao.guioes).flatMap(([id, g]) => {
+      if (ator.admin || g.autor === emailAtor(ator)) return [[id, g]];
+      return g.concluidoEm ? [[id, { ...g, preparacao: "", blocos: {}, checks: [] }]] : [];
+    }));
     estado.notas = estado.notas.filter(n => !n.privada || !!ator.admin || n.autor === emailAtor(ator));
-    const visiveis = eventos.filter(e => !e.privada || !!ator.admin || e.autor.email === emailAtor(ator));
+    const visiveis = eventos.filter(e => (!ACOES_ORIENTADAS.includes(e.pedido.acao) || responsavel) && (!e.privada || !!ator.admin || e.autor.email === emailAtor(ator)));
     await q.query("commit");
     q.release(); libertado = true;
+    const percursos = tp === demo && comPercursos ? await consultarIndividual(ator) : null;
+    const acoes = acoesIntervencao(estado, hoje, { questionarioRevisao: c.individual?.revisaoEntrada, primeiroTP: c.primeiroDireto ? "primeiro-direto" : null, missaoConcluida: percursos?.missao?.concluida });
     return { conta: { email: tp, nome: c.conta.nome, dataRegisto: c.conta.data_registo }, papel: c.autor.papel, mentor: c.mentor, hoje, estado, resumo: resumoIntegracao(estado, hoje, historico), historicoAnterior: historico,
-      legado: antigo, eventos: visiveis, acessoOnboardingAnterior: !!ator.admin || emailAtor(ator) === tp || emailAtor(ator) === c.conta.upline_email,
-      ...(tp === demo && comPercursos ? { percursos: await consultarIndividual(ator) } : { percursos: null }) };
+      legado: antigo, eventos: visiveis, orientacaoAutorizada: responsavel, opcaoPlano: responsavel ? opcao : undefined, proximasAcoes: responsavel ? proximasAcoesIntegracao(estado, c.autor.papel, opcao) : [],
+      acoesIntervencao: responsavel && c.autor.papel !== "tp" ? acoes : [], entradaPlano: responsavel ? c.individual?.entrada ?? null : null,
+      acessoOnboardingAnterior: !!ator.admin || emailAtor(ator) === tp || emailAtor(ator) === c.conta.upline_email,
+      percursos };
   } catch (e) { if (!libertado) await q.query("rollback").catch(() => {}); throw e; } finally { if (!libertado) q.release(); }
 }
 export type DadosFichaIntegracao = Awaited<ReturnType<typeof consultarIntegracao>>;
@@ -84,12 +99,15 @@ export async function guardarIntegracao(ator: AtorOnboarding, tp: string, valor:
     if (tp === demo) await q.query("select pg_advisory_xact_lock(hashtext($1))", [PREFIXO_INDIVIDUAL]);
     await q.query("select pg_advisory_xact_lock(hashtext($1))", [prefixo(tp)]);
     const c = await contexto(ator, tp, q, true);
+    if (ACOES_ORIENTADAS.includes(pedido.acao) && !ator.admin && c.autor.papel !== "tp" && emailAtor(ator) !== c.mentor) throw new ErroIntegracao("Só o mentor responsável atual atua neste plano partilhado.", 403);
+    if (pedido.acao === "tarefa" && /^(social-|lideranca-|guiao:)/.test(String(pedido.dados.id)) && !ator.admin && c.autor.papel === "mentor" && emailAtor(ator) !== c.mentor) throw new ErroIntegracao("Só o mentor responsável atual revê estas ações.", 403);
     if (c.estado.inicio) c.estado = sincronizarTarefasIntegracao(c.estado, await legado(q, tp, c.mentor, ator));
     const anterior = (await q.query<{ valor: EventoIntegracao }>("select valor from dashboard_config where chave = $1", [prefixo(tp) + "evento:" + pedido.idPedido])).rows[0]?.valor;
     if (anterior) {
       if (anterior.autor.email !== c.autor.email || !isDeepStrictEqual(anterior.pedido, pedido)) throw new ErroIntegracao("Este identificador já foi usado noutro pedido.", 409);
       await q.query("commit"); return;
     }
+    if (pedido.acao === "reuniao" && c.estado.orientacao?.dependenciasAtivas) throw new ErroIntegracao("Usa a agenda bilateral para marcar e o guião para encerrar esta reunião. O histórico anterior mantém-se.", 409);
     if (pedido.acao === "iniciar") {
       if (c.conta.data_registo && typeof pedido.dados.inicio === "string" && pedido.dados.inicio < c.conta.data_registo) throw new ErroIntegracao("O início não pode ser anterior à entrada do TP na equipa.");
       const antigo = await legado(q, tp, c.mentor, ator);
@@ -108,7 +126,22 @@ export async function guardarIntegracao(ator: AtorOnboarding, tp: string, valor:
       const catalogo = await listarFormacoesIndividual();
       if (!catalogo.formacoes.some(f => f.id === pedido.dados.formacaoId)) throw new ErroIntegracao(catalogo.fontesIndisponiveis.length ? "Não foi possível verificar a formação. Tenta novamente." : "Esta formação já não está disponível.", catalogo.fontesIndisponiveis.length ? 503 : 400);
     }
-    const resultado = aplicarPedidoIntegracao(c.estado, pedido, c.autor);
+    let primeiroTP: string | null = null;
+    if (pedido.acao === "atribuir-duplicacao") {
+      const vinculo = await q.query<{ email: string }>("select email from equipa_afiliados where email = $1 and upline_email = $2 for share", [pedido.dados.tp, tp]);
+      primeiroTP = vinculo.rows[0]?.email ?? null;
+    }
+    let missaoConcluida = false;
+    if (pedido.acao === "intervencao" && pedido.dados.id === "reconhecimento:missao") {
+      const fonte = await q.query<{ vendas: string | number | null }>("select vendas from equipa_afiliados where email = $1 for share", [tp]);
+      missaoConcluida = fonte.rows[0]?.vendas !== null && fonte.rows[0]?.vendas !== undefined && Number(fonte.rows[0].vendas) >= 15000;
+    }
+    const resultado = aplicarPedidoIntegracao(c.estado, pedido, c.autor, new Date(), { tp, mentor: c.mentor, primeiroTP, opcao: c.individual?.entrada?.construirEquipa ? "ambos" : "vendas",
+      acoes: acoesIntervencao(c.estado, dataLisboa(), { questionarioRevisao: c.individual?.revisaoEntrada, primeiroTP: c.primeiroDireto ? "primeiro-direto" : null, missaoConcluida }) });
+    if (pedido.acao === "agenda-confirmar") {
+      if (!c.mentor || !(await q.query("select email from equipa_afiliados where email = $1 for share", [c.mentor])).rows.length) throw new ErroIntegracao("O mentor atribuído já não está disponível na equipa. Pede uma nova atribuição.", 409);
+      await verificarConflitoAgenda(q, resultado.estado.orientacao!.agenda[String(pedido.dados.etapa)]!);
+    }
     if (pedido.acao === "iniciar") {
       const antigo = await legado(q, tp, c.mentor, ator);
       for (const e of MODELO_INTEGRACAO) for (const t of e.tarefas) {
@@ -142,6 +175,7 @@ export async function listarIntegracoes(ator: AtorOnboarding) {
     const estado = conta.valor ?? estadoInicialIntegracao(), historico = !estado.inicio && (conta.legado || !!conta.data_registo && conta.data_registo < somarDias(dataLisboa(), -60));
     const resumo = resumoIntegracao(estado, dataLisboa(), historico);
     membros.push({ email: conta.email, nome: conta.nome, dataRegisto: conta.data_registo, mentor: estado.mentorAtribuido ?? conta.upline_email,
+      intervencoes: ator.admin || email === (estado.mentorAtribuido ?? conta.upline_email) ? acoesIntervencao(estado, dataLisboa(), { novo: !!conta.data_registo && conta.data_registo >= somarDias(dataLisboa(), -2) }) : [],
       atualizadoEm: estado.atualizadoEm, resumo, ativo: conta.estado === "ACTIVE", historico, missaoAtiva: false, coreAtivo: false,
       missaoValor: null as number | null, missaoAtualizadaEm: null as string | null });
   }
@@ -149,7 +183,10 @@ export async function listarIntegracoes(ator: AtorOnboarding) {
   const alvo = membros.find(m => m.email === demo);
   let percursosIndisponiveis = false;
   if (alvo) {
-    try { const ficha = await consultarIndividual(ator, false); alvo.mentor = ficha.mentor; alvo.missaoAtiva = !!ficha.missao?.inicio && !ficha.missao.concluida; alvo.coreAtivo = !!ficha.core.inicio && !ficha.core.concluido; alvo.missaoValor = ficha.missao?.vendas ?? null; alvo.missaoAtualizadaEm = ficha.missao?.atualizadoEm ?? null; }
+    try { const ficha = await consultarIndividual(ator, false); alvo.mentor = ficha.mentor; alvo.missaoAtiva = !!ficha.missao?.inicio && !ficha.missao.concluida; alvo.coreAtivo = !!ficha.core.inicio && !ficha.core.concluido; alvo.missaoValor = ficha.missao?.vendas ?? null; alvo.missaoAtualizadaEm = ficha.missao?.atualizadoEm ?? null;
+      const estadoAlvo = rows.find(r => r.email === demo)?.valor ?? estadoInicialIntegracao();
+      alvo.intervencoes = ator.admin || email === ficha.mentor ? acoesIntervencao(estadoAlvo, dataLisboa(), { questionarioRevisao: ficha.revisaoEntrada, missaoConcluida: ficha.missao?.concluida }) : [];
+    }
     catch (e) {
       if (e instanceof ErroIndividual && e.status === 403) membros.splice(membros.indexOf(alvo), 1);
       else percursosIndisponiveis = true;
@@ -160,7 +197,11 @@ export async function listarIntegracoes(ator: AtorOnboarding) {
 export type DadosListaIntegracao = Awaited<ReturnType<typeof listarIntegracoes>>;
 export async function resumirIntegracaoTP(ator: AtorOnboarding, tp: string) {
   const c = await contexto(ator, tp, db());
-  return { iniciado: !!c.estado.inicio, alertas: c.estado.alertas, resumo: resumoIntegracao(c.estado, dataLisboa()), atualizadoEm: c.estado.atualizadoEm };
+  const responsavel = !!ator.admin || emailAtor(ator) === tp || emailAtor(ator) === c.mentor;
+  return { iniciado: !!c.estado.inicio, alertas: c.estado.alertas, resumo: resumoIntegracao(c.estado, dataLisboa()), atualizadoEm: c.estado.atualizadoEm,
+    proximasAcoes: responsavel ? proximasAcoesIntegracao(c.estado, c.autor.papel, c.individual?.entrada?.construirEquipa ? "ambos" : "vendas") : [],
+    opcaoPlano: responsavel ? c.estado.orientacao?.escolha?.opcao ?? (c.individual?.entrada?.construirEquipa ? "ambos" : "vendas") : undefined,
+    escolhaDefinida: responsavel && !!(c.estado.orientacao?.escolha || c.individual?.entrada) };
 }
 export async function responderIntegracao(request: Request, admin = false) {
   const headers = { "Cache-Control": "private, no-store" };
@@ -176,7 +217,7 @@ export async function responderIntegracao(request: Request, admin = false) {
     if (c.acao !== "consultar") await guardarIntegracao(ator, tp, c.pedido);
     return Response.json(await consultarIntegracao(ator, tp), { headers });
   } catch (e) {
-    const conhecido = e instanceof ErroIntegracao || e instanceof ErroIndividual;
+    const conhecido = e instanceof ErroIntegracao || e instanceof ErroIndividual || e instanceof ErroOrientacao;
     return Response.json({ erro: conhecido ? e.message : "Não foi possível atualizar a ficha. Os dados guardados mantêm-se. Tenta novamente." }, { status: conhecido ? e.status : 503, headers });
   }
 }

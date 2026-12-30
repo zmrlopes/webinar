@@ -78,7 +78,7 @@ export async function guardarIndividual(ator: AtorOnboarding, valor: unknown) {
       await q.query("commit"); return;
     }
     if (["entrada", "atividade"].includes(pedido.acao) && !c.proprio) throw new ErroIndividual("Só o TP regista a sua atividade.", 403);
-    if (pedido.acao === "iniciar-missao" && !c.proprio && !ator.admin) throw new ErroIndividual("Só o TP ou o admin inicia a Missão 10K.", 403);
+    if (pedido.acao === "iniciar-missao" && !c.proprio && !ator.admin) throw new ErroIndividual("Só o TP ou o admin inicia a Missão 15K.", 403);
     if (["atribuir-tarefa", "nota-mentor"].includes(pedido.acao) && !c.gerir) throw new ErroIndividual("Só o mentor responsável ou o admin gere as tarefas e as revisões.", 403);
     if (pedido.acao === "configurar") {
       if (!c.gerir) throw new ErroIndividual("Configuração indisponível.", 403);
@@ -145,8 +145,8 @@ export async function consultarIndividual(ator: AtorOnboarding, comFormacoes = t
     const diasCore = estado.dias.filter(d => !!inicioCore && d.dia >= inicioCore && d.dia <= somarDias(inicioCore, 59));
     const diasMissao = estado.dias.filter(d => !!inicioMissao && d.dia >= inicioMissao && d.dia <= somarDias(inicioMissao, config.diasMissao - 1));
     const coreConcluido = !!coreResultados && coreResultados.vendas >= 5000 && coreResultados.novosTPs !== null && coreResultados.novosTPs >= 2;
-    const missaoConcluida = vendasOnboarding !== null && vendasOnboarding >= 10000;
-    const core = { inicio: inicioCore, fim: inicioCore ? somarDias(inicioCore, 59) : null, vendas: coreResultados?.vendas ?? null, tps: coreResultados?.novosTPs ?? null, atualizadoEm: coreResultados?.atualizadoEm ?? null, concluido: coreConcluido, foraPrazo: !coreConcluido && foraPrazo, resultadosTardios: tardio,
+    const missaoConcluida = vendasOnboarding !== null && vendasOnboarding >= 15000;
+    const core = { percursoId: coreInicio?.id ?? null, inicio: inicioCore, fim: inicioCore ? somarDias(inicioCore, 59) : null, vendas: coreResultados?.vendas ?? null, tps: coreResultados?.novosTPs ?? null, atualizadoEm: coreResultados?.atualizadoEm ?? null, concluido: coreConcluido, foraPrazo: !coreConcluido && foraPrazo, resultadosTardios: tardio,
       reportado: totaisDeclarados(diasCore), acompanhamento: !coreConcluido && foraPrazo ? { cor: "rosa" as const, estado: "Atingido fora do prazo", motivo: "As duas metas foram confirmadas numa recolha posterior aos 60 dias; o resultado no prazo mantém-se separado.", prioridade: 4, falhas: 0, avisarMentor: false, execucao: null } : avaliarAcompanhamento({ config, dias: diasCore, inicio: inicioCore, concluido: coreConcluido, vendas: coreResultados?.vendas ?? null, tps: coreResultados?.novosTPs, core: true, hoje }) };
     const missao = c.onboarding ? { inicio: inicioMissao, fim: inicioMissao ? somarDias(inicioMissao, config.diasMissao - 1) : null, dia: inicioMissao ? Math.max(0, diaPercurso(inicioMissao, hoje)) : null, vendas: vendasOnboarding,
       atualizadoEm: c.conta.atualizado_em?.toISOString() ?? null, concluida: missaoConcluida, grupoConcluido: vendasOnboarding !== null && vendasOnboarding >= 15000, reportado: totaisDeclarados(diasMissao),

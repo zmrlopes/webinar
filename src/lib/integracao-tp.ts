@@ -1,5 +1,6 @@
 import { dataLisboa, somarDias } from "./core-rank";
 import { uuidOnboarding } from "./onboarding-tp";
+import { ACOES_ORIENTADAS, aplicarOrientacao, tarefaOrientada, type OrientacaoIntegracao } from "./integracao-orientada";
 
 export type ResponsavelIntegracao = "mentor" | "tp" | "ambos";
 export type EstadoTarefaIntegracao = "por-fazer" | "em-curso" | "reportada" | "validada" | "a-corrigir" | "na";
@@ -24,7 +25,7 @@ export const MODELO_INTEGRACAO = [
     "20–30 min · Dashboard, app, comunicados e notificações. O TP abre a app e localiza um aviso.",
     "30–40 min · Calendário, formações, eventos e grupos. O TP encontra a próxima formação e evento e escolhe as formações prioritárias.",
     "40–50 min · Academia, MyOffice e site pessoal. O TP repete uma pesquisa básica sem efetuar reserva.",
-    "50–60 min · Objetivo Missão 10K, agenda e três compromissos com prazo; marcar a reunião do dia 7.",
+    "50–60 min · Objetivo Missão 15K, agenda e três compromissos com prazo; marcar a reunião do dia 7.",
   ], tarefas: [
     t("objetivos", "Rever motivação, objetivos, disponibilidade, experiência, receios e questionário.", "ambos"),
     t("negocio", "Explicar compromisso, apoio e regras oficiais do negócio, sem prometer ganhos.", "mentor"),
@@ -89,11 +90,12 @@ export const EXERCICIO_INTEGRACAO = "Dois adultos querem um city break de três 
 export const REGRA_INTEGRACAO = "Eu mostro. Fazemos em conjunto. Tu fazes. Eu observo e dou feedback. O objetivo é que consigas repetir sem mim.";
 export type PapelIntegracao = "tp" | "mentor" | "admin";
 export interface AutorIntegracao { email: string; nome: string; papel: PapelIntegracao }
-export interface TarefaIntegracao { id: string; etapa: string; titulo: string; instrucao: string; responsavel: ResponsavelIntegracao; prazo: string; formacaoId: string | null; estado: EstadoTarefaIntegracao; motivo: string; em: string | null; autor: string | null; personalizada: boolean }
+export interface TarefaIntegracao { id: string; etapa: string; titulo: string; instrucao: string; responsavel: ResponsavelIntegracao; prazo: string; formacaoId: string | null; estado: EstadoTarefaIntegracao; motivo: string; em: string | null; autor: string | null; personalizada: boolean; versao?: number }
 export interface ReuniaoIntegracao { etapa: string; prevista: string; realizada: string | null; estado: "marcada" | "realizada" | "reagendada" | "faltou"; resumo: string; feedback: string; bloqueios: string; acao: string; prazo: string; revisaoEm: string; observada: boolean; decisao: "" | "domina" | "reforco" | "disponibilidade"; mentor: string; revisadaEm?: string | null; revisaoNota?: string }
 export interface CompetenciaIntegracao { id: string; nivel: "por-aprender" | "com-ajuda" | "autonomo" | "na"; evidencia: string; reforco: string; em: string; autor: string }
 export interface BloqueioIntegracao { id: string; texto: string; urgente: boolean; resolvido: boolean; acao: string; revisaoEm: string; autor: string; em: string }
 export interface EstadoIntegracao {
+  orientacao?: OrientacaoIntegracao;
   modelo: 1; revisao: number; inicio: string | null; concluidaEm: string | null; pausada: { motivo: string; revisaoEm: string } | null;
   mentorAtribuido: string | null; alertas: boolean; tarefas: TarefaIntegracao[]; etapas: Record<string, { concluidaEm: string | null; autor: string | null }>;
   reunioes: Record<string, ReuniaoIntegracao>; competencias: Record<string, CompetenciaIntegracao>; bloqueios: BloqueioIntegracao[];
@@ -110,7 +112,7 @@ export function validarPedidoIntegracao(v: unknown): PedidoIntegracao {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new ErroIntegracao("Pedido inválido.");
   const p = v as PedidoIntegracao;
   if (!uuidOnboarding(p.idPedido) || !Number.isSafeInteger(p.revisao) || p.revisao < 0 || !p.dados || typeof p.dados !== "object" || Array.isArray(p.dados)
-    || !["iniciar", "tarefa", "adicionar-tarefa", "reuniao", "rever-acao", "concluir-etapa", "reabrir-etapa", "competencia", "bloqueio", "nota", "pausar", "retomar", "concluir", "reativar", "configurar"].includes(p.acao)) throw new ErroIntegracao("Atualiza a ficha e escolhe uma ação válida.");
+    || ![...ACOES_ORIENTADAS, "iniciar", "tarefa", "adicionar-tarefa", "reuniao", "rever-acao", "concluir-etapa", "reabrir-etapa", "competencia", "bloqueio", "nota", "pausar", "retomar", "concluir", "reativar", "configurar"].includes(p.acao)) throw new ErroIntegracao("Atualiza a ficha e escolhe uma ação válida.");
   if (Object.keys(p).some(k => !["idPedido", "revisao", "acao", "dados"].includes(k))) throw new ErroIntegracao("Campos de pedido inválidos.");
   if (JSON.stringify(p).length > 18000) throw new ErroIntegracao("O registo é demasiado longo.");
   return p;
@@ -121,14 +123,20 @@ const texto = (d: Record<string, unknown>, k: string, obrigatorio = true, max = 
 };
 const dia = (d: Record<string, unknown>, k: string) => { if (!diaIntegracaoValido(d[k])) throw new ErroIntegracao(`Escolhe uma data válida para ${k}.`); return d[k]; };
 const escolha = <T extends string>(v: unknown, valores: readonly T[]): T => { if (!valores.includes(v as T)) throw new ErroIntegracao("Escolhe uma opção válida."); return v as T; };
-export function aplicarPedidoIntegracao(anterior: EstadoIntegracao, p: PedidoIntegracao, autor: AutorIntegracao, agora = new Date()) {
+export function aplicarPedidoIntegracao(anterior: EstadoIntegracao, p: PedidoIntegracao, autor: AutorIntegracao, agora = new Date(), contexto?: Parameters<typeof aplicarOrientacao>[3]) {
   validarPedidoIntegracao(p);
   if (p.revisao !== anterior.revisao) throw new ErroIntegracao("A ficha foi atualizada por outra pessoa. Atualiza antes de guardar.", 409);
   const s = structuredClone(anterior), d = p.dados, em = agora.toISOString(), hoje = dataLisboa(agora), gestor = autor.papel !== "tp";
+  if (ACOES_ORIENTADAS.includes(p.acao)) {
+    const alteracao = aplicarOrientacao(s, p, autor, contexto ?? { tp: autor.email, mentor: gestor ? autor.email : null }, agora);
+    s.revisao++; s.atualizadoEm = em;
+    return { estado: s, evento: { id: p.idPedido, em, autor, pedido: p, ...alteracao } satisfies EventoIntegracao };
+  }
+  const tarefaOpcional = p.acao === "tarefa" && s.tarefas.some(t => t.id === d.id && ["lideranca", "continuidade"].includes(t.etapa));
   if (!gestor && !["tarefa", "bloqueio", "nota"].includes(p.acao)) throw new ErroIntegracao("Esta ação é do mentor ou da administração.", 403);
-  if (!s.inicio && !["iniciar", "configurar"].includes(p.acao)) throw new ErroIntegracao("Inicia ou reativa a integração antes de registar ações.");
-  if (s.concluidaEm && !["reabrir-etapa", "reativar", "nota", "configurar", "rever-acao"].includes(p.acao)) throw new ErroIntegracao("Reabre a integração, com motivo, antes de alterar o plano.");
-  if (s.pausada && !["retomar", "reativar", "nota", "configurar"].includes(p.acao)) throw new ErroIntegracao("Retoma o plano antes de alterar as tarefas.");
+  if (!s.inicio && !tarefaOpcional && !["iniciar", "configurar"].includes(p.acao)) throw new ErroIntegracao("Inicia ou reativa a integração antes de registar ações.");
+  if (s.concluidaEm && !tarefaOpcional && !["reabrir-etapa", "reativar", "nota", "configurar", "rever-acao"].includes(p.acao)) throw new ErroIntegracao("Reabre a integração, com motivo, antes de alterar o plano.");
+  if (s.pausada && !tarefaOpcional && !["retomar", "reativar", "nota", "configurar"].includes(p.acao)) throw new ErroIntegracao("Retoma o plano antes de alterar as tarefas.");
   let antes: unknown = null, depois: unknown = null, privada = false;
   const etapa = () => { const id = texto(d, "etapa", true, 80); if (!MODELO_INTEGRACAO.some(e => e.id === id)) throw new ErroIntegracao("Etapa inválida."); return id; };
   const aberta = (id: string) => { if (s.etapas[id]?.concluidaEm) throw new ErroIntegracao("Reabre esta etapa, com motivo, antes de a alterar."); };
@@ -144,11 +152,15 @@ export function aplicarPedidoIntegracao(anterior: EstadoIntegracao, p: PedidoInt
     case "tarefa": {
       const tarefa = s.tarefas.find(t => t.id === d.id); if (!tarefa) throw new ErroIntegracao("Tarefa não encontrada."); aberta(tarefa.etapa);
       const estado = escolha(d.estado, Object.keys(ESTADOS_TAREFA_INTEGRACAO) as EstadoTarefaIntegracao[]);
-      if (!gestor && (tarefa.responsavel === "mentor" || !["reportada", "em-curso"].includes(estado))) throw new ErroIntegracao("O TP reporta as suas tarefas; o mentor valida.", 403);
-      antes = structuredClone(tarefa); tarefa.estado = estado;
+      const orientada = tarefaOrientada(s, tarefa, contexto?.opcao ?? s.orientacao?.escolha?.opcao ?? "vendas");
+      if (!orientada.disponivel && !["por-fazer", "a-corrigir"].includes(estado)) throw new ErroIntegracao(orientada.foraCaminho ? "Esta tarefa está fora do percurso escolhido." : `Conclui as dependências ou pede uma exceção justificada: ${orientada.motivoBloqueio}`);
+      if (!gestor && tarefa.id.startsWith("social-") && estado === "na") texto(d, "motivo");
+      if (!gestor && (tarefa.responsavel === "mentor" || !["reportada", "em-curso", ...(tarefa.id.startsWith("social-") ? ["na"] : [])].includes(estado))) throw new ErroIntegracao("O TP reporta as suas tarefas; o mentor valida.", 403);
+      const anteriorTarefa = structuredClone(tarefa); antes = anteriorTarefa; tarefa.estado = estado;
       tarefa.motivo = texto(d, "motivo", estado === "na" || estado === "a-corrigir");
       if (gestor) { if (d.prazo !== undefined) tarefa.prazo = dia(d, "prazo"); if (d.formacaoId !== undefined) tarefa.formacaoId = d.formacaoId === null ? null : texto(d, "formacaoId", true, 300); }
-      tarefa.em = em; tarefa.autor = autor.email; depois = tarefa; break;
+      if (anteriorTarefa.estado !== tarefa.estado || anteriorTarefa.motivo !== tarefa.motivo || anteriorTarefa.prazo !== tarefa.prazo || anteriorTarefa.formacaoId !== tarefa.formacaoId || anteriorTarefa.autor !== autor.email) { tarefa.em = em; tarefa.autor = autor.email; tarefa.versao = (anteriorTarefa.versao ?? 0) + 1; }
+      depois = tarefa; break;
     }
     case "adicionar-tarefa": {
       const id = texto(d, "id", true, 100); if (!uuidOnboarding(id) || s.tarefas.some(t => t.id === id)) throw new ErroIntegracao("Identificador de tarefa inválido ou já utilizado.");
@@ -172,7 +184,7 @@ export function aplicarPedidoIntegracao(anterior: EstadoIntegracao, p: PedidoInt
     }
     case "concluir-etapa": {
       const id = etapa(); aberta(id);
-      if (s.tarefas.some(t => t.etapa === id && !["validada", "na"].includes(t.estado))) throw new ErroIntegracao("Valida as ações aplicáveis; uma tarefa não aplicável exige motivo.");
+      if (s.tarefas.some(t => t.etapa === id && !tarefaOrientada(s, t, contexto?.opcao).foraCaminho && (!["validada", "na"].includes(t.estado) || tarefaOrientada(s, t, contexto?.opcao).revisaoNecessaria))) throw new ErroIntegracao("Valida as ações aplicáveis e revê as dependências; uma tarefa não aplicável exige motivo.");
       if (id !== "preparacao") {
         const r = s.reunioes[id];
         if (!r || r.estado !== "realizada" || !r.realizada || !r.resumo || !r.feedback || !r.acao || !r.prazo || !r.revisaoEm) throw new ErroIntegracao("Guarda a reunião ou check-in realizado, feedback, ação, prazo e próxima revisão.");

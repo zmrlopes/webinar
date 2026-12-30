@@ -67,6 +67,7 @@ function prevista(a: AcontecimentoCalendario) {
   return a.id.startsWith("sara-2027-") || a.id.startsWith("equipa-2027-");
 }
 function mesmaAtividade(a: AcontecimentoCalendario, b: AcontecimentoCalendario) {
+  if (a.id.startsWith("acompanhamento-") || b.id.startsWith("acompanhamento-")) return false;
   if (!online(a) || !online(b) || diaDoAcontecimento(a) !== diaDoAcontecimento(b) || !linguasCompativeis(a, b)) return false;
   const perto = Math.abs(Date.parse(a.comecaEm) - Date.parse(b.comecaEm)) <= 15 * 60_000;
   // As previsões têm títulos/horas provisórios. A fonte real decide o horário.
@@ -81,7 +82,7 @@ export function complementarCalendarioSara(email: string, existentes: Acontecime
     const inicio = diaDoAcontecimento(a), fim = a.diaFim ?? inicio;
     if (opcoes.mes && !(inicio.slice(0, 7) <= opcoes.mes && fim.slice(0, 7) >= opcoes.mes)) continue;
     if (opcoes.retiradas?.some(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && ((familia(e) === familia(a) && linguasCompativeis(a, e)) || mesmaAtividade(a, e)))) continue;
-    const correspondentes = existentes.filter(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && familia(e) === familia(a) && linguasCompativeis(a, e));
+    const correspondentes = existentes.filter(e => !e.id.startsWith("acompanhamento-") && diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && familia(e) === familia(a) && linguasCompativeis(a, e));
     if (correspondentes.length) continue;
     if (opcoes.mes && a.diaFim) {
       for (let dia = inicio; dia <= fim; dia = somarDias(dia, 1)) if (dia.startsWith(opcoes.mes)) lista.push({ ...a, id: `${a.id}-${dia}`, diaInicio: inicio, comecaEm: dia });

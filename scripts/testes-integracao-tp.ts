@@ -78,12 +78,13 @@ async function q(sql: string, args: unknown[] = []): Promise<{ rows: any[] }> {
   else if (sql.startsWith("select valor from dashboard_config where starts_with")) rows = [...memoria].filter(([k]) => k.startsWith(String(args[0]))).map(([, valor]) => ({ valor })).sort((a: any, b: any) => (b.valor.pedido?.revisao ?? b.valor.ordem ?? 0) - (a.valor.pedido?.revisao ?? a.valor.ordem ?? 0));
   else if (sql.startsWith("select chave, valor, atualizado_em")) rows = [...memoria].filter(([k]) => (args[0] as string[]).includes(k)).map(([chave, valor]) => ({ chave, valor, atualizado_em: new Date() }));
   else if (sql.startsWith("select (coalesce")) rows = membros.has(String(args[0])) ? [{ sessao1: false, sessao2: false }] : [];
-  else if (sql.startsWith("select email from equipa_afiliados")) rows = membros.has(String(args[0])) ? [{ email: args[0] }] : [];
-  else if (sql.startsWith("select tp.email") && sql.includes("where ficha.valor->>'alertas'")) {
+  else if (sql.startsWith("select email from equipa_afiliados")) rows = membros.has(String(args[0])) && (!sql.includes("upline_email = $2") || membros.get(String(args[0]))!.upline_email === args[1]) ? [{ email: args[0] }] : [];
+  else if (sql.startsWith("select exists(select 1 from equipa_afiliados")) rows = [{ tem: [...membros.values()].some(m => m.upline_email === args[0] && m.email !== args[0]) }];
+  else if (sql.startsWith("select tp.email") && sql.includes("ficha.valor->>'alertas'")) {
     const config = [...memoria].filter(([k]) => k.startsWith(PREFIXO_INDIVIDUAL + "evento:")).map(([, v]) => v as any).filter(v => v.pedido.acao === "configurar").sort((a, b) => b.ordem - a.ordem)[0]?.pedido.configuracao;
     rows = [...membros.values()].filter(m => {
       const s = memoria.get(`dashboard2027:integracao:${m.email}:estado:v1`) as EstadoIntegracao | undefined;
-      return s?.alertas && membros.has(String(args[0])) && ((args[0] === demo && (m.email === demo || m.upline_email === demo || s.mentorAtribuido === demo)) || m.email === demo && (m.upline_email === args[0] || config?.mentor === args[0]));
+      return (s?.alertas || Object.values(s?.orientacao?.agenda ?? {}).some(a => a.lembreteMinutos > 0)) && membros.has(String(args[0])) && ((args[0] === demo && (m.email === demo || m.upline_email === demo || s?.mentorAtribuido === demo)) || m.email === demo && (m.upline_email === args[0] || config?.mentor === args[0]));
     }).map(m => ({ email: m.email, nome: m.nome, valor: memoria.get(`dashboard2027:integracao:${m.email}:estado:v1`) }));
   } else if (sql.startsWith("select tp.email") && sql.includes("left join dashboard_config ficha")) {
     rows = [...membros.values()].filter(m => (args[0] || membros.has(String(args[1]))) && (args[0] || args[2] && m.email !== args[1] && (m.upline_email === args[1] || (memoria.get(`dashboard2027:integracao:${m.email}:estado:v1`) as EstadoIntegracao)?.mentorAtribuido === args[1]) || !args[2] && m.email === demo))
@@ -144,6 +145,19 @@ try {
   const eventoConfig = { id: randomUUID(), ordem: 1, em: new Date().toISOString(), autor: { email: "admin", nome: "Admin", papel: "admin" }, pedido: { acao: "configurar", idPedido: randomUUID(), revisao: 0, configuracao } };
   await q("insert into dashboard_config (chave,valor) values ($1,$2::jsonb)", [PREFIXO_INDIVIDUAL + "evento:" + eventoConfig.id, JSON.stringify(eventoConfig)]);
   assert.equal((await ler(demo, { email: direto })).papel, "mentor", "Mentor atribuído usa a configuração já existente");
+  let planoAtual = await ler(demo, { email: demo });
+  const compromisso = { porque: "Autonomia", objetivo: "Dominar a pesquisa", prazo: "2027-02-20", horas: 5, dias: "Segunda", blocos: "Tarde", desafio: "Proposta", apoio: "Exercício" };
+  await guardar(demo, "compromisso", compromisso, planoAtual.estado.revisao, { email: demo });
+  planoAtual = await ler(demo, { email: direto });
+  assert.equal(planoAtual.estado.orientacao?.compromisso?.horas, 5);
+  await assert.rejects(guardar(demo, "compromisso", { ...compromisso, horas: 7 }, planoAtual.estado.revisao, { email: outro }), /responsável/);
+  const uplineSemAtribuicao = await ler(demo, { email: outro });
+  assert.equal(uplineSemAtribuicao.orientacaoAutorizada, false); assert.equal(uplineSemAtribuicao.estado.orientacao, undefined); assert.equal(uplineSemAtribuicao.entradaPlano, null, "O upline fora da responsabilidade atual não recebe a nova ficha pessoal");
+  assert.equal(uplineSemAtribuicao.opcaoPlano, undefined); assert.deepEqual(uplineSemAtribuicao.proximasAcoes, []);
+  const idCompromisso = randomUUID();
+  await guardar(demo, "compromisso", { ...compromisso, horas: 6 }, planoAtual.estado.revisao, { email: direto }, idCompromisso);
+  await guardar(demo, "compromisso", { ...compromisso, horas: 6 }, planoAtual.estado.revisao, { email: direto }, idCompromisso);
+  assert.equal((await ler(demo, { email: demo })).estado.orientacao?.propostaCompromisso?.horas, 6, "A proposta do mentor sincroniza, sem substituir a confirmação do TP e sem duplicar o pedido");
   assert((await fonteAlertasIntegracao(direto, pool)).itens.length > 0, "O mentor atribuído atual recebe os avisos autorizados");
   const atual = await ler(demo, { email: direto });
   await guardar(demo, "nota", { texto: "Nota privada do mentor atribuído", privada: true }, atual.estado.revisao, { email: direto });
@@ -156,6 +170,14 @@ try {
   assert.equal((await listarIntegracoes({ email: demo })).membros.length, 1);
   assert((await ler(a, { admin: true })).legado.feitosMentor.includes("mensagem-boas-vindas") === false, "Não expõe as marcas privadas da relação anterior ao novo mentor");
   assert(memoria.has(`consultor:mentor-checklist:${demo}:${a}:v1`), "Arquivo anterior não é apagado");
+  let revisaoPlano = (await ler(demo, { admin: true })).estado.revisao;
+  await guardar(demo, "rever-dependencias", { motivo: "Revisão de migração sem reiniciar os dados" }, revisaoPlano, { admin: true });
+  const orientado = await ler(demo, { email: outro });
+  assert(orientado.estado.orientacao?.dependenciasAtivas); assert(orientado.acoesIntervencao.some(a => a.tipo === "duplicacao"), "O primeiro direto real gera uma ação de preparação");
+  revisaoPlano = orientado.estado.revisao;
+  await assert.rejects(guardar(demo, "atribuir-duplicacao", { tp: a, minimoObservacoes: 1 }, revisaoPlano, { admin: true }), /real/);
+  await guardar(demo, "atribuir-duplicacao", { tp: b, minimoObservacoes: 1 }, revisaoPlano, { admin: true });
+  await assert.rejects(ler(b, { email: outro }), /piloto|acesso/i, "A atribuição de aprendizagem não dá ao mentor original acesso à ficha do terceiro");
   const resposta = await responderIntegracao(new Request("http://localhost/api", { method: "POST", headers: { origin: "https://fora.test" }, body: JSON.stringify({ email: demo, acao: "listar" }) })); assert.equal(resposta.status, 403);
   assert([...memoria.keys()].filter(k => k.startsWith("dashboard2027:integracao:")).every(k => k.includes(a) || k.includes(b) || k.includes(demo)));
   console.log("OK: sete etapas, conclusão e próxima etapa, competências/autonomia, bloqueios, reabertura com motivo, duas fichas independentes, arquivo, validação só pelo mentor, questionário partilhado, versões/idempotência, notas privadas, relação atual e revogação, alertas opt-in e check-ins livres; sem envios.");
