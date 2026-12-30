@@ -23,7 +23,8 @@ const item = (id: string, titulo: string, descricao: string, destino: DestinoPes
 export function informacaoCalendario(a: AcontecimentoCalendario): InformacaoPiloto {
   const dia = diaDoAcontecimento(a);
   return { ...item(a.id, a.titulo, `${dia} · ${a.local ?? "Local por confirmar"}`, { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id },
-    [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas, a.descricao, a.responsavel, a.formato]), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
+    [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas, a.descricao, a.responsavel, a.formato]),
+    ...(a.zoomProprio ? { popup: false } : {}), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
 }
 export function fonteRespostasInformacoes(avisos: AvisoInicio[]): FonteInformacoesPiloto {
   return { id: "questionarios-sondagens", titulo: "Questionários e sondagens", destino: seccao("inicio"), itens: avisos.map(a => ({

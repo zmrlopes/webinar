@@ -7,7 +7,7 @@ import { CALENDARIO_CRIATIVO_SARA, DIAS_CRIATIVOS_SARA, TOTAL_CRIATIVO_SARA, fil
 import { consultarCriativoSara, chaveCriativoSara } from "../src/lib/calendario-criativo-sara-servidor";
 import { atividadesCalendarioSara2027, complementarCalendarioSara, instanteLisboaSara } from "../src/lib/calendario-sara-2027";
 import { retiradasCalendarioSara } from "../src/lib/calendario-sara-servidor";
-import { diaDoAcontecimento, type AcontecimentoCalendario } from "../src/lib/calendario-consultor";
+import { diaDoAcontecimento, logoDoAcontecimento, type AcontecimentoCalendario } from "../src/lib/calendario-consultor";
 import { acontecimentosSessoes } from "../src/lib/calendario-consultor-servidor";
 import { eventosEquipa2027 } from "../src/lib/eventos-equipa-2027";
 import { ficheiroCalendario } from "../src/lib/calendario-dashboard";
@@ -79,6 +79,20 @@ const semCopias = complementarCalendarioSara(demo, [copiaManual, daConta], { mes
 assert(semCopias.some(a => a.id === daConta.id) && !semCopias.some(a => a.id === copiaManual.id), "Uma cópia manual do mesmo Zoom/horário não duplica a sessão sincronizada");
 assert(complementarCalendarioSara(demo, [daConta, { ...copiaManual, comecaEm: "2027-01-04T19:00:00Z" }], { mes: "2027-01" }).some(a => a.id === copiaManual.id), "O mesmo link noutra sessão/horário não é apagado");
 assert.equal(complementarCalendarioSara(demo, [zoomDireto], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 1);
+const manualOutroLink = { ...copiaManual, titulo: daConta.titulo, zoomReuniaoId: "987654321" };
+assert(!complementarCalendarioSara(demo, [manualOutroLink, daConta], { mes: "2027-01" }).some(a => a.id === manualOutroLink.id), "Uma sessão já anunciada com outro link não duplica a sessão real da conta");
+const outraOcorrencia = { ...daConta, id: "conta-dia-seguinte", comecaEm: "2027-01-05T21:00:00Z" };
+const repetida = { ...daConta, id: "conta-repetida", inscrito: false }, inscrita = { ...daConta, id: "conta-inscrita", inscrito: true };
+for (const entradas of [[repetida, inscrita, outraOcorrencia], [outraOcorrencia, inscrita, repetida]]) {
+  const resultado = complementarCalendarioSara(demo, entradas, { mes: "2027-01" }).filter(a => a.zoomProprio);
+  assert.deepEqual(resultado.map(a => a.id), [inscrita.id, outraOcorrencia.id], "Uma ocorrência por reunião/hora; mantém a inscrição e as outras datas da série independentemente da ordem");
+}
+assert.equal(logoDoAcontecimento({ categoria: "formacao", zoomProprio: true, criadaPeloAdmin: false }), "/tropa-elite-logo.png");
+assert.equal(logoDoAcontecimento({ categoria: "webinar", zoomProprio: true }), "/tropa-elite-logo.png", "Todas as reuniões da conta usam a marca da equipa");
+assert.equal(logoDoAcontecimento({ categoria: "formacao", criadaPeloAdmin: true }), "/tropa-elite-logo.png");
+assert.equal(logoDoAcontecimento({ categoria: "formacao", criadaPeloAdmin: false }), null, "Sincronizações de outras contas não recebem o nosso logótipo");
+assert.equal(logoDoAcontecimento({ categoria: "icligo" }), "/icligo-logo.png");
+assert.equal(agenda.find(a => a.id === "sara-2027-webinar-2027-01-24")!.lingua, "gb", "O calendário inglês tem uma bandeira válida ao abrir janeiro");
 for (const url of ["https://zoom.us.example.test/j/123", "https://zoom.us/", "javascript:alert(1)", "https://forum.icligo.com/c/eventos-online/exemplo"]) {
   assert.equal(complementarCalendarioSara(demo, [{ ...zoomDireto, url }], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 3, "Um link genérico não é um acesso Zoom");
 }

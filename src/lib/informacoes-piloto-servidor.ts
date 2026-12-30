@@ -23,7 +23,7 @@ export function planearAvisosFonte(anterior: EstadoFontePiloto | undefined, font
   const criar = (i: InformacaoPiloto | null): AvisoInformacaoPiloto => ({
     id: hash([fonte.id, i?.id ?? "resumo", i?.revisao ?? "primeira-visita", em, i ? anteriores.get(i.id) : null]), fonte: fonte.id, itemId: i?.id ?? null,
     titulo: i?.titulo ?? fonte.titulo, descricao: i?.descricao ?? `${fonte.itens.length} conteúdos disponíveis. Abre para consultar.`, destino: i?.destino ?? fonte.destino, em, lidoEm: null,
-    ...(i ? { revisao: i.revisao, resposta: i.resposta } : {}),
+    ...(i ? { revisao: i.revisao, resposta: i.resposta, ...(i.popup !== undefined ? { popup: i.popup } : {}) } : {}),
   });
   if (!anterior && !fonte.imediata) return fonte.itens.length ? [criar(null)] : [];
   const avisos = novos.map(criar);
@@ -32,6 +32,7 @@ export function planearAvisosFonte(anterior: EstadoFontePiloto | undefined, font
     for (const antigo of anterior?.itens ?? []) if (!atuais.has(antigo.id) && antigo.expiraEm && Date.parse(antigo.expiraEm) > Date.parse(em)) avisos.push({
       id: hash([fonte.id, antigo.id, antigo.revisao, "retirada"]), fonte: fonte.id, itemId: null,
       titulo: "Atividade retirada do calendário", descricao: `${antigo.titulo} deixou de estar disponível para a tua conta. Consulta o calendário atualizado.`, destino: fonte.destino, em, lidoEm: null,
+      popup: false,
     });
   }
   return avisos;
@@ -104,11 +105,17 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
       if (vistos.has(identidade)) return [];
       vistos.add(identidade);
       // Falhas públicas preservam o último aviso, com ligação para a secção e indicação de leitura incompleta.
-      if (!f) return falhas.includes(a.fonte) ? [{ ...a, destino: { tipo: "seccao" as const, seccao: "inicio" as const } }] : [];
+      if (!f) {
+        const anterior = porFonte.get(a.fonte)?.itens.find(i => i.id === a.itemId);
+        return falhas.includes(a.fonte) ? [{ ...a, destino: { tipo: "seccao" as const, seccao: "inicio" as const },
+          ...(anterior?.popup === false || (a.fonte === "calendario" && !a.itemId) ? { popup: false } : {}) }] : [];
+      }
       const atual = a.itemId ? f.itens.find(i => i.id === a.itemId) : null;
       if (a.itemId && !atual) return [];
       if (atual && a.revisao && a.revisao !== atual.revisao) return [];
-      return [{ ...a, destino: atual?.destino ?? f.destino, resposta: atual?.resposta ?? a.resposta }];
+      return [{ ...a, destino: atual?.destino ?? f.destino, resposta: atual?.resposta ?? a.resposta,
+        // Inclui os avisos antigos criados ao substituir previsões do calendário.
+        ...(a.fonte === "calendario" && !a.itemId ? { popup: false } : atual?.popup !== undefined ? { popup: atual.popup } : {}) }];
     });
     const concluirId = respostaQuestionario?.id ?? lidoId;
     if (concluirId !== undefined) {

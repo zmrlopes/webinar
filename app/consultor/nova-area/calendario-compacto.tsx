@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { diaDoAcontecimento, diasDoMes, mudarMes, NOMES_CATEGORIAS, type AcontecimentoCalendario } from "@/lib/calendario-consultor";
+import { diaDoAcontecimento, diasDoMes, logoDoAcontecimento, mudarMes, NOMES_CATEGORIAS, type AcontecimentoCalendario } from "@/lib/calendario-consultor";
 import { estadoInscricao, formatoAcontecimento, proximosCompromissos, type DadosCalendarioConsultor } from "@/lib/calendario-dashboard";
 import s from "./calendario.module.css";
 import c from "./calendario-compacto.module.css";
@@ -45,11 +45,11 @@ export function CalendarioCompacto({ dados, mes, hoje, diaSelecionado, aCarregar
           {SEMANA.map(dia => <span className={c.semana} key={dia}>{dia}</span>)}
           {diasDoMes(mes).map(dia => {
             const atividades = porDia.get(dia) ?? [];
-            const marcas = [...new Set(atividades.map(a => a.categoria))];
+            const marcas = [...new Set(atividades.map(a => logoDoAcontecimento(a) ?? a.categoria))];
             const descricao = !dia.startsWith(mes) ? "abrir este mês" : dados?.mes !== mes ? "a consultar atividades" : `${atividades.length} ${atividades.length === 1 ? "atividade" : "atividades"}`;
             return <button key={dia} type="button" className={c.dia} data-dia={dia} data-hoje={dia === hoje} data-fora={!dia.startsWith(mes)} aria-current={dia === hoje ? "date" : undefined} aria-pressed={mostrarDia && diaSelecionado === dia} aria-label={`${dataDia(dia)}, ${descricao}`} onClick={() => { aoEscolherDia(dia); setMostrarDia(true); }}>
               <span>{Number(dia.slice(-2))}</span>
-              <span className={c.marcas} aria-hidden="true">{marcas.slice(0, 3).map(categoria => <i key={categoria} className={s.ponto} data-categoria={categoria} />)}{atividades.length > 1 && <small>{atividades.length}</small>}</span>
+              <span className={c.marcas} aria-hidden="true">{marcas.slice(0, 3).map(marca => marca.startsWith("/") ? <img key={marca} src={marca} alt="" width={12} height={12} /> : <i key={marca} className={s.ponto} data-categoria={marca} />)}{atividades.length > 1 && <small>{atividades.length}</small>}</span>
             </button>;
           })}
         </div>
@@ -61,8 +61,8 @@ export function CalendarioCompacto({ dados, mes, hoje, diaSelecionado, aCarregar
         </div>
         <p className={c.nota}>{mostrarDia ? "Escolhe uma atividade para ver os detalhes." : "Todas as próximas atividades disponíveis · Horas de Portugal"}</p>
         {aCarregar && dados?.mes !== mes && <p className={c.nota} role="status">A carregar as atividades…</p>}
-        <div className={c.lista}>{lista.map(a => <button type="button" key={a.id} className={c.atividade} data-evento-id={a.id} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} aria-haspopup="dialog" onClick={() => aoAbrir(a)}>
-          <span className={c.marca}><i className={s.ponto} aria-hidden="true" /></span>
+        <div className={c.lista}>{lista.map(a => <button type="button" key={a.id} className={c.atividade} data-evento-id={a.id} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} data-zoom-proprio={a.zoomProprio} aria-haspopup="dialog" onClick={() => aoAbrir(a)}>
+          <span className={c.marca}>{logoDoAcontecimento(a) ? <img src={logoDoAcontecimento(a)!} alt="" width={24} height={24} /> : <i className={s.ponto} aria-hidden="true" />}</span>
           <span className={c.atividadeTexto}><strong>{a.titulo}</strong><span>{dataAtividade(a)} · {formatoAcontecimento(a)}</span><small>{NOMES_CATEGORIAS[a.categoria]} · <span data-inscrito={a.inscrito === true}>{estadoInscricao(a)}</span></small></span>
           <span className={c.seta} aria-hidden="true">→</span>
         </button>)}</div>

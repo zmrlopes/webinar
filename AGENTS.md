@@ -8,6 +8,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação seguinte de 30/12/2026, as reuniões reais importadas do Zoom
+próprio substituem as cópias já anunciadas no calendário, sem apagar fontes,
+inscrições ou histórico. Cada ocorrência mantém a sua data; não juntar os
+dias de uma série. Todas estas reuniões mostram o logótipo da Tropa de Elite,
+incluindo no telemóvel, na agenda e nos detalhes. As formações importadas não
+abrem pop-ups nem bloqueiam o dashboard, também para os avisos já guardados;
+ficam no sino com leitura opcional. Avisos de retirada/substituição do
+calendário também ficam informativos, sem confirmação automática de leitura.
+Manter o âmbito da importação na conta de teste. Correr os testes de calendário
+e informações/comunidades com `--db` isolado, o teste de navegador
+`scripts/testes-notificacoes-popup.mjs --zoom-proprio`, typecheck e build.
+
 Por confirmação seguinte de 30/12/2026, a conta Zoom própria importa todas as
 reuniões agendadas dessa conta, sem prefixo obrigatório no título. Ligar em
 `/admin/zoom` com Account ID, Client ID e Client Secret, só no servidor e nunca

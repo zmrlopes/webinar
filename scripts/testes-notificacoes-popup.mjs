@@ -1,7 +1,7 @@
 // Requer npm run build e Chrome. Dados e APIs simulados; sem BD ou envios.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
@@ -10,7 +10,8 @@ const email = process.argv.includes("--equipa") ? "tp-popup@example.test" : demo
 const testarFormacoes = process.argv.includes("--formacao");
 const testarComunidades = process.argv.includes("--comunidades");
 const testarSlides = process.argv.includes("--slides");
-const testarInformativas = process.argv.includes("--informativas");
+const testarZoom = process.argv.includes("--zoom-proprio");
+const testarInformativas = process.argv.includes("--informativas") || testarZoom;
 if (testarComunidades) assert.equal(email, demo, "A nova organização dos grupos mantém o âmbito do piloto");
 if (testarSlides) assert.equal(email, demo, "O carrossel mantém o âmbito do piloto");
 let comunidadesConcluidas = false, falharComunidades = false, recusarComunidades = false;
@@ -21,6 +22,7 @@ const base = "http://127.0.0.1:3048", depuracao = "http://127.0.0.1:9438";
 const perfil = await mkdtemp(join(tmpdir(), "codex-notificacoes-"));
 const comunicados = [801, 802].map(id => ({ id, titulo: `Comunicado ${id}`, texto: `Conteúdo exclusivo do comunicado ${id}.`, criadoEm: "2026-12-27T12:00:00Z", link: "", temImagem: false }));
 const formacoes = [901, 902].map(id => ({ id: `webinar-${id}`, webinarId: String(id), titulo: `Formação ${id}`, categoria: "formacao", comecaEm: "2027-01-12T21:00:00Z", terminaEm: "2027-01-12T22:00:00Z", diaInteiro: false, local: `Sala ${id}`, url: null, inscrito: false, descricao: `Detalhes exclusivos da formação ${id}.`, responsavel: "Equipa de formação", formato: "online" }));
+if (testarZoom) formacoes.push({ ...formacoes[0], id: "webinar-903", webinarId: "903", titulo: "Formação do nosso Zoom", zoomProprio: true, criadaPeloAdmin: false });
 const avisos = testarComunidades ? [] : testarFormacoes ? [...formacoes].reverse().map(f => ({ id: f.webinarId.padStart(64, "0"), fonte: "calendario", itemId: f.id, titulo: f.titulo,
   descricao: "Resumo que não deve duplicar o detalhe.", destino: { tipo: "calendario", mes: "2027-01", dia: "2027-01-12", acontecimentoId: f.id }, em: f.comecaEm, lidoEm: null })) : [...comunicados].reverse().map(c => ({ id: String(c.id).padStart(64, "0"), fonte: "comunicados", itemId: String(c.id), titulo: c.titulo,
   descricao: c.texto, destino: { tipo: "seccao", seccao: "comunicados", comunicadoId: c.id }, em: c.criadoEm, lidoEm: null }));
@@ -29,6 +31,10 @@ const informativas = testarInformativas ? [
   { id: "991".padStart(64, "0"), fonte: "noticia", itemId: "destaque", titulo: "Notícia de turismo sem pop-up", descricao: "Novidade que não impede usar o dashboard.", destino: { tipo: "recurso", url: "https://example.test/noticia" }, em: "2026-12-30T12:00:00Z", lidoEm: null },
   { id: "992".padStart(64, "0"), fonte: "frase", itemId: "dia", titulo: "Frase do dia sem pop-up", descricao: "Uma frase que não exige confirmação para continuar.", destino: { tipo: "seccao", seccao: "inicio" }, em: "2026-12-30T11:00:00Z", lidoEm: null },
 ] : [];
+if (testarZoom) informativas.push(
+  { id: "993".padStart(64, "0"), fonte: "calendario", itemId: "webinar-903", titulo: "Formação do nosso Zoom", descricao: "Formação já anunciada no calendário.", destino: { tipo: "calendario", mes: "2027-01", dia: "2027-01-12", acontecimentoId: "webinar-903" }, em: "2026-12-30T13:00:00Z", lidoEm: null, popup: false },
+  { id: "994".padStart(64, "0"), fonte: "calendario", itemId: null, titulo: "Atividade retirada do calendário", descricao: "Previsão substituída pela sessão real.", destino: { tipo: "seccao", seccao: "calendario" }, em: "2026-12-30T13:00:00Z", lidoEm: null, popup: false },
+);
 let ws, servidor, chrome, numero = 0;
 function cdp(method, params = {}) {
   const id = ++numero;
@@ -68,7 +74,7 @@ async function responder({ requestId, request }) {
       else resposta.dados = { revisao: 1, atualizadoEm: null, grupos: (comunidadesConcluidas ? ["marketing", "travel-partner"] : ["onboarding", "marketing"]).map(id => ({ id, titulo: nomesComunidades[id], descricao: "Grupo da equipa", link: "https://chat.whatsapp.com/ConviteTeste" + id.replaceAll("-", ""), atualizadoEm: null, versao: 1 })) };
     }
     else if (testarComunidades && caminho.endsWith("/onboarding")) resposta.dados = { conta: { email, nome: "Conta de teste", inicio: "2026-12-29", upline: null, faturacao: 14999.99, fichaAtualizadaEm: null }, papel: "tp", atorEmail: email, feitos: [], tarefas: [], ultimoPontoTP: null, eventos: [], proximoCursor: null };
-    else if (testarFormacoes && caminho.endsWith("/calendario")) resposta.dados = { mes: corpo.mes, acontecimentos: formacoes, presenciais: [], forum: {} };
+    else if ((testarFormacoes || testarZoom) && caminho.endsWith("/calendario")) resposta.dados = { mes: corpo.mes, acontecimentos: formacoes, proximos: formacoes, presenciais: [], forum: {} };
     else if (testarFormacoes && caminho === "/api/consultor/backoffice/formacao") {
       assert.equal(corpo.email, email);
       const formacao = formacoes.find(f => f.webinarId === corpo.webinarId); assert(formacao);
@@ -172,13 +178,34 @@ try {
     await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
     await esperar(() => avaliar("document.querySelectorAll('#comunicados article').length===2 && !document.querySelector('dialog[open]')"), "Apenas notícias e frase não libertaram a navegação.");
     await avaliar("document.querySelector('button[aria-controls=painel-informacoes]').click()");
-    await esperar(() => avaliar("document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===2"), "As informativas não ficaram no sino.");
-    assert(await avaliar("document.querySelector('button[aria-controls=painel-informacoes]').getAttribute('aria-label').includes('2 por consultar')"));
+    await esperar(() => avaliar(`document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===${informativas.length}`), "As informativas não ficaram no sino.");
+    assert(await avaliar(`document.querySelector('button[aria-controls=painel-informacoes]').getAttribute('aria-label').includes('${informativas.length} por consultar')`));
     await avaliar(`document.querySelector('[data-informacao-aviso="${informativas[0].id}"] [data-marcar-informativa]').click()`);
-    await esperar(() => avaliar("document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===1"), "Não confirmou a leitura opcional da notícia.");
+    await esperar(() => avaliar(`document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===${informativas.length - 1}`), "Não confirmou a leitura opcional da notícia.");
     assert(informativas[0].lidoEm); assert.equal(informativas[1].lidoEm, null); assert.equal(leituras.at(-1), informativas[0].id);
     assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0, "Confirmar no sino não abre um pop-up da frase");
     console.log("OK Chrome: notícias e frase, novas ou já guardadas, sem pop-ups nem bloqueio; comunicados e contagem obrigatória preservados, sino com leitura explícita opcional e navegação livre quando só restam informativas.");
+  }
+  if (testarZoom) {
+    assert.equal(informativas[2].lidoEm, null, "As reuniões importadas não são marcadas como lidas ao libertar o dashboard");
+    await avaliar(`document.querySelector('[data-informacao-aviso="${informativas[2].id}"] button').click()`);
+    await esperar(() => avaliar("!!document.querySelector('dialog[aria-labelledby=\"titulo-acontecimento\"][open] [data-zoom-proprio=true] img[src=\"/tropa-elite-logo.png\"]')"), "Abrir a reunião pelo sino deve mostrar o detalhe com o nosso logótipo.");
+    await avaliar("document.querySelector('dialog[open] [aria-label=\"Fechar detalhes\"]').click()");
+    await esperar(() => avaliar("!document.querySelector('dialog[open]')"), "Fechar o detalhe não deve revelar outro pop-up.");
+    assert.equal(informativas[2].lidoEm, null, "Abrir o detalhe não confirma a leitura");
+    const marca = "#calendario button[data-zoom-proprio=true]";
+    await esperar(() => avaliar(`!!document.querySelector('${marca} img[src="/tropa-elite-logo.png"]')`), "Falta o logótipo no calendário mensal.");
+    assert(await avaliar(`document.querySelector('${marca} img').complete&&document.querySelector('${marca} img').naturalWidth>0`), "A imagem do logótipo deve carregar");
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    assert(await avaliar(`(() => {const b=document.querySelector('${marca}'),r=b.getBoundingClientRect(),i=b.querySelector('img').getBoundingClientRect();return r.width>=30&&r.height>=30&&i.width===24&&i.height===24&&document.documentElement.scrollWidth<=innerWidth+1;})()`), "O logótipo deve caber na caixa do telemóvel");
+    await avaliar(`document.querySelector('${marca}').scrollIntoView({block:'center'})`);
+    const imagem = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+    await writeFile(join(tmpdir(), "calendario-zoom-logotipo-mobile.png"), Buffer.from(imagem.data, "base64"));
+    await cdp("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+    await avaliar("[...document.querySelectorAll('#calendario button')].find(b=>b.textContent==='Agenda').click()");
+    await esperar(() => avaliar(`!!document.querySelector('${marca} img[src="/tropa-elite-logo.png"]')`), "Falta o logótipo na agenda.");
+    assert.equal(await avaliar("!!document.querySelector('dialog[open]')"), false);
+    console.log("OK Chrome: reuniões importadas e retiradas só no sino, navegação livre, detalhe por escolha sem confirmar leitura, logótipo carregado no mês, agenda e detalhe, caixa do telemóvel sem transbordar; comunicados obrigatórios preservados.");
   }
   if (testarSlides) {
     const track = "document.querySelector('[data-comunicados-slides] [role=region]')";

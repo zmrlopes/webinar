@@ -94,7 +94,7 @@
   .eventosDia { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; }
   .acontecimento { display: flex; flex-direction: row; align-items: center; width: 14px; height: 14px; border: none; border-radius: 50%; padding: 3px; gap: 0; justify-content: center; box-shadow: none; }
   .acontecimento[data-categoria=icligo] { width: 30px; height: 30px; padding: 2px; border: 1px solid #f0603f; border-radius: 8px; background: #fff0e6; }
-  /* Só as formações criadas por nós (Tropa de Elite) ganham a caixa com logótipo; as sincronizadas da sala do Patrick ficam só com o pontinho, como as restantes categorias. */
+  .acontecimento[data-zoom-proprio=true] { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--cor-evento); border-radius: 8px; background: var(--fundo-evento); }
   .acontecimento[data-categoria=formacao][data-criado-pelo-admin=true] { width: 30px; height: 30px; padding: 2px; border: 1px solid #d6368f; border-radius: 8px; background: #fbdcee; }
   .acontecimento .logoCategoria { width: 24px; height: 24px; }
   .conteudoEvento { display: none; }

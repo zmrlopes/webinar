@@ -17,7 +17,8 @@
 .dia[data-hoje="true"] { border-color: #39452a; font-weight: 800; }
 .dia[aria-pressed="true"] { border-color: #39452a; background: #e8ebdd; }
 .dia:hover { background: #eee3c4; }
-.marcas { display: flex; align-items: center; justify-content: center; gap: 2px; height: 10px; }
+.marcas { display: flex; align-items: center; justify-content: center; gap: 2px; height: 12px; }
+.marcas img, .marca img { display: block; object-fit: contain; flex: none; }
 .marcas i { width: 4px; height: 4px; }
 .marcas small { margin-left: 1px; font-size: 8px; line-height: 1; }
 .legenda { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { diaDoAcontecimento, diaEmPortugal, diasDoMes, mudarMes, NOMES_CATEGORIAS, type AcontecimentoCalendario, type CategoriaAcontecimento } from "@/lib/calendario-consultor";
+import { diaDoAcontecimento, diaEmPortugal, diasDoMes, logoDoAcontecimento, mudarMes, NOMES_CATEGORIAS, type AcontecimentoCalendario, type CategoriaAcontecimento } from "@/lib/calendario-consultor";
 import estilos from "./nova-area.module.css";
 import s from "./calendario.module.css";
 import { EventoForm } from "../evento-form";
@@ -13,19 +13,8 @@ import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 const CATEGORIAS = Object.keys(NOMES_CATEGORIAS) as CategoriaAcontecimento[];
 const DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-/**
- * Logótipo da origem, quando há um. O da Tropa de Elite só identifica as
- * formações criadas por nós (`criadaPeloAdmin`) — as sincronizadas da sala
- * do Patrick são da comunidade geral e ficam só com o ponto de cor, como
- * webinar/welcome/evento.
- */
-function logoDoAcontecimento(categoria: CategoriaAcontecimento, criadaPeloAdmin?: boolean): string | null {
-  if (categoria === "icligo") return "/icligo-logo.png";
-  if (categoria === "formacao" && criadaPeloAdmin) return "/tropa-elite-logo.png";
-  return null;
-}
-function MarcaAcontecimento({ categoria, criadaPeloAdmin }: { categoria: CategoriaAcontecimento; criadaPeloAdmin?: boolean }) {
-  const logo = logoDoAcontecimento(categoria, criadaPeloAdmin);
+function MarcaAcontecimento(a: Pick<AcontecimentoCalendario, "categoria" | "criadaPeloAdmin" | "zoomProprio">) {
+  const logo = logoDoAcontecimento(a);
   return <span className={s.marcaEvento}>
     {logo ? <img className={s.logoCategoria} src={logo} alt="" width={32} height={32} /> : <span className={s.ponto} aria-hidden="true" />}
   </span>;
@@ -217,8 +206,8 @@ export function CalendarioConsultor({ email, nome, compacto = false, simplificad
   const tituloMes = new Date(`${mes}-01T12:00:00Z`).toLocaleDateString("pt-PT", { month: "long", year: "numeric", timeZone: "Europe/Lisbon" });
 
   function lista(listaEventos: AcontecimentoCalendario[]) {
-    return <div className={s.lista}>{listaEventos.map(a => <button type="button" key={a.id} className={s.itemAgenda} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} onClick={() => abrirAcontecimento(a)}>
-      <MarcaAcontecimento categoria={a.categoria} criadaPeloAdmin={a.criadaPeloAdmin} />
+    return <div className={s.lista}>{listaEventos.map(a => <button type="button" key={a.id} className={s.itemAgenda} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} data-zoom-proprio={a.zoomProprio} onClick={() => abrirAcontecimento(a)}>
+      <MarcaAcontecimento categoria={a.categoria} criadaPeloAdmin={a.criadaPeloAdmin} zoomProprio={a.zoomProprio} />
       <span className={s.itemTexto}><strong>{a.titulo}</strong><span>{horario(a)} · {NOMES_CATEGORIAS[a.categoria]}</span>{a.local && <small>{a.local}</small>}</span>
       <BandeiraFormacao lingua={a.lingua} className={s.bandeiraAgenda} />
       <span aria-hidden="true">↗</span>
@@ -235,7 +224,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, simplificad
   function detalhes() {
     return selecionado && <div>
       {!apenasDetalhes && <button type="button" className={s.fechar} onClick={() => setSelecionado(null)} aria-label="Fechar detalhes">×</button>}
-      <span className={s.tipoDetalhes} data-categoria={selecionado.categoria} data-criado-pelo-admin={selecionado.criadaPeloAdmin}><MarcaAcontecimento categoria={selecionado.categoria} criadaPeloAdmin={selecionado.criadaPeloAdmin} />{NOMES_CATEGORIAS[selecionado.categoria]}</span>
+      <span className={s.tipoDetalhes} data-categoria={selecionado.categoria} data-criado-pelo-admin={selecionado.criadaPeloAdmin} data-zoom-proprio={selecionado.zoomProprio}><MarcaAcontecimento categoria={selecionado.categoria} criadaPeloAdmin={selecionado.criadaPeloAdmin} zoomProprio={selecionado.zoomProprio} />{NOMES_CATEGORIAS[selecionado.categoria]}</span>
       {!apenasDetalhes && <h2 id={compacto ? "titulo-acontecimento-inicio" : "titulo-acontecimento"}>{selecionado.titulo}</h2>}
       <p>{selecionado.diaFim ? intervalo(selecionado) : dataLonga(diaDoAcontecimento(selecionado))}</p>
       <p><strong>{horario(selecionado)}</strong>{!selecionado.diaInteiro && " · Hora de Portugal"}</p>
@@ -318,8 +307,8 @@ export function CalendarioConsultor({ email, nome, compacto = false, simplificad
           {DIAS_SEMANA.map(d => <div className={s.diaSemana} key={d}>{d}</div>)}
           {diasDoMes(mes).map(dia => <div key={dia} className={s.dia} data-dia={dia} data-fora={!dia.startsWith(mes)} data-selecionado={diaSelecionado === dia}>
             <button type="button" className={s.numero} data-hoje={dia === hoje} aria-label={dataLonga(dia)} aria-pressed={diaSelecionado === dia} onClick={() => escolherDia(dia)}>{Number(dia.slice(-2))}</button>
-            <div className={s.eventosDia}>{(porDia.get(dia) ?? []).slice(0, simplificado ? 1 : undefined).map(a => <button type="button" className={s.acontecimento} key={a.id} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} data-com-lingua={!!a.lingua} title={`${a.titulo} · ${horario(a)}${a.lingua ? ` · ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-label={`${a.titulo}, ${dataLonga(dia)}, ${horario(a)}${a.lingua ? `, ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-haspopup="dialog" onClick={() => { setDiaSelecionado(dia); abrirAcontecimento(a); }}>
-              <MarcaAcontecimento categoria={a.categoria} criadaPeloAdmin={a.criadaPeloAdmin} />
+            <div className={s.eventosDia}>{(porDia.get(dia) ?? []).slice(0, simplificado ? 1 : undefined).map(a => <button type="button" className={s.acontecimento} key={a.id} data-categoria={a.categoria} data-criado-pelo-admin={a.criadaPeloAdmin} data-zoom-proprio={a.zoomProprio} data-com-lingua={!!a.lingua} title={`${a.titulo} · ${horario(a)}${a.lingua ? ` · ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-label={`${a.titulo}, ${dataLonga(dia)}, ${horario(a)}${a.lingua ? `, ${LINGUAS_FORMACOES[a.lingua].nome}` : ""}`} aria-haspopup="dialog" onClick={() => { setDiaSelecionado(dia); abrirAcontecimento(a); }}>
+              <MarcaAcontecimento categoria={a.categoria} criadaPeloAdmin={a.criadaPeloAdmin} zoomProprio={a.zoomProprio} />
               <span className={s.conteudoEvento}>
                 <span className={s.hora}>{a.diaInteiro ? "Hora por confirmar" : hora(a.comecaEm)}</span>
                 <span className={s.eventoTexto}>{a.titulo}</span>

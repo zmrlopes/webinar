@@ -37,7 +37,7 @@ export function atividadesCalendarioSara2027(): AcontecimentoCalendario[] {
     if (d >= "2027-01-17" && semana === 0) {
       const linguas = ["Português", "Inglês", "Espanhol", "Francês"], indice = Math.floor((Date.parse(d) - Date.parse("2027-01-17")) / 604800000) % 4;
       const a = atividade(`webinar-${d}`, d, `Webinar InTravel · ${linguas[indice]}`, "21:25");
-      a.lingua = ["pt", "en", "es", "fr"][indice] as AcontecimentoCalendario["lingua"]; itens.push(a);
+      a.lingua = (["pt", "gb", "es", "fr"] as const)[indice]; itens.push(a);
     }
   }
   return itens;
@@ -88,8 +88,23 @@ export function complementarCalendarioSara(email: string, existentes: Acontecime
     } else lista.push(a);
   }
   const comZoom = lista.filter(temAcessoZoomCalendario);
-  return lista.filter(a => !comZoom.some(real => real.zoomProprio && !a.zoomProprio && real.zoomReuniaoId && real.zoomReuniaoId === a.zoomReuniaoId
-      && diaDoAcontecimento(a) === diaDoAcontecimento(real) && Math.abs(Date.parse(a.comecaEm) - Date.parse(real.comecaEm)) <= 15 * 60_000))
+  // Uma ocorrência da conta pode ter sido anunciada/importada antes por outra
+  // fonte. A sessão Zoom é a referência; não apagar registos nem inscrições.
+  const daConta = comZoom.filter(a => a.zoomProprio);
+  return lista.filter(a => !daConta.some(real => {
+      if (real === a) return false;
+      if (a.zoomProprio) {
+        // Repetições da mesma ocorrência, nunca as restantes datas da série.
+        return !!real.zoomReuniaoId && real.zoomReuniaoId === a.zoomReuniaoId
+          && Date.parse(real.comecaEm) === Date.parse(a.comecaEm)
+          && linguasCompativeis(a, real)
+          && (Number(!!real.inscrito) > Number(!!a.inscrito) || (!!real.inscrito === !!a.inscrito && real.id < a.id));
+      }
+      return mesmaAtividade(a, real) || (!!real.zoomReuniaoId && real.zoomReuniaoId === a.zoomReuniaoId
+        && linguasCompativeis(a, real)
+        && diaDoAcontecimento(a) === diaDoAcontecimento(real)
+        && Math.abs(Date.parse(a.comecaEm) - Date.parse(real.comecaEm)) <= 15 * 60_000);
+    }))
     .filter(a => temAcessoZoomCalendario(a) || !comZoom.some(real => mesmaAtividade(a, real)))
     .map(a => /be a rock/i.test(a.titulo) ? { ...a, formato: "hibrido" as const }
     : a.titulo === "Mindset Elite" && diaDoAcontecimento(a) === "2027-02-20" ? { ...a, local: "Presencial · Fátima · dia inteiro" }

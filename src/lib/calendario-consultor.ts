@@ -40,6 +40,14 @@ export const NOMES_CATEGORIAS: Record<CategoriaAcontecimento, string> = {
   icligo: "Formações iCliGo", evento: "Eventos da equipa",
 };
 
+/** A origem Zoom da equipa não confere permissões de edição no admin. */
+export function logoDoAcontecimento(a: Pick<AcontecimentoCalendario, "categoria" | "criadaPeloAdmin" | "zoomProprio">): string | null {
+  if (a.zoomProprio) return "/tropa-elite-logo.png";
+  if (a.categoria === "icligo") return "/icligo-logo.png";
+  if (a.categoria === "formacao" && a.criadaPeloAdmin) return "/tropa-elite-logo.png";
+  return null;
+}
+
 export function temAcessoZoomCalendario(a: AcontecimentoCalendario): boolean {
   if (a.temAcessoZoom === true) return true;
   try {
