@@ -16,15 +16,25 @@ import type { DestinoPesquisa } from "./pesquisa-global";
 import type { InformacaoPiloto } from "./informacoes-piloto";
 import type { AvisoInicio } from "./consultor-nova-area";
 import type { NoticiaTurismo } from "./noticia-turismo";
+import { CHAVE_SESSOES_INICIAIS_ZOOM } from "./zoom-conta";
 export interface FonteInformacoesPiloto { id: string; titulo: string; destino: DestinoPesquisa; itens: InformacaoPiloto[]; imediata?: boolean }
 const seccao = (s: Extract<DestinoPesquisa, { tipo: "seccao" }>["seccao"]): DestinoPesquisa => ({ tipo: "seccao", seccao: s });
 const item = (id: string, titulo: string, descricao: string, destino: DestinoPesquisa, revisao: unknown): InformacaoPiloto => ({ id, titulo, descricao, destino, revisao: JSON.stringify(revisao) });
 
-export function informacaoCalendario(a: AcontecimentoCalendario): InformacaoPiloto {
+export function informacaoCalendario(a: AcontecimentoCalendario, sessoesIniciaisZoom?: ReadonlySet<string>): InformacaoPiloto {
   const dia = diaDoAcontecimento(a);
   return { ...item(a.id, a.titulo, `${dia} · ${a.local ?? "Local por confirmar"}`, { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id },
     [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas, a.descricao, a.responsavel, a.formato]),
-    ...(a.zoomProprio ? { popup: false } : {}), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
+    ...(a.zoomProprio ? { popup: sessoesIniciaisZoom ? !sessoesIniciaisZoom.has(a.id) : false } : {}), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
+}
+export async function informacoesCalendario(email: string): Promise<InformacaoPiloto[]> {
+  const atividades = await obterAcontecimentosFuturos(email);
+  if (!atividades.some(a => a.zoomProprio)) return atividades.map(a => informacaoCalendario(a));
+  const { rows } = await db().query<{ valor: { sessoes?: unknown } }>("select valor from dashboard_config where chave = $1", [CHAVE_SESSOES_INICIAIS_ZOOM]);
+  const sessoes = rows[0]?.valor?.sessoes;
+  if (!Array.isArray(sessoes) || !sessoes.every(id => typeof id === "string")) throw Error("Não foi possível confirmar as sessões iniciais do Zoom.");
+  const iniciais = new Set<string>(sessoes);
+  return atividades.map(a => informacaoCalendario(a, iniciais));
 }
 export function fonteRespostasInformacoes(avisos: AvisoInicio[]): FonteInformacoesPiloto {
   return { id: "questionarios-sondagens", titulo: "Questionários e sondagens", destino: seccao("inicio"), itens: avisos.map(a => ({
@@ -54,7 +64,7 @@ export async function fontesPublicasPiloto(email = demo, noticiaPublicada?: Noti
       }
       return itens;
     } },
-    { id: "calendario", titulo: "Calendário e eventos", destino: seccao("calendario"), ler: async () => (await obterAcontecimentosFuturos(email)).map(informacaoCalendario) },
+    { id: "calendario", titulo: "Calendário e eventos", destino: seccao("calendario"), ler: () => informacoesCalendario(email) },
     { id: "operadores", titulo: "Operadores e FAQ", destino: seccao("operadores"), ler: async () => (await lerCatalogoOperadores()).operadores.map(o => item(o.id, `${o.nome} · orientações atualizadas`, o.resumo, seccao("operadores"), o)) },
     { id: "comunidades", titulo: "Comunidades WhatsApp", destino: seccao("inicio"), ler: async () => (await consultarComunidadesPiloto(demo)).grupos.filter(g => g.link).map(g => item(g.id, `${g.titulo} · convite atualizado`, g.descricao, { tipo: "recurso", url: g.link }, [g.link, g.versao])) },
     { id: "frase", titulo: "Frase do dia", destino: seccao("inicio"), ler: async () => { const frase = obterFraseDoDia(); return [item("dia", "Frase do dia", frase.texto, seccao("inicio"), frase.texto)]; } },

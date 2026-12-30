@@ -6,6 +6,8 @@ import { comIntervaloCompleto, obterProximosCompromissos } from "../src/lib/cale
 import { eventosEquipa2027, eventosPresenciais2027 } from "../src/lib/eventos-equipa-2027";
 import { POST } from "../app/api/consultor/nova-area/calendario/route";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "../src/lib/demo";
+import { informacoesCalendario } from "../src/lib/informacoes-piloto-fontes";
+import { CHAVE_SESSOES_INICIAIS_ZOOM } from "../src/lib/zoom-conta";
 
 if (process.argv.includes("--db")) await import("./_env");
 
@@ -51,7 +53,7 @@ async function main() {
   const mes = diaEmPortugal().slice(0, 7), seguinte = mudarMes(mes, 1);
   const dataSessao = new Date(`${seguinte}-02T20:00:00Z`);
   const forum = atividade("forum-icligo-1", `${seguinte}-03T20:00:00Z`, { categoria: "icligo", url: "https://forum.icligo.com/c/eventos-online/teste", lingua: "pt" });
-  let falhar = false, fontesZoom = false;
+  let falhar = false, fontesZoom = false, referenciaZoom = true;
   const sessoesZoom = [
     { id: "patrick", titulo: "A tua oportunidade de negócio no turismo", tipo: "sincronizado", publico_para_leads: true, sessao_externa_em: new Date("2027-01-17T21:20:00Z"), duracao_minutos: 60, inscrito: false, tem_acesso_zoom: true },
     { id: "manual", titulo: "Core Rank - Registos", tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date("2027-01-20T21:00:00Z"), duracao_minutos: 90, inscrito: true, tem_acesso_zoom: true, zoom_proprio: true, zoom_reuniao_id: "12345678901" },
@@ -61,6 +63,7 @@ async function main() {
     consultas.push({ sql, args });
     if (sql.includes("from equipa_afiliados")) return { rows: args[0] === fora ? [] : [{ email: args[0], nome: "TP" }] };
     if (sql.includes("chave = any($1::text[])")) return { rows: [] };
+    if (args[0] === CHAVE_SESSOES_INICIAIS_ZOOM) return { rows: referenciaZoom ? [{ valor: { sessoes: ["sessao-manual"] } }] : [] };
     if (sql.startsWith("select valor from dashboard_config")) return { rows: [{ valor: { mes, atualizadoEm: new Date().toISOString(), formacoes: [] } }] };
     if (sql.includes("valor->'formacoes'")) return { rows: [{ formacoes: [forum] }] };
     if (sql.includes("from webinars w")) {
@@ -109,6 +112,13 @@ async function main() {
       assert.equal(lista.find(a => a.webinarId === "manual")!.criadaPeloAdmin, false);
       assert(!lista.some(a => "zoomReuniaoId" in a), "A deduplicação não expõe o ID privado da reunião");
     }
+    sessoesZoom.push({ ...sessoesZoom[1]!, id: "nova-sara", titulo: "Nova formação da Sara", inscrito: false, sessao_externa_em: new Date("2027-01-21T21:00:00Z"), zoom_proprio: true, zoom_reuniao_id: "98765432101" });
+    const noticiasCalendario = await informacoesCalendario(demo);
+    assert.equal(noticiasCalendario.find(a => a.id === "sessao-manual")!.popup, false);
+    assert.equal(noticiasCalendario.find(a => a.id === "sessao-nova-sara")!.popup, true, "A fonte real distingue os IDs iniciais da nova sessão Zoom");
+    referenciaZoom = false;
+    await assert.rejects(informacoesCalendario(demo), /sessões iniciais/, "Sem confirmar a referência não se publicam novidades com regras inventadas");
+    referenciaZoom = true;
     falhar = true;
     const originalError = console.error; console.error = () => {};
     try { assert.equal((await POST(pedido(demo, true))).status, 500, "Falhas não são publicadas como um calendário vazio"); } finally { console.error = originalError; }

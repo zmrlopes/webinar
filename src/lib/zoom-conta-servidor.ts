@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
 import { ApiContaZoom } from "./zoom-conta-api";
-import { credenciaisContaZoomValidas, ErroContaZoom, prefixoContaZoom, sessoesDaContaZoom, type CredenciaisContaZoom, type SessaoContaZoom } from "./zoom-conta";
+import { CHAVE_SESSOES_INICIAIS_ZOOM, credenciaisContaZoomValidas, ErroContaZoom, prefixoContaZoom, sessoesDaContaZoom, type CredenciaisContaZoom, type SessaoContaZoom } from "./zoom-conta";
 import { chaveEventoZoom, type AvisoZoomRecebido } from "./zoom-webhook";
 
 const CHAVE_CONTA = "zoom:conta:credenciais:v1", CHAVE_ESTADO = "zoom:conta:estado:v1";
@@ -54,6 +54,7 @@ export async function sincronizarContaZoom(opcoes: { credenciais?: CredenciaisCo
     const prefixo = prefixoContaZoom(c.accountId) + (opcoes.aviso ? opcoes.aviso.reuniaoId + ":" : "");
     const antigos = await q.query<{ id: string; sessao_externa_id: string; link_zoom: string | null }>("select id, sessao_externa_id, link_zoom from webinars where tipo = 'formacao' and starts_with(sessao_externa_id, $1) and destinatarios_emails = $2::text[] and not publico_para_leads", [prefixo, [EMAIL_PAINEL_DEMONSTRACAO]]);
     const porReferencia = new Map(antigos.rows.map(a => [a.sessao_externa_id, a]));
+    const idsIniciais = new Set(antigos.rows.map(a => `sessao-${a.id}`));
     for (const s of sessoes) {
       const resultado = await q.query<{ id: string }>(`insert into webinars (titulo,sessao_externa_id,sessao_externa_em,duracao_minutos,tipo,link_zoom,publico_para_leads,destinatarios_emails,presencas_fechadas)
         values ($2,$1,$3,$4,'formacao',$5,false,$6,true)
@@ -62,6 +63,7 @@ export async function sincronizarContaZoom(opcoes: { credenciais?: CredenciaisCo
         where webinars.tipo='formacao' and webinars.destinatarios_emails=excluded.destinatarios_emails and not webinars.publico_para_leads
         returning id`, [s.referencia, s.titulo, s.comecaEm, s.duracao, s.link, [EMAIL_PAINEL_DEMONSTRACAO]]);
       if (!resultado.rows.length) throw new ErroContaZoom("A sessão existente tem destinatários diferentes. A atualização foi interrompida.");
+      idsIniciais.add(`sessao-${resultado.rows[0]!.id}`);
       const antigo = porReferencia.get(s.referencia);
       if (antigo?.link_zoom && antigo.link_zoom !== s.link) await q.query("update registrations set link_pessoal = $2 where webinar_id = $1 and link_pessoal = $3 and cancelada_em is null and email = $4", [resultado.rows[0]!.id, s.link, antigo.link_zoom, EMAIL_PAINEL_DEMONSTRACAO]);
     }
@@ -70,6 +72,9 @@ export async function sincronizarContaZoom(opcoes: { credenciais?: CredenciaisCo
       and sessao_externa_em + greatest(coalesce(duracao_minutos,0),0)*interval '1 minute' >= $3::timestamptz
       and not (sessao_externa_id=any($4::text[])) returning id`, [prefixo, [EMAIL_PAINEL_DEMONSTRACAO], agora.toISOString(), sessoes.map(s => s.referencia)]);
     if (opcoes.credenciais) await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()", [CHAVE_CONTA, JSON.stringify(c)]);
+    // Só a primeira importação completa define o histórico silencioso.
+    // As sincronizações seguintes nunca acrescentam novas sessões à referência.
+    if (!opcoes.aviso) await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do nothing", [CHAVE_SESSOES_INICIAIS_ZOOM, JSON.stringify({ em: agora.toISOString(), sessoes: [...idsIniciais].sort() })]);
     await guardarEstado(q, opcoes.aviso ? { ultimoAvisoEm: agora.toISOString(), erro: null } : { sincronizadoEm: agora.toISOString(), reunioes: ids.length, sessoes: sessoes.length, semData, erro: null });
     await concluirAvisos(q, pendentes, agora.toISOString());
     await q.query("commit");

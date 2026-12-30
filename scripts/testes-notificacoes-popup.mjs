@@ -206,6 +206,24 @@ try {
     await esperar(() => avaliar(`!!document.querySelector('${marca} img[src="/tropa-elite-logo.png"]')`), "Falta o logótipo na agenda.");
     assert.equal(await avaliar("!!document.querySelector('dialog[open]')"), false);
     console.log("OK Chrome: reuniões importadas e retiradas só no sino, navegação livre, detalhe por escolha sem confirmar leitura, logótipo carregado no mês, agenda e detalhe, caixa do telemóvel sem transbordar; comunicados obrigatórios preservados.");
+    const novaFormacao = { ...formacoes[2], id: "webinar-904", webinarId: "904", titulo: "Nova formação agendada pela Sara" };
+    formacoes.push(novaFormacao);
+    const avisoNovo = { ...informativas[2], id: "995".padStart(64, "0"), itemId: novaFormacao.id, titulo: novaFormacao.titulo, destino: { ...informativas[2].destino, acontecimentoId: novaFormacao.id }, em: "2026-12-30T14:00:00Z", popup: true };
+    informativas.push(avisoNovo);
+    await avaliar("window.dispatchEvent(new Event('focus'))");
+    await esperar(() => avaliar("document.querySelector('dialog[aria-labelledby=\"titulo-notificacao\"][open] h2')?.textContent==='Nova formação agendada pela Sara'"), "Uma nova formação criada depois da importação inicial deve abrir pop-up.");
+    assert(await avaliar("document.querySelector('dialog[aria-labelledby=\"titulo-notificacao\"][open]').matches(':modal')"));
+    assert.equal(await avaliar("document.querySelector('dialog[open] input[type=checkbox]').checked"), false);
+    await esperar(() => avaliar("!!document.querySelector('dialog[open] [data-zoom-proprio=true] img[src=\"/tropa-elite-logo.png\"]')"), "O pop-up da nova formação deve mostrar o detalhe e o logótipo.");
+    assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 1, "A novidade não deve abrir um calendário completo por trás");
+    assert.equal(avisoNovo.lidoEm, null); assert.equal(informativas[2].lidoEm, null);
+    await confirmarLeitura();
+    await esperar(() => avaliar("!document.querySelector('dialog[open]')"), "Confirmar a nova formação deve libertar o dashboard.");
+    assert(avisoNovo.lidoEm); assert.equal(informativas[2].lidoEm, null, "Confirmar a nova formação não lê a sessão inicial");
+    await avaliar("window.dispatchEvent(new Event('focus'))");
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
+    await esperar(() => avaliar("document.querySelectorAll('#comunicados article').length===2&&!document.querySelector('dialog[open]')"), "A novidade já confirmada não deve voltar a bloquear noutra visita.");
+    console.log("OK Chrome: nova formação Zoom aparece num único pop-up obrigatório, leitura individual liberta a navegação, sessões iniciais continuam opcionais e o aviso concluído não reaparece.");
   }
   if (testarSlides) {
     const track = "document.querySelector('[data-comunicados-slides] [role=region]')";

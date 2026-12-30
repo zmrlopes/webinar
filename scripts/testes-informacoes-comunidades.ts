@@ -20,6 +20,9 @@ for (const fonte of ["comunicados", "calendario", "academia", "questionarios-son
 assert.equal(exigePopupInformacao({ fonte: "calendario", popup: false }), false, "Reuniões Zoom importadas não bloqueiam o dashboard");
 const reuniao = informacaoCalendario({ id: "zoom-importado", titulo: "Formação já anunciada", categoria: "formacao", comecaEm: "2027-01-04T21:00:00Z", terminaEm: null, diaInteiro: false, local: "Online", url: null, zoomProprio: true });
 assert.equal(reuniao.popup, false);
+const reuniaoNova = informacaoCalendario({ id: "zoom-novo", titulo: "Nova formação da Sara", categoria: "formacao", comecaEm: "2027-01-05T21:00:00Z", terminaEm: null, diaInteiro: false, local: "Online", url: null, zoomProprio: true }, new Set([reuniao.id]));
+assert.equal(reuniaoNova.popup, true, "Uma formação posterior à importação inicial exige leitura");
+assert.equal(informacaoCalendario({ id: reuniao.id, titulo: "Formação antiga reprogramada", categoria: "formacao", comecaEm: "2027-01-06T21:00:00Z", terminaEm: null, diaInteiro: false, local: "Online", url: null, zoomProprio: true }, new Set([reuniao.id])).popup, false, "Atualizar uma formação inicial não a transforma numa reunião nova");
 const fila = [{ fonte: "noticia", lidoEm: null }, { fonte: "frase", lidoEm: null }, { fonte: "comunicados", lidoEm: null }];
 assert.deepEqual(fila.filter(exigePopupInformacao).map(a => a.fonte), ["comunicados"]);
 assert(fila.every(a => a.lidoEm === null), "A exclusão do pop-up não marca leituras nem apaga avisos existentes");
@@ -172,6 +175,13 @@ try {
   dados = await consultarInformacoesPiloto(demo, undefined, carregar);
   assert.equal(dados.avisos.find(a => a.id === retiradaAntiga.id)!.popup, false, "As retiradas já guardadas deixam de abrir pop-up");
   assert.equal(dados.avisos.find(a => a.id === retiradaAntiga.id)!.lidoEm, null);
+  calendario.push(reuniaoNova);
+  dados = await consultarInformacoesPiloto(demo, undefined, carregar);
+  const avisoNova = dados.avisos.find(a => a.itemId === reuniaoNova.id)!;
+  assert(avisoNova && exigePopupInformacao(avisoNova)); assert.equal(avisoNova.lidoEm, null);
+  dados = await consultarInformacoesPiloto(demo, avisoNova.id, carregar);
+  assert(dados.avisos.find(a => a.id === avisoNova.id)!.lidoEm, "Confirmar a novidade conclui apenas a notificação da nova formação");
+  assert.equal(dados.avisos.find(a => a.id === avisoZoom.id)!.lidoEm, null, "A formação histórica continua com leitura opcional independente");
   const slug = QUESTIONARIOS[0]!.slug;
   respostas = [{ ...info(slug), destino: { tipo: "recurso", url: `/consultor/questionario/${slug}` }, resposta: { referencia: slug, url: `/consultor/questionario/${slug}` } }];
   dados = await consultarInformacoesPiloto(demo, undefined, carregar);

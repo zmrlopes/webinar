@@ -1,5 +1,8 @@
 import { temAcessoZoomCalendario } from "./calendario-consultor";
 
+/** Referência imutável das sessões que já existiam ao ligar o calendário. */
+export const CHAVE_SESSOES_INICIAIS_ZOOM = "zoom:conta:sessoes-iniciais:v1";
+
 export interface CredenciaisContaZoom { accountId: string; clientId: string; clientSecret: string }
 export interface SessaoContaZoom { referencia: string; reuniaoId: string; titulo: string; comecaEm: string; duracao: number; link: string }
 export class ErroContaZoom extends Error {

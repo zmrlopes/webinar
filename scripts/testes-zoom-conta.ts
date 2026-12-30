@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { db, fecharDb } from "../src/lib/db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo";
-import { credenciaisContaZoomValidas, ErroContaZoom, prefixoContaZoom, sessoesDaContaZoom } from "../src/lib/zoom-conta";
+import { CHAVE_SESSOES_INICIAIS_ZOOM, credenciaisContaZoomValidas, ErroContaZoom, prefixoContaZoom, sessoesDaContaZoom } from "../src/lib/zoom-conta";
+import { informacaoCalendario } from "../src/lib/informacoes-piloto-fontes";
 import { estadoContaZoom, sincronizarContaZoom } from "../src/lib/zoom-conta-servidor";
 import { chaveEventoZoom } from "../src/lib/zoom-webhook";
 import { GET as cron } from "../app/api/cron/zoom/route";
@@ -56,7 +57,7 @@ async function q(sql: string, args: unknown[] = []) {
     for (const w of webinars.values()) if (w.tipo === "formacao" && w.sessao_externa_id.startsWith(String(args[0])) && JSON.stringify(w.destinatarios_emails) === JSON.stringify(args[1]) && !w.publico_para_leads && !w.cancelada_em && Date.parse(w.sessao_externa_em) + w.duracao_minutos * 60000 >= Date.parse(String(args[2])) && !(args[3] as string[]).includes(w.sessao_externa_id)) { w.cancelada_em = "cancelada"; rows.push({ id: w.id }); }
   } else if (sql.startsWith("insert into dashboard_config")) {
     const valor = JSON.parse(String(args[1]));
-    configs.set(String(args[0]), sql.includes("dashboard_config.valor ||") ? { ...configs.get(String(args[0])) as object, ...valor } : valor);
+    if (!sql.includes("do nothing") || !configs.has(String(args[0]))) configs.set(String(args[0]), sql.includes("dashboard_config.valor ||") ? { ...configs.get(String(args[0])) as object, ...valor } : valor);
   } else if (sql.startsWith("update dashboard_config")) {
     for (const k of args[0] as string[]) if (configs.has(k)) configs.set(k, { ...configs.get(k) as object, ...JSON.parse(String(args[1])) });
   } else throw Error("SQL não previsto no ensaio Zoom");
@@ -64,7 +65,7 @@ async function q(sql: string, args: unknown[] = []) {
   return { rows, rowCount: rows.length };
 }
 
-let modo = "normal", dataSimples = simples.start_time, linkSimples = simples.join_url, retirarPrimeira = false, semSimples = false, vazio = false, chamadas = 0;
+let modo = "normal", dataSimples = simples.start_time, linkSimples = simples.join_url, retirarPrimeira = false, semSimples = false, vazio = false, novaReuniao = false, chamadas = 0;
 const transporte = (async (entrada: URL | RequestInfo, opcoes?: RequestInit) => {
   const url = new URL(String(entrada)); chamadas++;
   assert(["zoom.us", "api.zoom.us"].includes(url.hostname));
@@ -83,13 +84,14 @@ const transporte = (async (entrada: URL | RequestInfo, opcoes?: RequestInit) => 
   }
   if (url.pathname.endsWith("/meetings") && url.pathname.startsWith("/v2/users/")) {
     assert.equal(url.searchParams.get("type"), "scheduled");
-    return Response.json({ meetings: vazio ? [] : url.pathname.includes("host1") ? [{ id: simples.id }, { id: recorrente.id }, { id: 44444444444 }] : [{ id: simples.id }, { id: 33333333333 }] });
+    return Response.json({ meetings: vazio ? [] : url.pathname.includes("host1") ? [{ id: simples.id }, { id: recorrente.id }, { id: 44444444444 }] : [{ id: simples.id }, { id: 33333333333 }, ...(novaReuniao ? [{ id: 55555555555 }] : [])] });
   }
   assert.equal(url.searchParams.get("show_previous_occurrences"), "true");
   if (url.pathname.endsWith(String(simples.id))) return semSimples ? Response.json({ code: 3001 }, { status: 404 }) : Response.json({ ...simples, start_time: modo === "incompleto" ? undefined : dataSimples, join_url: linkSimples });
   if (url.pathname.endsWith(String(recorrente.id))) return Response.json({ ...recorrente, occurrences: retirarPrimeira ? recorrente.occurrences.slice(1) : recorrente.occurrences });
   if (url.pathname.endsWith("44444444444")) return Response.json({ id: 44444444444, type: 3 });
   if (url.pathname.endsWith("33333333333")) return Response.json({ ...simples, id: 33333333333, topic: "Formação do outro anfitrião", join_url: "https://zoom.us/j/33333333333" });
+  if (url.pathname.endsWith("55555555555")) return Response.json({ ...simples, id: 55555555555, topic: "Nova formação criada pela Sara", join_url: "https://zoom.us/j/55555555555" });
   throw Error("Pedido externo inesperado");
 }) as typeof fetch;
 
@@ -111,7 +113,16 @@ try {
   assert.deepEqual(await sincronizar(), { ativo: false });
   const inicial = await sincronizar({ credenciais: c });
   assert.equal(inicial.sessoes, 4); assert.equal(inicial.reunioes, 4); assert.equal(inicial.semData, 1);
+  const referenciaInicial = structuredClone(configs.get(CHAVE_SESSOES_INICIAIS_ZOOM)) as { sessoes: string[] };
+  assert(referenciaInicial.sessoes.includes(`sessao-${webinars.get(normal.referencia)!.id}`), "A primeira importação guarda as sessões históricas na mesma transação");
   const idsAntes = [...webinars.values()].map(w => w.id); await sincronizar(); assert.deepEqual([...webinars.values()].map(w => w.id), idsAntes);
+  novaReuniao = true;
+  const criado = { evento: "meeting.created" as const, emZoom: agora.getTime(), recebidoEm: agora.toISOString(), contaId: c.accountId, reuniaoId: "55555555555" };
+  await sincronizar({ aviso: criado }); await sincronizar();
+  assert.deepEqual(configs.get(CHAVE_SESSOES_INICIAIS_ZOOM), referenciaInicial, "Nem o webhook nem uma nova consulta completa alargam a referência silenciosa");
+  const idNovo = `sessao-${webinars.get(prefixo + "55555555555:unica")!.id}`;
+  assert(!referenciaInicial.sessoes.includes(idNovo));
+  assert.equal(informacaoCalendario({ id: idNovo, titulo: "Nova formação", categoria: "formacao", comecaEm: simples.start_time, terminaEm: null, diaInteiro: false, local: "Online", url: null, zoomProprio: true }, new Set(referenciaInicial.sessoes)).popup, true, "A nova sessão importada gera pop-up");
   assert.equal(webinars.get(prefixo + "99999999999:unica")!.cancelada_em, "cancelada");
   assert.equal(webinars.get(prefixo + "88888888888:unica")!.cancelada_em, null, "Preserva o histórico anterior");
   for (const w of [...webinars.values()].filter(w => w.sessao_externa_id.startsWith(prefixo) && !w.cancelada_em && w.id !== "historico")) { assert.deepEqual(w.destinatarios_emails, [demo]); assert(w.presencas_fechadas); assert(!w.publico_para_leads); }

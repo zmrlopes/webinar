@@ -12,9 +12,14 @@ Por indicação seguinte de 30/12/2026, as reuniões reais importadas do Zoom
 próprio substituem as cópias já anunciadas no calendário, sem apagar fontes,
 inscrições ou histórico. Cada ocorrência mantém a sua data; não juntar os
 dias de uma série. Todas estas reuniões mostram o logótipo da Tropa de Elite,
-incluindo no telemóvel, na agenda e nos detalhes. As formações importadas não
-abrem pop-ups nem bloqueiam o dashboard, também para os avisos já guardados;
-ficam no sino com leitura opcional. Avisos de retirada/substituição do
+incluindo no telemóvel, na agenda e nos detalhes. Por esclarecimento seguinte,
+só as formações já existentes na importação inicial ficam sem pop-up, também
+nos avisos guardados; ficam no sino com leitura opcional. Uma nova formação
+agendada pela Sara no Zoom entra no calendário e abre o pop-up habitual de
+novidade, com confirmação individual de leitura. A referência imutável dos IDs
+iniciais fica em `zoom:conta:sessoes-iniciais:v1`; sincronizações e novas visitas
+nunca acrescentam IDs a esta referência. A primeira importação completa de uma
+ligação nova cria-a na mesma transação. Avisos de retirada/substituição do
 calendário também ficam informativos, sem confirmação automática de leitura.
 Manter o âmbito da importação na conta de teste. Correr os testes de calendário
 e informações/comunidades com `--db` isolado, o teste de navegador
