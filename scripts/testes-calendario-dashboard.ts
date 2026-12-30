@@ -54,7 +54,7 @@ async function main() {
   let falhar = false, fontesZoom = false;
   const sessoesZoom = [
     { id: "patrick", titulo: "A tua oportunidade de negócio no turismo", tipo: "sincronizado", publico_para_leads: true, sessao_externa_em: new Date("2027-01-17T21:20:00Z"), duracao_minutos: 60, inscrito: false, tem_acesso_zoom: true },
-    { id: "manual", titulo: "Core Rank - Registos", tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date("2027-01-20T21:00:00Z"), duracao_minutos: 90, inscrito: true, tem_acesso_zoom: true },
+    { id: "manual", titulo: "Core Rank - Registos", tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date("2027-01-20T21:00:00Z"), duracao_minutos: 90, inscrito: true, tem_acesso_zoom: true, zoom_proprio: true, zoom_reuniao_id: "12345678901" },
   ];
   pool.query = (async (sql: string, args: unknown[] = []) => {
     assert(sql.trim().startsWith("select"), "Leituras do calendário não gravam inscrições nem enviam comunicações");
@@ -106,6 +106,8 @@ async function main() {
       assert.equal(lista.find(a => a.webinarId === "manual")!.inscrito, true);
       assert.equal(lista.find(a => a.webinarId === "patrick")!.url, null);
       assert.equal(lista.find(a => a.webinarId === "patrick")!.temAcessoZoom, true);
+      assert.equal(lista.find(a => a.webinarId === "manual")!.criadaPeloAdmin, false);
+      assert(!lista.some(a => "zoomReuniaoId" in a), "A deduplicação não expõe o ID privado da reunião");
     }
     falhar = true;
     const originalError = console.error; console.error = () => {};

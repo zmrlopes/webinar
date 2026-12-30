@@ -6,7 +6,7 @@ import { EVENTO_TITULO, EVENTO_LOCAL, estaoInscricoesAbertas } from "@/lib/event
 import { obterCalendarioForum } from "@/lib/forum-icligo";
 import { juntarFormacoesIcligo } from "@/lib/formacoes-forum-icligo";
 import { eventosEquipa2027, eventosPresenciais2027 } from "@/lib/eventos-equipa-2027";
-import { acontecimentosSessoes, acontecimentosExternas, comIntervaloCompleto, obterProximosCompromissos, type SessaoCalendario, type ExternaCalendario } from "@/lib/calendario-consultor-servidor";
+import { acontecimentosSessoes, acontecimentosExternas, comIntervaloCompleto, obterProximosCompromissos, semIdentificadoresZoom, type SessaoCalendario, type ExternaCalendario } from "@/lib/calendario-consultor-servidor";
 import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 import { aplicarDetalhesCalendario } from "@/lib/calendario-detalhes-servidor";
 import { complementarCalendarioSara } from "@/lib/calendario-sara-2027";
@@ -36,6 +36,9 @@ export async function POST(request: Request): Promise<Response> {
     const [sessoes, externas, forum, retiradas] = await Promise.all([
       db().query<SessaoCalendario>(
         `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
+           starts_with(coalesce(w.sessao_externa_id,''), 'zoom-proprio:') as zoom_proprio,
+           case when starts_with(coalesce(w.sessao_externa_id,''),'zoom-proprio:') then split_part(w.sessao_externa_id,':',3)
+             else substring(w.link_zoom from '/j/([0-9]+)') end as zoom_reuniao_id,
            ((w.tipo = 'sincronizado' and nullif(btrim(w.sessao_externa_id), '') is not null)
              or (w.tipo = 'formacao' and nullif(btrim(w.link_zoom), '') is not null)) as tem_acesso_zoom,
            exists(select 1 from registrations r where r.webinar_id = w.id
@@ -77,7 +80,7 @@ export async function POST(request: Request): Promise<Response> {
     const [atividadesComDetalhes, presenciaisComDetalhes] = await Promise.all([
       aplicarDetalhesCalendario(email, complementarCalendarioSara(email, temDashboard2027(email) ? acontecimentos.map(comIntervaloCompleto) : acontecimentos, { mes, retiradas })), aplicarDetalhesCalendario(email, complementarCalendarioSara(email, presenciais, { presenciais: true, retiradas }).filter(a => (a.diaFim ?? diaEmPortugal(new Date(a.comecaEm.length === 10 ? `${a.comecaEm}T12:00:00Z` : a.comecaEm))) >= hoje)),
     ]);
-    return NextResponse.json({ mes, acontecimentos: atividadesComDetalhes, presenciais: presenciaisComDetalhes, ...(compacto ? { proximos } : {}), forum: { atualizadoEm: forum.atualizadoEm, aviso: forum.aviso } }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ mes, acontecimentos: semIdentificadoresZoom(atividadesComDetalhes), presenciais: semIdentificadoresZoom(presenciaisComDetalhes), ...(compacto ? { proximos } : {}), forum: { atualizadoEm: forum.atualizadoEm, aviso: forum.aviso } }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (erro) {
     console.error("falha ao carregar o calendário:", erro);
     return NextResponse.json({ erro: "Não foi possível carregar o calendário. Tenta novamente." }, { status: 500 });

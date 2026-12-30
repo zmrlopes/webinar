@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { chaveEventoZoom, segredoZoomValido, type AvisoZoomRecebido } from "./zoom-webhook";
+import { estadoContaZoom } from "./zoom-conta-servidor";
 
 const CHAVE_SEGREDO = "zoom:webhook:segredo:v1";
 
@@ -15,7 +16,8 @@ export async function lerSegredoWebhookZoom(): Promise<string | null> {
 }
 
 export async function estadoWebhookZoom() {
-  return { configurado: !!(await lerSegredoWebhookZoom()), geridoNoAlojamento: !!process.env.ZOOM_WEBHOOK_SECRET_TOKEN, sincronizacaoCalendarioAtiva: false };
+  const [segredo, conta] = await Promise.all([lerSegredoWebhookZoom(), estadoContaZoom()]);
+  return { configurado: !!segredo, geridoNoAlojamento: !!process.env.ZOOM_WEBHOOK_SECRET_TOKEN, ...conta };
 }
 
 export async function guardarSegredoWebhookZoom(segredo: string) {

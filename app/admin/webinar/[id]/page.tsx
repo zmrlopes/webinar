@@ -172,7 +172,7 @@ export default async function AdminWebinar({
       <div className="ad-caixa">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: "0.75rem" }}>
           <h1>{webinar.titulo}</h1>
-          {webinar.tipo === "formacao" && (
+          {webinar.tipo === "formacao" && !webinar.zoomProprio && (
             <div style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
               <Link
                 href={`/admin/formacoes/${webinar.id}/editar`}
@@ -185,6 +185,7 @@ export default async function AdminWebinar({
           )}
         </div>
 
+        {webinar.zoomProprio && <p className="ad-legenda">Esta sessão é sincronizada da vossa conta Zoom. Altera a data, o acesso ou o cancelamento no Zoom.</p>}
         <AvisarEquipa webinarId={webinar.id} titulo={webinar.titulo} />
 
         {notificacaoEquipa && (

@@ -6,6 +6,7 @@ export interface WebinarResumo {
   tipo: string;
   sessaoExternaEm: Date;
   duracaoMinutos: number;
+  zoomProprio?: boolean;
 }
 
 /**
@@ -377,7 +378,8 @@ export async function buscarFormacaoParaEditar(id: string): Promise<FormacaoPara
   }>(
     `select titulo, sessao_externa_em, duracao_minutos, link_zoom, publico_para_leads, destinatarios_emails
      from webinars
-     where id = $1 and tipo = 'formacao' and cancelada_em is null`,
+     where id = $1 and tipo = 'formacao' and cancelada_em is null
+       and not starts_with(coalesce(sessao_externa_id,''), 'zoom-proprio:')`,
     [id],
   );
   const r = rows[0];
@@ -402,7 +404,8 @@ export async function atualizarFormacao(id: string, dados: DadosNovaFormacao): P
     `update webinars
      set titulo = $1, sessao_externa_em = $2, duracao_minutos = $3, link_zoom = $4, publico_para_leads = $5,
        destinatarios_emails = case when $8 then $7::text[] else destinatarios_emails end
-     where id = $6 and tipo = 'formacao' and cancelada_em is null`,
+     where id = $6 and tipo = 'formacao' and cancelada_em is null
+       and not starts_with(coalesce(sessao_externa_id,''), 'zoom-proprio:')`,
     [dados.titulo, dados.comecaEm, dados.duracaoMinutos, dados.linkZoom, dados.publicoParaLeads, id,
       dados.destinatariosEmails ?? null, dados.destinatariosEmails !== undefined],
   );
@@ -417,7 +420,8 @@ export async function atualizarFormacao(id: string, dados: DadosNovaFormacao): P
  */
 export async function cancelarFormacao(id: string): Promise<boolean> {
   const { rowCount } = await db().query(
-    `update webinars set cancelada_em = now() where id = $1 and tipo = 'formacao' and cancelada_em is null`,
+    `update webinars set cancelada_em = now() where id = $1 and tipo = 'formacao' and cancelada_em is null
+       and not starts_with(coalesce(sessao_externa_id,''), 'zoom-proprio:')`,
     [id],
   );
   return (rowCount ?? 0) > 0;
@@ -430,8 +434,10 @@ export async function buscarWebinar(id: string, email?: string): Promise<Webinar
     tipo: string;
     sessao_externa_em: Date;
     duracao_minutos: number;
+    zoom_proprio: boolean;
   }>(
-    `select id, titulo, tipo, sessao_externa_em, duracao_minutos
+    `select id, titulo, tipo, sessao_externa_em, duracao_minutos,
+       starts_with(coalesce(sessao_externa_id,''),'zoom-proprio:') as zoom_proprio
      from webinars
      where id = $1 and cancelada_em is null and sessao_externa_id is not null
        and ($2::text is null or destinatarios_emails is null or lower(trim($2)) = any(destinatarios_emails))`,
@@ -445,5 +451,6 @@ export async function buscarWebinar(id: string, email?: string): Promise<Webinar
     tipo: r.tipo,
     sessaoExternaEm: r.sessao_externa_em,
     duracaoMinutos: r.duracao_minutos,
+    zoomProprio: r.zoom_proprio,
   };
 }

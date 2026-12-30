@@ -73,6 +73,11 @@ assert.equal(complementarCalendarioSara(demo, [{ ...janeiro4, temAcessoZoom: fal
 assert.equal(complementarCalendarioSara(demo, [], { mes: "2027-01", retiradas: [janeiro4] }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 0, "As previsões substituídas não reaparecem se a sessão real for cancelada");
 assert(!complementarCalendarioSara(demo, eventosEquipa2027("2027-01"), { mes: "2027-01", retiradas: [sessoesReais[2]!] }).some(a => a.titulo === "Kick-Off Elite 2027"), "O mesmo cancelamento retira também a previsão da equipa");
 const zoomDireto = { ...janeiro4, temAcessoZoom: undefined, url: "https://us02web.zoom.us/j/123456789?pwd=ensaio" };
+const copiaManual = { ...zoomDireto, id: "manual-copia", zoomReuniaoId: "123456789" };
+const daConta = { ...janeiro4, id: "conta-real", zoomProprio: true, zoomReuniaoId: "123456789" };
+const semCopias = complementarCalendarioSara(demo, [copiaManual, daConta], { mes: "2027-01" });
+assert(semCopias.some(a => a.id === daConta.id) && !semCopias.some(a => a.id === copiaManual.id), "Uma cópia manual do mesmo Zoom/horário não duplica a sessão sincronizada");
+assert(complementarCalendarioSara(demo, [daConta, { ...copiaManual, comecaEm: "2027-01-04T19:00:00Z" }], { mes: "2027-01" }).some(a => a.id === copiaManual.id), "O mesmo link noutra sessão/horário não é apagado");
 assert.equal(complementarCalendarioSara(demo, [zoomDireto], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 1);
 for (const url of ["https://zoom.us.example.test/j/123", "https://zoom.us/", "javascript:alert(1)", "https://forum.icligo.com/c/eventos-online/exemplo"]) {
   assert.equal(complementarCalendarioSara(demo, [{ ...zoomDireto, url }], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 3, "Um link genérico não é um acesso Zoom");

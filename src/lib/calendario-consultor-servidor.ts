@@ -14,8 +14,15 @@ export interface SessaoCalendario {
   id: string; titulo: string; tipo: string; publico_para_leads: boolean;
   sessao_externa_em: Date; duracao_minutos: number | null; inscrito: boolean;
   tem_acesso_zoom?: boolean;
+  zoom_proprio?: boolean;
+  zoom_reuniao_id?: string | null;
 }
 export interface ExternaCalendario { id: string; titulo: string; sessao_externa_em: Date; link: string }
+
+/** Referências usadas só na deduplicação do servidor, nunca no JSON enviado ao TP. */
+export function semIdentificadoresZoom(atividades: AcontecimentoCalendario[]): AcontecimentoCalendario[] {
+  return atividades.map(({ zoomReuniaoId: _referencia, ...atividade }) => atividade);
+}
 
 export function acontecimentosSessoes(sessoes: SessaoCalendario[]): AcontecimentoCalendario[] {
   return sessoes.map(s => ({
@@ -24,8 +31,10 @@ export function acontecimentosSessoes(sessoes: SessaoCalendario[]): Aconteciment
     comecaEm: s.sessao_externa_em.toISOString(),
     terminaEm: s.duracao_minutos && s.duracao_minutos > 0 ? new Date(s.sessao_externa_em.getTime() + s.duracao_minutos * 60000).toISOString() : null,
     diaInteiro: false, local: "Online", url: null, webinarId: s.id, inscrito: s.inscrito,
-    criadaPeloAdmin: s.tipo === "formacao",
+    criadaPeloAdmin: s.tipo === "formacao" && !s.zoom_proprio,
     ...(s.tem_acesso_zoom !== undefined ? { temAcessoZoom: s.tem_acesso_zoom } : {}),
+    ...(s.zoom_proprio ? { zoomProprio: true } : {}),
+    ...(s.zoom_reuniao_id && /^\d{5,20}$/.test(s.zoom_reuniao_id) ? { zoomReuniaoId: s.zoom_reuniao_id } : {}),
   }));
 }
 export function acontecimentosExternas(externas: ExternaCalendario[]): AcontecimentoCalendario[] {
@@ -40,6 +49,9 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
   const [sessoes, externas, forum, retiradas] = await Promise.all([
     db().query<SessaoCalendario>(
       `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
+         starts_with(coalesce(w.sessao_externa_id,''), 'zoom-proprio:') as zoom_proprio,
+         case when starts_with(coalesce(w.sessao_externa_id,''),'zoom-proprio:') then split_part(w.sessao_externa_id,':',3)
+           else substring(w.link_zoom from '/j/([0-9]+)') end as zoom_reuniao_id,
          ((w.tipo = 'sincronizado' and nullif(btrim(w.sessao_externa_id), '') is not null)
            or (w.tipo = 'formacao' and nullif(btrim(w.link_zoom), '') is not null)) as tem_acesso_zoom,
          exists(select 1 from registrations r where r.webinar_id = w.id
@@ -58,11 +70,11 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
   const online = Array.from({ length: 12 }, (_, i) => eventosEquipa2027(`2027-${String(i + 1).padStart(2, "0")}`))
     .flat().filter(a => !a.local?.startsWith("Presencial"));
   const importadas = [...new Map([...forum, ...forumDoMes].map(a => [a.id, a])).values()];
-  return aplicarDetalhesCalendario(email, proximosCompromissos(complementarCalendarioSara(email, [
+  return aplicarDetalhesCalendario(email, semIdentificadoresZoom(proximosCompromissos(complementarCalendarioSara(email, [
     ...acontecimentosSessoes(sessoes.rows),
     ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas, temDashboard2027(email)),
     ...encontros, ...online,
-  ], { retiradas }), agora, todos ? Number.MAX_SAFE_INTEGER : 4));
+  ], { retiradas }), agora, todos ? Number.MAX_SAFE_INTEGER : 4)));
 }
 
 /** A pesquisa usa as mesmas fontes e destinatários, sem o limite dos quatro destaques. */

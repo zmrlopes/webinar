@@ -1,7 +1,10 @@
 import { assinaturaZoomValida, EVENTOS_WEBHOOK_ZOOM, LIMITE_WEBHOOK_ZOOM, referenciaEventoZoom, respostaValidacaoZoom } from "@/lib/zoom-webhook";
 import { guardarAvisoWebhookZoom, lerSegredoWebhookZoom } from "@/lib/zoom-webhook-servidor";
+import { after } from "next/server";
+import { processarAvisoContaZoom } from "@/lib/zoom-conta-servidor";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 const headers = { "Cache-Control": "no-store" };
 
 export function GET() {
@@ -29,6 +32,8 @@ export async function POST(request: Request) {
     if (!aviso) return Response.json({ erro: "Evento inválido." }, { status: 400, headers });
     // Só confirma a entrega depois de guardar a referência de forma idempotente.
     await guardarAvisoWebhookZoom(aviso);
+    // A confirmação não espera pelo Zoom. A fila e o cron permitem repetir se necessário.
+    try { after(() => processarAvisoContaZoom(aviso).then(() => {})); } catch { /* Sem contexto HTTP: a referência permanece na fila. */ }
     return new Response(null, { status: 204, headers });
   } catch {
     return Response.json({ erro: "Não foi possível receber o aviso do Zoom. Tenta novamente." }, { status: 503, headers });

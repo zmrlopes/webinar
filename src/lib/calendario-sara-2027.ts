@@ -88,7 +88,9 @@ export function complementarCalendarioSara(email: string, existentes: Acontecime
     } else lista.push(a);
   }
   const comZoom = lista.filter(temAcessoZoomCalendario);
-  return lista.filter(a => temAcessoZoomCalendario(a) || !comZoom.some(real => mesmaAtividade(a, real)))
+  return lista.filter(a => !comZoom.some(real => real.zoomProprio && !a.zoomProprio && real.zoomReuniaoId && real.zoomReuniaoId === a.zoomReuniaoId
+      && diaDoAcontecimento(a) === diaDoAcontecimento(real) && Math.abs(Date.parse(a.comecaEm) - Date.parse(real.comecaEm)) <= 15 * 60_000))
+    .filter(a => temAcessoZoomCalendario(a) || !comZoom.some(real => mesmaAtividade(a, real)))
     .map(a => /be a rock/i.test(a.titulo) ? { ...a, formato: "hibrido" as const }
     : a.titulo === "Mindset Elite" && diaDoAcontecimento(a) === "2027-02-20" ? { ...a, local: "Presencial · Fátima · dia inteiro" }
     : a.id === "convencao-2027" ? { ...a, local: "Presencial · Exponor · Porto" } : a)

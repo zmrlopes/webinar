@@ -62,9 +62,11 @@ try {
   assert.equal((await POST(pedido({ event: "endpoint.url_validation", payload: { plainToken: "desafio" } }, false))).status, 503, "Sem segredo não confirma a validação");
   assert.equal((await administrar(admin({ acao: "guardar", secretToken: segredo }, "https://fora.test"))).status, 403);
   assert.equal((await administrar(admin({ acao: "guardar", secretToken: "curto" }))).status, 400);
+  assert.equal((await administrar(admin({ acao: "ligar", credenciais: {} }))).status, 400);
+  assert.equal((await administrar(admin({ acao: "ligar", credenciais: {} }, "https://fora.test"))).status, 403);
   const guardado = await administrar(admin({ acao: "guardar", secretToken: segredo }));
   assert.equal(guardado.status, 200);
-  assert.deepEqual(await guardado.json(), { configurado: true, geridoNoAlojamento: false, sincronizacaoCalendarioAtiva: false });
+  assert.deepEqual(await guardado.json(), { configurado: true, geridoNoAlojamento: false, sincronizacaoCalendarioAtiva: false, ultimaSincronizacao: null, contaTeste: "zmrlopes@gmail.com" });
   const tamanho = memoria.size;
   const crc = await POST(pedido({ event: "endpoint.url_validation", payload: { plainToken: "desafio" } }, false));
   assert.equal(crc.status, 200); assert.equal(crc.headers.get("Cache-Control"), "no-store");

@@ -26,6 +26,8 @@ export interface AcontecimentoCalendario {
   criadaPeloAdmin?: boolean;
   /** Acesso configurado na fonte; os links Zoom privados continuam no fluxo de inscrição. */
   temAcessoZoom?: boolean;
+  zoomProprio?: boolean;
+  zoomReuniaoId?: string;
   descricao?: string;
   responsavel?: string;
   formato?: "online" | "presencial" | "hibrido";

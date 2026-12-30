@@ -8,6 +8,26 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por confirmação seguinte de 30/12/2026, a conta Zoom própria importa todas as
+reuniões agendadas dessa conta, sem prefixo obrigatório no título. Ligar em
+`/admin/zoom` com Account ID, Client ID e Client Secret, só no servidor e nunca
+devolvidos pela API. A primeira importação completa valida as credenciais antes
+de as guardar. Enumerar todos os anfitriões/páginas, consultar os detalhes e
+tratar cada ocorrência recorrente pela identidade estável, sem inventar datas
+para reuniões sem horário fixo. Publicar as sessões no fluxo existente apenas
+para a conta de teste, com `tipo=formacao`, sem comunicações adicionais.
+Usar IDs externos `zoom-proprio:`; a sincronização e as presenças do Patrick
+não lhes tocam. Datas/acessos/cancelamentos são geridos no Zoom, preservando
+UUIDs de sessões, inscrições e histórico; atualizar o link de entrada existente
+quando o Zoom o altera. Webhooks autenticados desencadeiam consulta da fonte
+atual após a resposta, evitando reverter dados por eventos atrasados. O cron
+`/api/cron/zoom`, autenticado, reconcilia a cada cinco minutos. Consultas
+incompletas ou falhas não publicam resultados parciais nem cancelam sessões.
+Transações e exclusão mútua evitam importações concorrentes. Recusar eventos
+de outra conta. Correr `scripts/testes-zoom-conta.ts --db` e os testes do webhook,
+calendário, destinatários de formações, nova área, typecheck e build. Testes de
+BD usam tabelas temporárias/savepoints e uma chave de exclusão própria do teste.
+
 Por indicação de 30/12/2026, preparar o endereço público de receção da conta
 Zoom própria em `/api/webhooks/zoom` para validar a aplicação no Marketplace.
 O admin configura o Secret Token em `/admin/zoom`, protegido pela autenticação
