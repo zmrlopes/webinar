@@ -14,8 +14,8 @@ import { classificarPesquisa, gruposPesquisa, urlRecursoPesquisa, type Categoria
 
 const AJUDA: Record<string, string> = {
   marketing: "Promoções e campanhas publicadas, materiais de marketing, guiões, scripts, redes sociais, Instagram, Canva e tutoriais.",
-  "comeca-aqui": "Primeiros passos, integração, formação prática de reservas, faturação própria até 15.000 €, dúvidas, bloqueios e acompanhamento com o upline.",
-  "mentor-checklist": "Acompanhamento de um novo TP, contactos e tarefas de mentor.",
+  "comeca-aqui": "A minha jornada até à Missão 15K: primeiros passos, ferramentas, reservas, primeiros clientes, 5.000 €, 10.000 € e 15.000 €, reuniões com o mentor e pedir ajuda.",
+  "mentor-checklist": "Os meus novos Travel Partners: reuniões, tarefas, bloqueios, observações e próxima ação do mentor.",
   leads: "Contactos interessados, acompanhamento e link pessoal de partilha.",
   "proximo-webinar": "Apresentação do modelo de negócio e convite para leads.",
   negocio: "Mapas do negócio, faturação, comissões, pontos, equipa e projeções.",

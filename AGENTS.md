@@ -8,6 +8,32 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação seguinte de 30/12/2026, separar o Onboarding do novo TP do
+acompanhamento do mentor, só no piloto. O Onboarding é um percurso, não uma
+biblioteca: tudo o que lá estiver contribui para a Missão 15K. A página do TP
+(`jornada-15k.tsx`, modelo em `src/lib/jornada-15k.ts`) mostra euros/objetivo e
+oito etapas: Primeiros passos, Conhecer as ferramentas, Aprender a fazer reservas,
+Conseguir os primeiros clientes, Realizar a primeira reserva, 5.000 €, 10.000 € e
+Concluir a Missão 15K. Só a etapa atual mostra tarefas e só a próxima tarefa abre;
+as seguintes mostram o título e as concluídas ficam recolhidas, mas consultáveis.
+Máximo de três tarefas curtas por etapa, com os recursos desse momento. Não voltar
+a pôr aqui gestão do mentor, questionários repetidos, construção de equipa ou
+liderança; estas ficam no Core Rank. Os três acessos do Início e o aviso de
+integração foram retirados; o Início mostra só o próximo passo.
+As marcas ficam em `estado.jornada` da integração (ação `jornada`), antes ou depois
+do arranque pelo mentor; não criar outra checklist. Equivalências explícitas chegam
+ao mentor como reporte, nunca validação nem tarefas exclusivas do mentor. Objetivo e
+primeira reunião confirmam-se na própria fonte; enviar horários basta para o TP
+continuar. Os marcos em euros só se concluem com vendas próprias do MyOffice; dados
+em falta não são zero e uma venda confirmada não prende em etapas anteriores.
+“Tenho um novo TP, e agora?” é do mentor: “Os meus novos Travel Partners” em cartões
+(Em dia / Requer atenção, etapa, euros, próxima ação) e ficha com Resumo (próxima
+ação, reuniões, tarefas, bloqueios, observações), Reuniões e tarefas, Competências e
+Histórico. As ligações do TP à própria ficha abrem o percurso. Não criar TPs
+fictícios. Correr `node --import tsx scripts/testes-jornada-15k.ts`, integração e
+orientação com `--db`, e o teste de navegador de integração normal, `--orientado` e
+`--visibilidade` (percurso completo). Ver `docs/onboarding-missao-15k-2026-12-30.md`.
+
 Por indicação seguinte de 30/12/2026, colocar a conta de teste a zeros para ver
 o arranque de um novo TP e retirar o modelo antigo da página principal do
 Onboarding. O novo acompanhamento é a única vista ativa; o anterior fica só

@@ -62,7 +62,7 @@ if (process.argv.includes("--db") || process.argv.includes("--db-ws")) await imp
 process.env.DATABASE_URL ||= "postgres://test:test@localhost/test";
 const pool = db(), queryOriginal = pool.query, connectOriginal = pool.connect, fetchOriginal = globalThis.fetch;
 const a = "tp-a-integracao@example.test", b = "tp-b-integracao@example.test", direto = "mentor-integracao@example.test", outro = "outro-integracao@example.test";
-const membros = new Map([demo, a, b, direto, outro].map(email => [email, { email, nome: email === a ? "TP A" : email === b ? "TP B" : email, upline_email: email === a || email === b ? demo : email === demo ? direto : null, data_registo: hoje, estado: "ACTIVE", atualizado_em: new Date() }]));
+const membros = new Map([demo, a, b, direto, outro].map(email => [email, { email, nome: email === a ? "TP A" : email === b ? "TP B" : email, upline_email: email === a || email === b ? demo : email === demo ? direto : null, data_registo: hoje, estado: "ACTIVE", vendas: email === a ? "2500.00" : null, atualizado_em: new Date() }]));
 let memoria = new Map<string, unknown>(), copia: Map<string, unknown> | null = null, inicio = 0;
 const planos: { sql: string; args: unknown[]; rows: unknown[] }[] = [];
 async function q(sql: string, args: unknown[] = []): Promise<{ rows: any[] }> {
@@ -77,7 +77,7 @@ async function q(sql: string, args: unknown[] = []): Promise<{ rows: any[] }> {
   else if (sql.startsWith("select valor from dashboard_config where chave =")) rows = memoria.has(String(args[0])) ? [{ valor: memoria.get(String(args[0])) }] : [];
   else if (sql.startsWith("select valor from dashboard_config where starts_with")) rows = [...memoria].filter(([k]) => k.startsWith(String(args[0]))).map(([, valor]) => ({ valor })).sort((a: any, b: any) => (b.valor.pedido?.revisao ?? b.valor.ordem ?? 0) - (a.valor.pedido?.revisao ?? a.valor.ordem ?? 0));
   else if (sql.startsWith("select chave, valor, atualizado_em")) rows = [...memoria].filter(([k]) => (args[0] as string[]).includes(k)).map(([chave, valor]) => ({ chave, valor, atualizado_em: new Date() }));
-  else if (sql.startsWith("select (coalesce")) rows = membros.has(String(args[0])) ? [{ sessao1: false, sessao2: false }] : [];
+  else if (sql.startsWith("select (coalesce")) rows = membros.has(String(args[0])) ? [{ sessao1: false, sessao2: false, simulacao: null }] : [];
   else if (sql.startsWith("select email from equipa_afiliados")) rows = membros.has(String(args[0])) && (!sql.includes("upline_email = $2") || membros.get(String(args[0]))!.upline_email === args[1]) ? [{ email: args[0] }] : [];
   else if (sql.startsWith("select exists(select 1 from equipa_afiliados")) rows = [{ tem: [...membros.values()].some(m => m.upline_email === args[0] && m.email !== args[0]) }];
   else if (sql.startsWith("select tp.email") && sql.includes("ficha.valor->>'alertas'")) {
@@ -89,24 +89,26 @@ async function q(sql: string, args: unknown[] = []): Promise<{ rows: any[] }> {
   } else if (sql.startsWith("select tp.email") && sql.includes("left join dashboard_config ficha")) {
     rows = [...membros.values()].filter(m => (args[0] || membros.has(String(args[1]))) && (args[0] || args[2] && m.email !== args[1] && (m.upline_email === args[1] || (memoria.get(`dashboard2027:integracao:${m.email}:estado:v1`) as EstadoIntegracao)?.mentorAtribuido === args[1]) || !args[2] && m.email === demo))
       .sort((a, b) => b.data_registo.localeCompare(a.data_registo) || a.nome.toLowerCase().localeCompare(b.nome.toLowerCase()) || a.email.localeCompare(b.email))
-      .map(m => ({ ...m, valor: memoria.get(`dashboard2027:integracao:${m.email}:estado:v1`) ?? null, legado: memoria.has(`consultor:mentor-checklist:${m.upline_email ?? ""}:${m.email}:v1`) }));
+      .map(m => ({ ...m, simulacao: null, valor: memoria.get(`dashboard2027:integracao:${m.email}:estado:v1`) ?? null, legado: memoria.has(`consultor:mentor-checklist:${m.upline_email ?? ""}:${m.email}:v1`) }));
   } else if (sql.startsWith("select tp.email")) {
-    const m = membros.get(String(args[0])); if (m && (args[2] || membros.has(String(args[1])))) rows = [{ ...m, nome_ator: membros.get(String(args[1]))?.nome ?? null }];
+    const m = membros.get(String(args[0])); if (m && (args[2] || membros.has(String(args[1])))) rows = [{ ...m, simulacao: null, nome_ator: membros.get(String(args[1]))?.nome ?? null }];
   } else throw Error(`SQL não coberto: ${sql}`);
   planos.push({ sql, args: structuredClone(args), rows: structuredClone(rows) }); return { rows: rows as any[] };
 }
 try {
   pool.query = q as typeof pool.query; pool.connect = (async () => ({ query: q, release() {} })) as unknown as typeof pool.connect;
   globalThis.fetch = (async () => { throw Error("Sem serviços externos ou envios neste ensaio."); }) as typeof fetch;
-  await q("create temp table equipa_afiliados (email text primary key, nome text, upline_email text, data_registo date, estado text, atualizado_em timestamptz default now(), welcome_aboard_sessao1 boolean default false, welcome_aboard_sessao2 boolean default false)");
+  await q("create temp table equipa_afiliados (email text primary key, nome text, upline_email text, data_registo date, estado text, vendas numeric(12,2), atualizado_em timestamptz default now(), welcome_aboard_sessao1 boolean default false, welcome_aboard_sessao2 boolean default false)");
   await q("create temp table dashboard_config (chave text primary key, valor jsonb, atualizado_em timestamptz default now())");
   await q("create temp table registrations (email text, webinar_id text, cancelada_em timestamptz, presenca text)");
   await q("create temp table webinars (id text, tipo text, titulo text)");
-  for (const m of membros.values()) await q("insert into equipa_afiliados (email,nome,upline_email,data_registo,estado) values ($1,$2,$3,$4,$5)", [m.email, m.nome, m.upline_email, m.data_registo, m.estado]);
+  for (const m of membros.values()) await q("insert into equipa_afiliados (email,nome,upline_email,data_registo,estado,vendas) values ($1,$2,$3,$4,$5,$6)", [m.email, m.nome, m.upline_email, m.data_registo, m.estado, m.vendas]);
   await q("insert into dashboard_config (chave,valor) values ($1,$2::jsonb)", [`consultor:mentor-checklist:${demo}:${a}:v1`, '["mensagem-boas-vindas"]']);
   const ler = (tp = a, ator: { email: string } | { admin: true } = { email: demo }) => consultarIntegracao(ator, tp, false);
   const guardar = (tp: string, acao: string, dados: Record<string, unknown>, revisao: number, ator: { email: string } | { admin: true } = { email: demo }, idPedido = randomUUID()) => guardarIntegracao(ator, tp, { acao, dados, revisao, idPedido });
-  assert.equal((await listarIntegracoes({ email: demo })).membros.length, 2);
+  const cartoes = (await listarIntegracoes({ email: demo })).membros; assert.equal(cartoes.length, 2);
+  assert.equal(cartoes.find(m => m.email === a)!.missaoValor, 2500); assert.equal(cartoes.find(m => m.email === b)!.missaoValor, null, "Sem importação não é zero");
+  assert.equal((await ler()).jornada.vendas, 2500);
   await assert.rejects(guardar(a, "iniciar", { inicio: hoje }, 0), /histórico/i);
   await guardar(a, "iniciar", { inicio: hoje, historico: true, motivo: "Reativação acordada" }, 0);
   await guardar(b, "iniciar", { inicio: hoje }, 0);
@@ -123,11 +125,13 @@ try {
   await guardar(a, "reabrir-etapa", { etapa: "preparacao", motivo: "Rever acessos" }, fichaA.estado.revisao); assert.equal((await ler()).resumo.concluidas, 0);
   await assert.rejects(guardar(a, "nota", { texto: "Outro pedido", privada: false }, versao, { email: demo }, idPedido), /identificador/);
   await assert.rejects(ler(a, { email: outro }), (e: unknown) => e instanceof ErroIntegracao && e.status === 403);
-  await guardar(demo, "iniciar", { inicio: hoje }, 0, { admin: true });
+  await guardar(demo, "jornada", { tarefa: "acessos", concluido: true }, 0, { email: demo });
+  await guardar(demo, "iniciar", { inicio: hoje }, 1, { admin: true });
   let propria = await ler(demo, { email: demo });
   await guardar(demo, "nota", { texto: "Gestão reservada", privada: true }, propria.estado.revisao, { admin: true });
   propria = await ler(demo, { email: demo }); assert.equal(propria.estado.notas.length, 0); assert(!JSON.stringify(propria.eventos).includes("Gestão reservada"));
   assert.equal((await ler(demo, { admin: true })).estado.notas.length, 1);
+  assert.equal(propria.estado.tarefas.find(t => t.id === "preparacao:app")?.estado, "reportada", "O que o TP já fez chega ao mentor quando a integração começa");
   await assert.rejects(guardar(demo, "concluir", {}, propria.estado.revisao, { email: demo }), /mentor ou/);
   await guardar(demo, "tarefa", { id: "preparacao:myoffice", estado: "reportada", motivo: "Encontrei o site" }, propria.estado.revisao, { email: demo });
   propria = await ler(demo, { email: demo });

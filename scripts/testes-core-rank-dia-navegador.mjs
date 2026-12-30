@@ -94,7 +94,7 @@ try {
   assert.deepEqual(dias[0], { ...original, revisao: 5, numeros: { ...original.numeros, contactos: 10 } });
   falharEnvio = true;
   await avaliar(`document.querySelector(${JSON.stringify(contador("followups"))}).click()`);
-  await esperar(() => avaliar("document.querySelector('[role=alert]')?.textContent.includes('Resposta perdida')"), "O erro não foi apresentado.");
+  await esperar(() => avaliar("document.querySelector('[data-core-rank-dia] [role=alert]')?.textContent.includes('Resposta perdida')"), "O erro não foi apresentado.");
   assert.equal(await avaliar("document.querySelector('[data-valor-core=followups]').textContent"), "2");
   await avaliar(`document.querySelector(${JSON.stringify(contador("followups"))}).click()`);
   await esperar(() => avaliar("document.querySelector('[data-valor-core=followups]').textContent==='3'"), "A repetição não confirmou o mesmo pedido.");
@@ -145,7 +145,7 @@ try {
   await avaliar("document.querySelector('[data-core-rank-dia]').scrollIntoView()");
   const mobile = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "core-rank-dia-mobile.png"), Buffer.from(mobile.data, "base64"));
   indisponivel = true; await avaliar("window.dispatchEvent(new Event('focus'))");
-  await esperar(() => avaliar("document.querySelector('[role=alert]')?.textContent.includes('temporariamente')"), "A falha de consulta não apareceu.");
+  await esperar(() => avaliar("document.querySelector('[data-core-rank-dia] [role=alert]')?.textContent.includes('temporariamente')"), "A falha de consulta não apareceu.");
   assert.equal(await avaliar("document.querySelector('[data-valor-core=contactos]').textContent"), "10", "Falhas preservam os últimos dados");
   indisponivel = false; await clicar("Atualizar dados"); await esperar(() => avaliar("!document.querySelector('[data-core-rank-dia] [role=alert]')"), "Não recuperou a consulta.");
   await avaliar("document.querySelector('[data-core-rank-dia] details > summary').click()");

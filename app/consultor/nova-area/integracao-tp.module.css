@@ -15,7 +15,7 @@
 .raiz input:not([type=checkbox]), .raiz select, .raiz textarea { width: 100%; min-width: 0; box-sizing: border-box; background: white; border: 1px solid #cdd7ca; border-radius: 8px; padding: 10px; color: #203c2b; }
 .raiz textarea { min-height: 80px; resize: vertical; }
 .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(285px, 100%), 1fr)); gap: 18px; }
-.raiz .cartao { display: block; text-align: left; width: 100%; padding: 20px; background: #fffef8; color: #294334; border: 1px solid #dce2d7; border-radius: 14px; }
+.raiz .cartao { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; width: 100%; padding: 20px; background: #fffef8; color: #294334; border: 1px solid #dce2d7; border-radius: 14px; }
 .cartao:hover { border-color: #294334; }
 .cartao h3 { margin-top: 14px; }
 .cartao p, .cartao small { margin: 7px 0; display: block; }
@@ -56,3 +56,15 @@
 .ajuda { border-color: #b82f70; }
 .raiz .rosa { background: #b82f70; border-color: #b82f70; }
 @media (max-width: 600px) { .cabecalho { position: static; } .bloco { padding: 16px; } .raiz h2 { font-size: 22px; } .tabs { gap: 6px; } .tabs button { padding: 9px; font-size: 13px; } .etapa > summary { flex-wrap: wrap; gap: 8px; } }
+.estado[data-atencao=true] { color: #8d2055; background: #fce5ef; }
+.topoLista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.etapaAtual { margin: 4px 0; font-weight: 600; }
+.valor { margin: 8px 0 0; }
+.raiz .valor strong { font-size: 24px; }
+.proximaAcao { background: #f3ecd9; border-color: #d9c28d; }
+.proximaAcao strong { display: block; margin: 6px 0 14px; font-size: 18px; }
+.linhaResumo { padding: 12px 0; border-top: 1px solid #e1e6dc; }
+.linhaResumo p { margin: 5px 0; }
+.voltarTP { margin-bottom: 14px; padding: 6px 0; border: 0; background: none; color: #294334; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.cartao .estado { align-self: flex-start; }
+.formulario button { justify-self: start; }

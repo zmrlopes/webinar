@@ -1,0 +1,69 @@
+.raiz { max-width: 820px; color: #24372c; overflow-wrap: anywhere; }
+.raiz button, .raiz a { font: inherit; }
+.raiz button:focus-visible, .raiz a:focus-visible, .raiz summary:focus-visible, .proxima button:focus-visible { outline: 3px solid #b88a35; outline-offset: 3px; }
+.raiz button:disabled { opacity: .6; cursor: default; }
+.topo { padding: 28px; border-radius: 18px; background: #1e332b; color: #f8f5ec; }
+.topo h1 { margin: 6px 0 18px; font-size: 26px; color: inherit; }
+.etiqueta { color: #e0c58f; font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.valor { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin: 0; }
+.valor strong { font-size: 44px; line-height: 1.1; }
+.barra { display: block; width: 100%; height: 10px; margin: 14px 0; border: 0; border-radius: 9px; overflow: hidden; background: #dde2d4; accent-color: #b88a35; }
+.barra::-webkit-progress-bar { background: #dde2d4; }
+.barra::-webkit-progress-value { background: #b88a35; border-radius: 9px; }
+.barra::-moz-progress-bar { background: #b88a35; }
+.claro { display: block; margin-top: 16px; min-height: 44px; padding: 10px 16px; border: 0; border-radius: 9px; background: #efe4c8; color: #1e332b; font-weight: 700; cursor: pointer; }
+.estado { min-height: 20px; margin: 10px 0; font-size: 13px; }
+.erro, .proposta, .concluida { margin: 14px 0; padding: 16px; border-radius: 12px; background: #fcf0f3; border: 1px solid #e3c5ce; }
+.concluida { background: #f3ecd9; border-color: #d9c28d; }
+.concluida p, .proposta p { margin: 4px 0 0; }
+.proposta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.erro button, .proposta button, .recursos a, .recursos button, .proxima button { display: inline-block; min-height: 44px; box-sizing: border-box; padding: 11px 15px; border: 1px solid #39452a; border-radius: 9px; background: #39452a; color: #fffefa; font-size: 14px; font-weight: 600; line-height: 1.4; text-decoration: none; cursor: pointer; }
+.etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.etapas > li { border: 1px solid #dcdccf; border-radius: 14px; background: #fffefa; }
+.etapas > li[data-situacao=atual] { border: 2px solid #b88a35; }
+.etapas > li.seguinte { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-style: dashed; background: transparent; color: #5d6b5f; }
+.etapas summary { display: flex; align-items: center; gap: 14px; padding: 14px 18px; list-style: none; cursor: pointer; }
+.etapas summary::-webkit-details-marker { display: none; }
+.numero { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e9ecdf; color: #39452a; font-size: 14px; font-weight: 700; }
+[data-situacao=atual] .numero { background: #b88a35; color: #1e332b; }
+[data-situacao=concluida] .numero { background: #39452a; color: #fffefa; }
+.tituloEtapa { display: grid; gap: 2px; font-size: 16px; }
+.tituloEtapa small { color: #5d6b5f; font-size: 13px; }
+.objetivo { margin: 0; padding: 0 18px 14px; line-height: 1.5; }
+.tarefas { list-style: none; margin: 0; padding: 0 18px 6px; }
+.tarefas > li { padding: 16px 0; border-top: 1px solid #e7e5da; }
+.linha { display: flex; align-items: flex-start; gap: 13px; }
+.corpo { flex: 1; min-width: 0; }
+.linha p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; }
+.linha small { display: block; margin-top: 4px; color: #5d6b5f; }
+.raiz .visto { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 2px solid #39452a; border-radius: 8px; background: #fffefa; color: #fffefa; font-weight: 700; }
+button.visto { cursor: pointer; }
+.raiz .visto[data-feito=true] { background: #39452a; }
+.aSeguir { display: block; margin-bottom: 3px; color: #73551e; font-size: 12px; font-weight: 700; }
+.texto { margin-left: 10px; padding: 4px; border: 0; background: none; color: #39452a; font-size: 13px !important; text-decoration: underline; cursor: pointer; }
+.recursos { display: flex; flex-wrap: wrap; gap: 9px; padding-top: 5px; }
+.correcao { padding: 10px 12px; border-radius: 9px; background: #fcf0f3; }
+.nota { margin: 0; padding: 0 18px 18px; font-size: 14px; }
+.apoio { margin-top: 12px; padding: 4px 18px; border: 1px solid #dcdccf; border-radius: 14px; background: #fffefa; }
+.apoio > summary { padding: 13px 0; font-weight: 700; cursor: pointer; }
+.raiz form label, .mensagem label { display: grid; gap: 6px; font-size: 14px; }
+.raiz form label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 9px; }
+.raiz input:not([type=checkbox]), .raiz textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: 11px; border: 1px solid #cbcdbd; border-radius: 8px; background: white; color: #24372c; font: inherit; font-size: 16px; }
+.raiz textarea { min-height: 88px; }
+.raiz input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+.raiz form button, .mensagem button { min-height: 44px; padding: 10px 15px; border: 1px solid #39452a; border-radius: 9px; background: #39452a; color: #fffefa; font-weight: 600; cursor: pointer; }
+.raiz form button { justify-self: start; }
+.mensagem { margin-top: 10px; font-size: 14px; }
+.mensagem summary { padding: 6px 0; font-weight: 600; cursor: pointer; }
+.etapaMentor { border-top: 1px solid #e1e6dc; }
+.etapaMentor summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+.etapaMentor summary small { font-weight: 400; }
+.tarefaMentor { display: flex !important; align-items: flex-start; gap: 10px !important; padding: 8px 0 8px 18px; }
+.tarefaMentor input { width: 20px; height: 20px; flex: none; accent-color: #294334; }
+.tarefaMentor small { display: block; }
+.proxima { min-width: 0; margin-block: 16px; padding: 20px; border: 1px solid #d3d8c7; border-radius: 15px; background: #fffefa; color: #24372c; }
+.proxima > span { color: #73551e; font-size: 11px; font-weight: 700; }
+.proxima h2 { margin: 8px 0; font-size: 18px; }
+.proxima p { margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.movel { display: none; }
+@media (max-width: 760px) { .pc { display: none; } .movel { display: block; } .topo { padding: 22px 18px; } .valor strong { font-size: 36px; } }

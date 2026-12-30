@@ -1,6 +1,7 @@
 import { dataLisboa, somarDias } from "./core-rank";
 import { uuidOnboarding } from "./onboarding-tp";
 import { ACOES_ORIENTADAS, aplicarOrientacao, tarefaOrientada, type OrientacaoIntegracao } from "./integracao-orientada";
+import { equivalentesJornada, reporteJornada, tarefaJornadaValida } from "./jornada-15k";
 
 export type ResponsavelIntegracao = "mentor" | "tp" | "ambos";
 export type EstadoTarefaIntegracao = "por-fazer" | "em-curso" | "reportada" | "validada" | "a-corrigir" | "na";
@@ -96,6 +97,8 @@ export interface CompetenciaIntegracao { id: string; nivel: "por-aprender" | "co
 export interface BloqueioIntegracao { id: string; texto: string; urgente: boolean; resolvido: boolean; acao: string; revisaoEm: string; autor: string; em: string }
 export interface EstadoIntegracao {
   orientacao?: OrientacaoIntegracao;
+  /** Marcas do percurso Missão 15K, independentes do arranque da integração pelo mentor. */
+  jornada?: Record<string, { em: string; autor: string }>;
   modelo: 1; revisao: number; inicio: string | null; concluidaEm: string | null; pausada: { motivo: string; revisaoEm: string } | null;
   mentorAtribuido: string | null; alertas: boolean; tarefas: TarefaIntegracao[]; etapas: Record<string, { concluidaEm: string | null; autor: string | null }>;
   reunioes: Record<string, ReuniaoIntegracao>; competencias: Record<string, CompetenciaIntegracao>; bloqueios: BloqueioIntegracao[];
@@ -112,7 +115,7 @@ export function validarPedidoIntegracao(v: unknown): PedidoIntegracao {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new ErroIntegracao("Pedido inválido.");
   const p = v as PedidoIntegracao;
   if (!uuidOnboarding(p.idPedido) || !Number.isSafeInteger(p.revisao) || p.revisao < 0 || !p.dados || typeof p.dados !== "object" || Array.isArray(p.dados)
-    || ![...ACOES_ORIENTADAS, "iniciar", "tarefa", "adicionar-tarefa", "reuniao", "rever-acao", "concluir-etapa", "reabrir-etapa", "competencia", "bloqueio", "nota", "pausar", "retomar", "concluir", "reativar", "configurar"].includes(p.acao)) throw new ErroIntegracao("Atualiza a ficha e escolhe uma ação válida.");
+    || ![...ACOES_ORIENTADAS, "iniciar", "tarefa", "adicionar-tarefa", "reuniao", "rever-acao", "concluir-etapa", "reabrir-etapa", "competencia", "bloqueio", "nota", "pausar", "retomar", "concluir", "reativar", "configurar", "jornada"].includes(p.acao)) throw new ErroIntegracao("Atualiza a ficha e escolhe uma ação válida.");
   if (Object.keys(p).some(k => !["idPedido", "revisao", "acao", "dados"].includes(k))) throw new ErroIntegracao("Campos de pedido inválidos.");
   if (JSON.stringify(p).length > 18000) throw new ErroIntegracao("O registo é demasiado longo.");
   return p;
@@ -133,10 +136,12 @@ export function aplicarPedidoIntegracao(anterior: EstadoIntegracao, p: PedidoInt
     return { estado: s, evento: { id: p.idPedido, em, autor, pedido: p, ...alteracao } satisfies EventoIntegracao };
   }
   const tarefaOpcional = p.acao === "tarefa" && s.tarefas.some(t => t.id === d.id && ["lideranca", "continuidade"].includes(t.etapa));
-  if (!gestor && !["tarefa", "bloqueio", "nota"].includes(p.acao)) throw new ErroIntegracao("Esta ação é do mentor ou da administração.", 403);
-  if (!s.inicio && !tarefaOpcional && !["iniciar", "configurar"].includes(p.acao)) throw new ErroIntegracao("Inicia ou reativa a integração antes de registar ações.");
-  if (s.concluidaEm && !tarefaOpcional && !["reabrir-etapa", "reativar", "nota", "configurar", "rever-acao"].includes(p.acao)) throw new ErroIntegracao("Reabre a integração, com motivo, antes de alterar o plano.");
-  if (s.pausada && !tarefaOpcional && !["retomar", "reativar", "nota", "configurar"].includes(p.acao)) throw new ErroIntegracao("Retoma o plano antes de alterar as tarefas.");
+  // A Missão continua antes do arranque e depois da conclusão da integração; pedir ajuda também.
+  const semFase = ["jornada", "bloqueio", "nota"].includes(p.acao);
+  if (!gestor && !["jornada", "tarefa", "bloqueio", "nota"].includes(p.acao)) throw new ErroIntegracao("Esta ação é do mentor ou da administração.", 403);
+  if (!s.inicio && !semFase && !tarefaOpcional && !["iniciar", "configurar"].includes(p.acao)) throw new ErroIntegracao("Inicia ou reativa a integração antes de registar ações.");
+  if (s.concluidaEm && !semFase && !tarefaOpcional && !["reabrir-etapa", "reativar", "nota", "configurar", "rever-acao"].includes(p.acao)) throw new ErroIntegracao("Reabre a integração, com motivo, antes de alterar o plano.");
+  if (s.pausada && !semFase && !tarefaOpcional && !["retomar", "reativar", "nota", "configurar"].includes(p.acao)) throw new ErroIntegracao("Retoma o plano antes de alterar as tarefas.");
   let antes: unknown = null, depois: unknown = null, privada = false;
   const etapa = () => { const id = texto(d, "etapa", true, 80); if (!MODELO_INTEGRACAO.some(e => e.id === id)) throw new ErroIntegracao("Etapa inválida."); return id; };
   const aberta = (id: string) => { if (s.etapas[id]?.concluidaEm) throw new ErroIntegracao("Reabre esta etapa, com motivo, antes de a alterar."); };
@@ -161,6 +166,19 @@ export function aplicarPedidoIntegracao(anterior: EstadoIntegracao, p: PedidoInt
       if (gestor) { if (d.prazo !== undefined) tarefa.prazo = dia(d, "prazo"); if (d.formacaoId !== undefined) tarefa.formacaoId = d.formacaoId === null ? null : texto(d, "formacaoId", true, 300); }
       if (anteriorTarefa.estado !== tarefa.estado || anteriorTarefa.motivo !== tarefa.motivo || anteriorTarefa.prazo !== tarefa.prazo || anteriorTarefa.formacaoId !== tarefa.formacaoId || anteriorTarefa.autor !== autor.email) { tarefa.em = em; tarefa.autor = autor.email; tarefa.versao = (anteriorTarefa.versao ?? 0) + 1; }
       depois = tarefa; break;
+    }
+    case "jornada": {
+      const id = d.tarefa; if (!tarefaJornadaValida(id) || typeof d.concluido !== "boolean") throw new ErroIntegracao("Escolhe uma tarefa válida da Missão 15K.");
+      s.jornada ??= {}; antes = s.jornada[id] ?? null;
+      if (!d.concluido) delete s.jornada[id];
+      else {
+        s.jornada[id] = { em, autor: autor.email };
+        // Voltar a assinalar depois de um pedido de correção devolve a tarefa ao mentor.
+        for (const t of s.tarefas) if (equivalentesJornada(id).includes(t.id) && t.estado === "a-corrigir" && !s.etapas[t.etapa]?.concluidaEm) {
+          t.estado = "reportada"; t.motivo = "Correção assinalada na Missão 15K."; t.em = em; t.autor = "automatico"; t.versao = (t.versao ?? 0) + 1;
+        }
+      }
+      depois = { tarefa: id, concluido: d.concluido }; break;
     }
     case "adicionar-tarefa": {
       const id = texto(d, "id", true, 100); if (!uuidOnboarding(id) || s.tarefas.some(t => t.id === id)) throw new ErroIntegracao("Identificador de tarefa inválido ou já utilizado.");
@@ -249,9 +267,9 @@ export function resumoIntegracao(s: EstadoIntegracao, hoje: string, historico = 
   const tarefas = s.tarefas.filter(t => !s.etapas[t.etapa]?.concluidaEm && !["validada", "na"].includes(t.estado));
   const atrasadas = tarefas.filter(t => t.prazo < hoje), reunioes = Object.values(s.reunioes).filter(r => r.estado !== "realizada").sort((a, b) => a.prevista.localeCompare(b.prevista));
   const bloqueios = s.bloqueios.filter(b => !b.resolvido), reuniaoAtrasada = reunioes.find(r => r.prevista.slice(0, 10) < hoje || r.estado === "faltou");
-  const cor = s.pausada ? "pausado" : s.concluidaEm ? "concluido" : bloqueios.length ? "ajuda" : atrasadas.length || reuniaoAtrasada ? "atrasado" : s.inicio ? "ativo" : historico ? "historico" : "novo";
+  const cor = s.pausada ? "pausado" : bloqueios.length ? "ajuda" : s.concluidaEm ? "concluido" : atrasadas.length || reuniaoAtrasada ? "atrasado" : s.inicio ? "ativo" : historico ? "historico" : "novo";
   const nomes = { pausado: "Pausado", concluido: "Integração concluída", ajuda: "Precisa de ajuda", atrasado: "Atrasado", ativo: "Em acompanhamento", historico: "Histórico anterior", novo: "Por começar" };
-  const motivo = s.pausada ? s.pausada.motivo : s.concluidaEm ? "Autonomia e etapas validadas" : bloqueios[0]?.texto ?? (reuniaoAtrasada ? "Reunião ou check-in planeado por rever pelo mentor" : atrasadas.length ? `${atrasadas.length} tarefa(s) fora do prazo acordado; confirmar o estado com o responsável` : seguinte?.titulo ?? "Rever conclusão");
+  const motivo = s.pausada ? s.pausada.motivo : bloqueios[0]?.texto ?? (s.concluidaEm ? "Autonomia e etapas validadas" : reuniaoAtrasada ? "Reunião ou check-in planeado por rever pelo mentor" : atrasadas.length ? `${atrasadas.length} tarefa(s) fora do prazo acordado; confirmar o estado com o responsável` : seguinte?.titulo ?? "Rever conclusão");
   return { cor, estado: nomes[cor], motivo, concluidas, total: 7, seguinte: seguinte?.id ?? null, prazo: [...tarefas.map(t => t.prazo), reunioes[0]?.prevista.slice(0, 10)].filter((d): d is string => !!d).sort()[0] ?? null,
     dia: s.inicio ? Math.max(1, Math.floor((Date.parse(hoje) - Date.parse(s.inicio)) / 86400000) + 1) : null, proximaReuniao: reunioes[0] ?? null,
     urgentes: bloqueios.filter(b => b.urgente).length, tarefasAtrasadasMentor: atrasadas.filter(t => t.estado === "reportada" || t.responsavel !== "tp").length, tarefasAtrasadasTP: atrasadas.filter(t => t.estado !== "reportada" && t.responsavel !== "mentor").length,
@@ -272,6 +290,18 @@ export function sincronizarTarefasIntegracao(estado: EstadoIntegracao, antigo: {
       tarefa.autor = "automatico"; tarefa.em = antigo.progressoTP.atualizadoEm ?? antigo.atualizadoEm;
       tarefa.motivo = "Equivalência com os registos existentes. A etapa e a competência exigem validação do mentor.";
     } else if (tarefa.autor === "automatico") { tarefa.estado = "por-fazer"; tarefa.autor = null; tarefa.em = null; tarefa.motivo = ""; }
+  }
+  return sincronizarJornada(s);
+}
+/** As marcas da Missão 15K chegam ao mentor como reporte; nunca como validação. */
+export function sincronizarJornada(estado: EstadoIntegracao) {
+  const s = structuredClone(estado);
+  for (const t of s.tarefas) {
+    if (s.etapas[t.etapa]?.concluidaEm || !["por-fazer", "reportada"].includes(t.estado)) continue;
+    if (t.autor && t.autor !== "automatico" && !(t.id.startsWith("social-") && t.estado === "por-fazer")) continue;
+    const em = reporteJornada(s, t.id);
+    if (em && t.estado === "por-fazer") { t.estado = "reportada"; t.autor = "automatico"; t.em = em; t.motivo = "Assinalada pelo TP na Missão 15K."; }
+    else if (!em && t.autor === "automatico" && !MODELO_INTEGRACAO.some(e => e.tarefas.some(m => `${e.id}:${m.id}` === t.id && m.antigas.length))) { t.estado = "por-fazer"; t.autor = null; t.em = null; t.motivo = ""; }
   }
   return s;
 }

@@ -60,7 +60,7 @@ async function q(sql: string, args: unknown[] = []) {
   else if (sql.startsWith("update equipa_afiliados set vendas")) vendas = args[0] === null ? null : String(args[0]);
   else if (sql.includes("from equipa_afiliados tp")) {
     const ator = String(args[1]);
-    if (args[2] || (nomes.has(ator) && [demo, upline].includes(ator))) rows = [{ email: demo, nome: nomes.get(demo), upline_email: upline, inicio: "2024-03-01", vendas, atualizado_em: new Date("2026-12-23T10:00:00Z"), nome_ator: nomes.get(ator) ?? null }];
+    if (args[2] || (nomes.has(ator) && [demo, upline].includes(ator))) rows = [{ email: demo, nome: nomes.get(demo), upline_email: upline, inicio: "2024-03-01", vendas, atualizado_em: new Date("2026-12-23T10:00:00Z"), simulacao: null, nome_ator: nomes.get(ator) ?? null }];
   } else if (sql.startsWith("insert into dashboard_config")) {
     assert(!memoria.has(String(args[0])), "Não substitui eventos ou progresso existentes");
     memoria.set(String(args[0]), jsonb(JSON.parse(String(args[1]))));

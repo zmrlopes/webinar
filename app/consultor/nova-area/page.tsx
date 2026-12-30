@@ -16,7 +16,7 @@ import { seccaoEntradaNovaArea, type SeccaoNovaArea } from "@/lib/consultor-nave
 import estilos from "./nova-area.module.css";
 import { ProximoWebinar } from "./organizacao";
 import { ChecklistMentor } from "./mentor-checklist";
-import { AvisoIntegracaoTP, FichaIntegracao, IntegracoesMentor } from "./integracao-tp";
+import { IntegracoesMentor } from "./integracao-tp";
 import { LeadsNovaArea } from "./leads";
 import { ProximasFormacoes, FormacoesGravadas, DocumentosNovaArea } from "./formacao";
 import { CalendarioConsultor } from "./calendario";
@@ -42,7 +42,8 @@ import { PesquisaGlobal } from "./pesquisa-global";
 import { AcompanhamentoCoreRank } from "./core-rank-acompanhamento";
 import { CoreRankDia } from "./core-rank-dia";
 import { ComunidadesPiloto } from "./comunidades";
-import { AcessosPlanoPessoal, CartaoProximaAcao } from "./plano-orientado";
+import { EquipaCoreRank } from "./plano-orientado";
+import { CartaoProximaAcao, JornadaMissao } from "./jornada-15k";
 import orientado from "./plano-orientado.module.css";
 import { MarketingPiloto } from "./marketing";
 import { SinoInformacoes } from "./informacoes";
@@ -356,7 +357,7 @@ export default function NovaAreaConsultor() {
           </div>
         </header>
 
-        {!soAdmin && <div className={ehContaTeste ? orientado.jornada : undefined}><BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />{ehContaTeste && <CartaoProximaAcao email={email} variante="pc" />}</div>}
+        {!soAdmin && <div className={ehContaTeste ? orientado.jornada : undefined}><BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />{ehContaTeste && !["comeca-aqui", "mentor-checklist"].includes(seccao) && <CartaoProximaAcao email={email} variante="pc" abrir={() => abrirSeccao("comeca-aqui")} />}</div>}
 
         <div className={estilos.layout}>
           <aside className={`${estilos.lateral} ${ehContaTeste ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>
@@ -427,22 +428,17 @@ export default function NovaAreaConsultor() {
 
           <main id="conteudo-nova-area" ref={conteudo} tabIndex={-1} aria-label="Conteúdo da secção" className={estilos.conteudo}>
             {ehContaTeste && seccao === "inicio" && <CalendarioConsultor email={email} nome={dados.nome} simplificado aoInscrever={atualizarInscricaoCalendario} />}
-            {ehContaTeste && seccao === "inicio" && <CartaoProximaAcao email={email} variante="movel" />}
+            {ehContaTeste && seccao === "inicio" && <CartaoProximaAcao email={email} variante="movel" abrir={() => abrirSeccao("comeca-aqui")} />}
             {seccao === "admin" && souLider && <>
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />
             </>}
             {ehContaTeste && dados.simulacaoNovoTP && <p className={estilos.resumo} role="status">Conta de teste · início como novo TP. Faturação e pontos de demonstração a zero; o histórico anterior está preservado.</p>}
-            {ehContaTeste && seccao === "inicio" && <AcessosPlanoPessoal email={email} />}
             {seccao === "inicio" && <InicioNovaArea email={email} aoAbrirSeccao={navegar2027} aoAbrirEventos={() => abrirSeccao("eventos-presenciais")} aoAbrirCore={() => {setAbrirRelatoriosCore(n => n + 1); abrirSeccao("core-rank");}} avisos={avisosVisiveis} erroAvisos={dados.erroAvisos ?? false} feitos={totalFeitos} aoComecar={ehContaTeste && !informacoes?.onboardingConcluido ? () => abrirSeccao("comeca-aqui") : undefined} acabadoAgora={acabadoAgora} />}
             {ehContaTeste && seccao === "inicio" && <ComunidadesPiloto key={`comunidades:${email}`} email={email} />}
-            {ehContaTeste && seccao === "inicio" && <AvisoIntegracaoTP key={`aviso-integracao:${email}`} email={email} />}
             {seccao === "comunicados" && <ComunicadosSeccao key={ehContaTeste ? pedidoPesquisa : undefined} email={email} comunicadoId={ehContaTeste ? destinoPesquisa?.comunicadoId : undefined} />}
             {ehContaTeste && seccao === "marketing" && <MarketingPiloto key={email} email={email} abrir={abrirSeccao} abrirComunicado={id => abrirPesquisa({ tipo: "seccao", seccao: "comunicados", comunicadoId: id })} />}
-            {ehContaTeste && seccao === "comeca-aqui" && <>
-              {informacoes?.onboardingConcluido && <p className={estilos.resumo}>Onboarding concluído. O teu plano pessoal, compromisso, reuniões e histórico continuam disponíveis.</p>}
-              <FichaIntegracao key={`integracao:${email}`} email={email} abrir={abrirSeccao} />
-            </>}
+            {ehContaTeste && seccao === "comeca-aqui" && <JornadaMissao key={`missao:${email}`} email={email} abrir={abrirSeccao} />}
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor key={ehContaTeste ? pedidoPesquisa : undefined} email={email} nome={dados.nome} entrada={ehContaTeste ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "calendario-criativo" && <CalendarioCriativo key={ehContaTeste ? pedidoPesquisa : undefined} email={email} consultaInicial={ehContaTeste ? destinoPesquisa?.consulta : undefined} />}
@@ -455,6 +451,7 @@ export default function NovaAreaConsultor() {
             {seccao === "orcamentos" && <PedidosOrcamentoNovaArea email={email} />}
             {seccao === "propostas" && <PropostaNovaArea email={email} abrirPlanner={() => abrirSeccao("travel-planner")} />}
             {coreAberto && <div hidden={seccao !== "core-rank"}>{ehContaTeste ? <CoreRankDia key={`core-dia:${email}`} email={email} abrir={abrirSeccao} abrirArquivo={abrirRelatoriosCore} historico2026={<CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} somenteLeitura />} /> : <CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} />}</div>}
+            {ehContaTeste && seccao === "core-rank" && <EquipaCoreRank key={`equipa:${email}`} email={email} />}
             {seccao === "mentor-checklist" && <><IntegracoesMentor key={email} email={email} />{!ehContaTeste && <ChecklistMentor email={email} excluirPiloto />}</>}
             {!ehContaTeste && informacoes?.acessoCore && (seccao === "mentor-checklist" || seccao === "core-rank") && <details className={dashboard2027.acompanhamentoAscendente}><summary>Acompanhar Core Rank · conta de teste</summary><AcompanhamentoCoreRank key={email} email={email} /></details>}
             {seccao === "proximo-webinar" && <ProximoWebinar webinar={dados.proximoWebinar} email={email} aoInscrever={() => setDados(atual => atual?.proximoWebinar ? { ...atual, proximoWebinar: { ...atual.proximoWebinar, inscrito: true } } : atual)} />}

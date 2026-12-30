@@ -62,7 +62,7 @@ async function q(sql: string, args: unknown[] = []) {
   else if (sql.startsWith("with recursive linha")) {
     const tp = membros.get(demo)!, email = String(args[1]), vistos = new Set<string>(); let atual: string | null = demo;
     while (atual && membros.has(atual) && !vistos.has(atual)) { vistos.add(atual); atual = membros.get(atual)!.upline; }
-    if (args[2] || membros.has(email)) rows = [{ email: demo, nome: tp.nome, upline_email: tp.upline, inicio: "2026-01-01", vendas: tp.vendas, atualizado_em: null, nome_ator: membros.get(email)?.nome ?? null, ascendente: vistos.has(email) }];
+    if (args[2] || membros.has(email)) rows = [{ email: demo, nome: tp.nome, upline_email: tp.upline, inicio: "2026-01-01", vendas: tp.vendas, atualizado_em: null, simulacao: null, nome_ator: membros.get(email)?.nome ?? null, ascendente: vistos.has(email) }];
   } else if (sql.startsWith("select email from equipa_afiliados")) rows = membros.has(String(args[0])) ? [{ email: args[0] }] : [];
   else if (sql.startsWith("select chave, valor from dashboard_config where chave = any")) rows = [...memoria.entries()].filter(([k]) => (args[0] as string[]).includes(k)).map(([chave, valor]) => ({ chave, valor }));
   else if (sql.startsWith("select valor from dashboard_config where chave =")) rows = memoria.has(String(args[0])) ? [{ valor: memoria.get(String(args[0])) }] : [];

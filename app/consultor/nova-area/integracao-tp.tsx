@@ -1,24 +1,28 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { COMPETENCIAS_INTEGRACAO, ESTADOS_TAREFA_INTEGRACAO, EXERCICIO_INTEGRACAO, MODELO_INTEGRACAO, REGRA_INTEGRACAO,
-  type EstadoTarefaIntegracao, type PedidoIntegracao, type ReuniaoIntegracao, type TarefaIntegracao } from "@/lib/integracao-tp";
+  type ReuniaoIntegracao, type TarefaIntegracao } from "@/lib/integracao-tp";
 import type { DadosFichaIntegracao, DadosListaIntegracao } from "@/lib/integracao-tp-servidor";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
-import { LINK_CURSO_TRAVEL_PARTNER } from "@/lib/consultor-nova-area";
-import type { SeccaoNovaArea } from "@/lib/consultor-navegacao";
+import { situacaoMentor } from "@/lib/jornada-15k";
 import { CHECKS_TP_MENTOR, ETAPAS_MENTOR } from "@/lib/mentor-checklist";
 import { usePainelPiloto } from "./use-painel-piloto";
 import { PercursoIndividualPainel } from "./percursos-individuais";
 import { AcompanhamentoOnboarding } from "./onboarding-acompanhamento";
 import s from "./integracao-tp.module.css";
 import { CentralIntervencao, PlanoOrientado } from "./plano-orientado";
-import { tarefaOrientada } from "@/lib/integracao-orientada";
+import { tarefaOrientada, type AcaoIntervencao } from "@/lib/integracao-orientada";
+import { BarraMissao, eurosMissao, JornadaMissao, TarefasDaJornada } from "./jornada-15k";
+import { apiIntegracao as api, useFichaIntegracao, type EnviarIntegracao as Enviar } from "./use-ficha-integracao";
 
 const formatar = (v: string | null | undefined) => v ? new Date(v.length === 10 ? `${v}T12:00:00Z` : v).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "short", ...(v.length > 10 ? { timeStyle: "short" as const } : {}) }) : "Sem registo";
 const normalizar = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-type Enviar = (acao: string, dados: Record<string, unknown>, revisao?: number) => Promise<DadosFichaIntegracao | null>;
-const api = (admin: boolean) => admin ? "/api/admin/integracao" : "/api/consultor/nova-area/integracao";
-function Selo({ resumo }: { resumo: DadosFichaIntegracao["resumo"] }) { return <span className={s.estado} data-cor={resumo.cor}>{resumo.estado}</span>; }
+function Selo({ resumo }: { resumo: DadosFichaIntegracao["resumo"] }) { const v = situacaoMentor(resumo.cor); return <span className={s.estado} data-cor={resumo.cor} data-atencao={v.atencao}>{v.nome}</span>; }
+/** A primeira ação que depende do mentor; sem ação aberta, usa a próxima reunião ou o motivo atual. */
+function acaoMentor(resumo: DadosFichaIntegracao["resumo"], acoes: AcaoIntervencao[] = []) {
+  const abertas = acoes.filter(v => v.responsabilidade === "mentor" && ["pendente", "em-curso"].includes(v.estado)), a = abertas.find(v => v.tipo === "bloqueios") ?? abertas[0];
+  return a ? `${a.titulo}${a.tipo === "bloqueios" ? `: ${a.motivo}` : ""}` : resumo.cor === "novo" ? "Combinar o início e a primeira reunião" : resumo.proximaReuniao ? `Próxima reunião: ${resumo.proximaReuniao.prevista.replace("T", " · ")}` : resumo.motivo;
+}
 function Campo({ nome, titulo, valor = "", tipo = "text", obrigatorio = true, max = 2000, children }: { nome: string; titulo: string; valor?: string; tipo?: string; obrigatorio?: boolean; max?: number; children?: ReactNode }) {
   return <label>{titulo}{children ?? (tipo === "textarea" ? <textarea name={nome} defaultValue={valor} required={obrigatorio} maxLength={max} /> : <input type={tipo} name={nome} defaultValue={valor} required={obrigatorio} maxLength={max} />)}</label>;
 }
@@ -43,96 +47,94 @@ function Formulario({ dados, enviar, acao, extra = {}, children, botao = "Guarda
 export function IntegracoesMentor({ email, admin = false }: { email?: string; admin?: boolean }) {
   const { dados, erro, aCarregar, carregar } = usePainelPiloto<DadosListaIntegracao>(api(admin), email, { acao: "listar" });
   const [selecionado, setSelecionado] = useState<string | null>(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tp") : null), [pesquisa, setPesquisa] = useState("");
-  const [filtro, setFiltro] = useState("ativos"), [estado, setEstado] = useState(""), [mentor, setMentor] = useState(""), [prazo, setPrazo] = useState("");
+  const [filtro, setFiltro] = useState("ativos"), [mentor, setMentor] = useState("");
   const [vistaMentor, setVistaMentor] = useState(false);
   const posicao = useRef(0), titulo = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (selecionado && dados && !(email === demo && selecionado === demo) && !dados.membros.some(m => m.email === selecionado)) setSelecionado(null); }, [dados, selecionado, email]);
   if (!admin && email !== demo && !dados?.ativo) return null;
   const membros = dados?.membros ?? [], visiveis = membros.filter(m => normalizar(`${m.nome} ${m.email}`).includes(normalizar(pesquisa))
-    && (!estado || m.resumo.cor === estado) && (!mentor || m.mentor === mentor) && (!prazo || !!m.resumo.prazo && m.resumo.prazo <= prazo)
-    && (filtro === "todos" || (filtro === "ativos" ? ["novo", "ativo", "ajuda", "atrasado"].includes(m.resumo.cor) : filtro === "novos" ? m.resumo.cor === "novo" : filtro === "concluidos" ? m.resumo.cor === "concluido" : filtro === "historico" ? m.historico || !m.ativo || m.resumo.cor === "pausado" : m.missaoAtiva || m.coreAtivo)))
+    && (!mentor || m.mentor === mentor)
+    && (filtro === "todos" || (filtro === "ativos" ? ["novo", "ativo", "ajuda", "atrasado"].includes(m.resumo.cor) : filtro === "atencao" ? situacaoMentor(m.resumo.cor).atencao : filtro === "concluidos" ? m.resumo.cor === "concluido" : filtro === "historico" ? m.historico || !m.ativo || m.resumo.cor === "pausado" : m.missaoAtiva || m.coreAtivo)))
     .sort((a, b) => a.resumo.prioridade - b.resumo.prioridade || (a.resumo.prazo ?? "9999").localeCompare(b.resumo.prazo ?? "9999") || (b.dataRegisto ?? "").localeCompare(a.dataRegisto ?? ""));
+  // A própria ficha abre como percurso do TP; a gestão fica para o mentor.
+  if (selecionado === demo && email === demo && !admin) return <><button type="button" className={s.voltarTP} onClick={() => setSelecionado(null)}>Ver os meus novos Travel Partners →</button><JornadaMissao email={email} /></>;
   if (selecionado) return <FichaIntegracao key={selecionado} email={email} admin={admin} tpEmail={selecionado} aoVoltar={() => {
     setSelecionado(null); void carregar(); requestAnimationFrame(() => { titulo.current?.focus({ preventScroll: true }); window.scrollTo(0, posicao.current); });
   }} />;
+  const abrirTP = (tp: string) => { posicao.current = window.scrollY; setSelecionado(tp); };
   return <section className={s.raiz} aria-labelledby="titulo-integracoes">
     <h2 id="titulo-integracoes" ref={titulo} tabIndex={-1}>{admin ? "Acompanhamento dos mentores" : "Tenho um novo TP, e agora?"}</h2>
-    <p>Escolhe uma pessoa para ver o próximo passo, as reuniões e o plano de integração.</p>
-    <CentralIntervencao membros={membros} abrir={tp => { posicao.current = window.scrollY; setSelecionado(tp); }} />
-    <div className={s.resumo}><article><strong>{membros.filter(m => ["novo", "ativo", "ajuda", "atrasado"].includes(m.resumo.cor)).length}</strong>Em acompanhamento</article><article><strong>{membros.filter(m => m.resumo.cor === "ajuda").length}</strong>Precisa de ajuda</article><article><strong>{membros.filter(m => m.resumo.cor === "concluido").length}</strong>Integrações concluídas</article></div>
-    <div className={s.tabs} aria-label="Filtrar integrações">{[["ativos", "Em acompanhamento"], ["novos", "Novos TPs"], ["concluidos", "Concluídos"], ["percursos", "Missão / Core Rank ativos"], ["historico", "Histórico"], ["todos", "Todos"]].map(([id, nome]) => <button type="button" key={id} aria-pressed={filtro === id} onClick={() => setFiltro(id!)}>{nome}</button>)}</div>
-    <div className={s.filtros}><label>Pesquisar TP<input type="search" placeholder="Nome ou email" value={pesquisa} onChange={e => setPesquisa(e.target.value)} /></label><label>Estado<select value={estado} onChange={e => setEstado(e.target.value)}><option value="">Todos</option>{[["novo", "Por começar"], ["ativo", "Em acompanhamento"], ["ajuda", "Precisa de ajuda"], ["atrasado", "Atrasado"], ["pausado", "Pausado"], ["concluido", "Integração concluída"], ["historico", "Histórico anterior"]].map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}</select></label><label>Prazo até<input type="date" value={prazo} onChange={e => setPrazo(e.target.value)} /></label>{admin && <label>Mentor<select value={mentor} onChange={e => setMentor(e.target.value)}><option value="">Todos os mentores</option>{[...new Set(membros.flatMap(m => m.mentor ? [m.mentor] : []))].map(m => <option key={m}>{m}</option>)}</select></label>}</div>
-    <button type="button" className={s.secundario} onClick={() => void carregar()}>Atualizar lista</button>
-    {admin && <div className={s.tabs} aria-label="Vista de gestão"><button type="button" aria-pressed={!vistaMentor} onClick={() => setVistaMentor(false)}>Por TP</button><button type="button" aria-pressed={vistaMentor} onClick={() => setVistaMentor(true)}>Por mentor</button></div>}
+    <div className={s.topoLista}><h3>{admin ? "Novos Travel Partners" : "Os meus novos Travel Partners"}</h3><button type="button" className={s.secundario} onClick={() => void carregar()}>Atualizar lista</button></div>
+    <div className={s.filtros}><label>Pesquisar TP<input type="search" placeholder="Nome ou email" value={pesquisa} onChange={e => setPesquisa(e.target.value)} /></label><label>Mostrar<select value={filtro} onChange={e => setFiltro(e.target.value)}>{[["ativos", "Em acompanhamento"], ["atencao", "Requer atenção"], ["concluidos", "Integração concluída"], ["percursos", "Missão ou Core Rank ativos"], ["historico", "Histórico"], ["todos", "Todos"]].map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}</select></label>
+      {admin && <label>Mentor<select value={mentor} onChange={e => setMentor(e.target.value)}><option value="">Todos os mentores</option>{[...new Set(membros.flatMap(m => m.mentor ? [m.mentor] : []))].map(m => <option key={m}>{m}</option>)}</select></label>}{admin && <label>Agrupar<select value={vistaMentor ? "mentor" : "tp"} onChange={e => setVistaMentor(e.target.value === "mentor")}><option value="tp">Por TP</option><option value="mentor">Por mentor</option></select></label>}</div>
     {erro && <p className={s.erro} role="alert">{erro}</p>}{dados?.percursosIndisponiveis && <p className={s.aviso}>A consulta dos percursos ficou incompleta. Atualiza para confirmar a Missão e o Core Rank.</p>}
     {vistaMentor && admin ? <div className={s.lista}>{[...new Set(visiveis.map(m => m.mentor ?? "Por atribuir"))].map(nome => {
       const grupo = visiveis.filter(m => (m.mentor ?? "Por atribuir") === nome);
-      return <article className={s.cartao} key={nome}><h3>{nome}</h3><p>{grupo.length} TPs nestes filtros · {grupo.filter(m => m.resumo.cor === "novo").length} por começar</p><p>{grupo.filter(m => ["preparacao", "reuniao-1"].includes(m.resumo.seguinte ?? "")).length} primeiras reuniões por concluir</p><p>{grupo.filter(m => m.resumo.cor === "ajuda").length} pedidos de ajuda · {grupo.filter(m => m.resumo.cor === "concluido").length} integrações concluídas</p><p>{grupo.reduce((n, m) => n + m.resumo.tarefasAtrasadasMentor, 0)} tarefas do mentor / conjuntas fora do prazo · {grupo.reduce((n, m) => n + m.resumo.acoesSemRevisao, 0)} revisões por confirmar</p><div className={s.acoes}>{grupo.map(m => <button type="button" key={m.email} onClick={() => { posicao.current = window.scrollY; setSelecionado(m.email); }}>Abrir ficha de {m.nome}</button>)}</div></article>;
-    })}</div> : aCarregar && !dados ? <p role="status">A carregar os teus TPs…</p> : <div className={s.lista}>{visiveis.map(m => <button type="button" className={s.cartao} key={m.email} onClick={() => { posicao.current = window.scrollY; setSelecionado(m.email); }} aria-label={`Abrir ficha de ${m.nome}`}>
-      <Selo resumo={m.resumo} /><h3>{m.nome}</h3><small>{m.resumo.dia ? `Dia ${m.resumo.dia} · ` : ""}{m.resumo.concluidas}/7 etapas de integração</small><progress className={s.progresso} value={m.resumo.concluidas} max={7} aria-label={`Integração de ${m.nome}`} />
-      <p>{m.resumo.motivo}</p>{m.resumo.proximaReuniao && <small>Próxima reunião: {m.resumo.proximaReuniao.prevista.replace("T", " · ")} · Lisboa</small>}
-      {(m.missaoAtiva || m.coreAtivo) && <small>{[m.missaoAtiva ? "Missão 15K ativa" : "", m.coreAtivo ? "Core Rank ativo" : ""].filter(Boolean).join(" · ")}</small>}
-      {m.missaoValor !== null && <small>Missão 15K: {new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(m.missaoValor)} / 15.000 € · MyOffice acumulado desde a entrada</small>}
-      <small>Última atualização: {formatar(m.atualizadoEm)}</small><strong>Abrir ficha →</strong>
+      return <article className={s.cartao} key={nome}><h3>{nome}</h3><p>{grupo.length} TPs nestes filtros · {grupo.filter(m => m.resumo.cor === "novo").length} por começar</p><p>{grupo.filter(m => ["preparacao", "reuniao-1"].includes(m.resumo.seguinte ?? "")).length} primeiras reuniões por concluir</p><p>{grupo.filter(m => m.resumo.cor === "ajuda").length} pedidos de ajuda · {grupo.filter(m => m.resumo.cor === "concluido").length} integrações concluídas</p><p>{grupo.reduce((n, m) => n + m.resumo.tarefasAtrasadasMentor, 0)} tarefas do mentor / conjuntas fora do prazo · {grupo.reduce((n, m) => n + m.resumo.acoesSemRevisao, 0)} revisões por confirmar</p><div className={s.acoes}>{grupo.map(m => <button type="button" key={m.email} onClick={() => abrirTP(m.email)}>Abrir ficha de {m.nome}</button>)}</div></article>;
+    })}</div> : aCarregar && !dados ? <p role="status">A carregar os teus TPs…</p> : <div className={s.lista}>{visiveis.map(m => <button type="button" className={s.cartao} key={m.email} onClick={() => abrirTP(m.email)} aria-label={`Abrir ficha de ${m.nome}`}>
+      <Selo resumo={m.resumo} /><h3>{m.nome}</h3><p className={s.etapaAtual}>{m.etapaMissao}</p>
+      <p className={s.valor}><strong>{eurosMissao(m.missaoValor)}</strong> / 15.000 €</p><BarraMissao vendas={m.missaoValor} />
+      <p><small>Próxima ação</small>{acaoMentor(m.resumo, m.intervencoes)}</p>
     </button>)}</div>}
-    {dados && !visiveis.length && <p>Nenhum TP para estes filtros. Podes pesquisar também em Concluídos e Histórico.</p>}
-    <p className={s.nota}>As associações vêm da equipa atual. As datas das reuniões e tarefas são ajustáveis; os check-ins continuam livres.</p>
+    {dados && !visiveis.length && <p>Nenhum TP para estes filtros. Os novos TPs diretos aparecem aqui depois da atualização da equipa.</p>}
+    {!!membros.length && <CentralIntervencao membros={membros} abrir={abrirTP} />}
   </section>;
 }
 
-export function FichaIntegracao({ email, admin = false, tpEmail = demo, aoVoltar, abrir }: { email?: string; admin?: boolean; tpEmail?: string; aoVoltar?: () => void; abrir?: (s: SeccaoNovaArea) => void }) {
-  const { dados, erro, aCarregar, aGuardar, carregar, executar } = usePainelPiloto<DadosFichaIntegracao>(api(admin), email, { tpEmail });
-  const [tab, setTab] = useState("integracao"), [etapaAberta, setEtapaAberta] = useState<string | null | undefined>(undefined), [mensagem, setMensagem] = useState("");
-  const pedidos = useRef(new Map<string, PedidoIntegracao>()), cabecalho = useRef<HTMLHeadingElement>(null);
-  const etapasAnteriores = useRef<Record<string, { concluidaEm: string | null }>>({});
-  useEffect(() => { const parametros = new URLSearchParams(location.search); cabecalho.current?.focus({ preventScroll: parametros.has("painel") || parametros.has("reuniao") }); }, [dados?.conta.email]);
+/** Ficha do mentor e da administração: reuniões, tarefas, bloqueios, observações e próxima ação. */
+export function FichaIntegracao({ email, admin = false, tpEmail, aoVoltar }: { email?: string; admin?: boolean; tpEmail: string; aoVoltar?: () => void }) {
+  const { dados, erro, mensagem, aCarregar, aGuardar, carregar, enviar: guardarFicha } = useFichaIntegracao(email, tpEmail, admin);
+  const [tab, setTab] = useState(() => { const p = new URLSearchParams(location.search); return ["tarefa", "reuniao", "painel"].some(n => p.has(n)) ? "integracao" : "resumo"; });
+  const [etapaAberta, setEtapaAberta] = useState<string | null | undefined>(undefined), cabecalho = useRef<HTMLHeadingElement>(null);
+  const etapasAnteriores = useRef<Record<string, { concluidaEm: string | null }>>({}), pronto = !!dados;
+  useEffect(() => { const parametros = new URLSearchParams(location.search); cabecalho.current?.focus({ preventScroll: parametros.has("painel") || parametros.has("reuniao") }); }, [pronto]);
   useEffect(() => {
     if (!dados) return;
-    const id = new URLSearchParams(location.search).get("tarefa"), tarefa = dados.estado.tarefas.find(t => t.id === id);
-    if (tarefa) { setEtapaAberta(tarefa.etapa); requestAnimationFrame(() => document.getElementById(`tarefa-${tarefa.id}`)?.scrollIntoView({ block: "center" })); }
-  }, [dados?.conta.email]);
+    // As ligações para uma tarefa abrem o separador e a etapa onde ela está.
+    const mostrar = (id: string | null) => {
+      const tarefa = dados.estado.tarefas.find(t => t.id === id); if (!tarefa) return;
+      setTab("integracao"); setEtapaAberta(tarefa.etapa); setTimeout(() => {
+        const alvo = document.getElementById(`tarefa-${tarefa.id}`);
+        for (let d = alvo?.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+        alvo?.scrollIntoView({ block: "center" });
+      });
+    };
+    const clicar = (e: MouseEvent) => { const h = (e.target as Element).closest?.('a[href^="#tarefa-"]')?.getAttribute("href"); if (h) { e.preventDefault(); mostrar(decodeURIComponent(h.slice(8))); } };
+    if (!Object.keys(etapasAnteriores.current).length) mostrar(new URLSearchParams(location.search).get("tarefa"));
+    document.addEventListener("click", clicar); return () => document.removeEventListener("click", clicar);
+  }, [dados]);
   useEffect(() => {
     if (!dados) return;
     if (etapaAberta && dados.estado.etapas[etapaAberta]?.concluidaEm && etapasAnteriores.current[etapaAberta] && !etapasAnteriores.current[etapaAberta]?.concluidaEm) setEtapaAberta(dados.resumo.seguinte);
     etapasAnteriores.current = dados.estado.etapas;
   }, [dados?.estado.revisao]);
-  const enviar: Enviar = async (acao, payload, revisao = dados?.estado.revisao ?? 0) => {
-    const assinatura = JSON.stringify({ acao, payload, revisao }); let pedido = pedidos.current.get(assinatura);
-    if (!pedido) { pedido = { acao, dados: payload, revisao, idPedido: crypto.randomUUID() }; pedidos.current.set(assinatura, pedido); }
-    const novos = await executar({ acao: "guardar", tpEmail, pedido });
-    if (novos) {
-      pedidos.current.delete(assinatura); setMensagem("Registo guardado.");
-      if (["iniciar", "concluir-etapa", "reabrir-etapa", "reativar"].includes(acao)) setEtapaAberta(acao === "reabrir-etapa" ? String(payload.etapa) : novos.resumo.seguinte);
-    }
+  const enviar: Enviar = async (acao, payload, revisao) => {
+    const novos = await guardarFicha(acao, payload, revisao);
+    if (novos && ["iniciar", "concluir-etapa", "reabrir-etapa", "reativar"].includes(acao)) setEtapaAberta(acao === "reabrir-etapa" ? String(payload.etapa) : novos.resumo.seguinte);
     return novos;
   };
   if (!dados) return <section className={s.raiz}>{aoVoltar && <button type="button" className={s.secundario} onClick={aoVoltar}>← Voltar aos meus TPs</button>}{aCarregar && !erro ? <p role="status">A abrir a ficha…</p> : <div className={s.erro} role="alert"><p>{erro}</p><button type="button" onClick={() => void carregar()}>Tentar novamente</button></div>}</section>;
   const estado = dados.estado, gestor = dados.papel !== "tp", etapa = etapaAberta === undefined ? dados.resumo.seguinte : etapaAberta;
   const props = { dados, enviar, guardar: aGuardar };
-  const euros = (n: number | null | undefined) => n === null || n === undefined ? "Por atualizar" : new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
+  const realizadas = Object.values(estado.reunioes).filter(r => r.estado === "realizada").sort((a, b) => (b.realizada ?? "").localeCompare(a.realizada ?? ""));
   return <section className={s.raiz} data-ficha-integracao={tpEmail}>
     {aoVoltar && <button type="button" className={s.secundario} disabled={aGuardar} onClick={aoVoltar}>← Voltar aos meus TPs</button>}
-    <header className={s.cabecalho}><Selo resumo={dados.resumo} /><h2 ref={cabecalho} tabIndex={-1}>{dados.conta.nome}</h2><small>{dados.resumo.dia ? `Dia ${dados.resumo.dia} de integração · ` : ""}Mentor: {dados.mentor ?? "Por atribuir"}</small><small>Último registo: {formatar(estado.atualizadoEm)}</small><progress className={s.progresso} aria-label="Etapas de integração concluídas" value={dados.resumo.concluidas} max={7} /><span>{dados.resumo.concluidas} / 7 etapas</span></header>
+    <header className={s.cabecalho}><Selo resumo={dados.resumo} /><h2 ref={cabecalho} tabIndex={-1}>{dados.conta.nome}</h2><p className={s.etapaAtual}>{dados.jornada.atual?.titulo ?? "Missão 15K concluída"}</p><p className={s.valor}><strong>{eurosMissao(dados.jornada.vendas)}</strong> / 15.000 €</p><BarraMissao vendas={dados.jornada.vendas} /><small>Mentor: {dados.mentor ?? "Por atribuir"} · último registo: {formatar(estado.atualizadoEm)}</small></header>
     {erro && <p className={s.erro} role="alert">{erro}</p>}<p role="status">{aGuardar ? "A guardar…" : mensagem}</p>
-    <div className={s.bloco}><strong>Próximo passo</strong><p>{dados.resumo.motivo}</p>{dados.resumo.proximaReuniao && <p>Reunião: {dados.resumo.proximaReuniao.prevista.replace("T", " · ")} · hora de Lisboa</p>}
-      {!!dados.resumo.tarefasAtrasadasMentor && <p className={s.pendente}>Mentor / conjunto: {dados.resumo.tarefasAtrasadasMentor} tarefa(s) para rever.</p>}{!!dados.resumo.tarefasAtrasadasTP && <p className={s.pendente}>TP / conjunto: {dados.resumo.tarefasAtrasadasTP} tarefa(s) para rever. Confirmar o estado; não presumir falta de trabalho.</p>}
-    </div>
-    <nav className={s.tabs} aria-label="Separadores da ficha">{[["geral", "Visão geral"], ["integracao", "Integração"], ["atividade", "Atividade"], ["competencias", "Competências"], ["historico", "Histórico"]].map(([id, nome]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id!)}>{nome}</button>)}</nav>
-    {(tab === "integracao" || tab === "geral") && <PlanoOrientado dados={dados} enviar={enviar} ocupado={aGuardar} />}
-    {tab === "geral" && <>
-      <div className={s.resumo}><article>Integração de 30 dias<strong>{dados.resumo.concluidas} / 7</strong><small>{estado.concluidaEm ? `Concluída em ${formatar(estado.concluidaEm)}` : "Etapas e autonomia de base"}</small></article><article>Missão 15K<strong>{euros(dados.percursos?.missao?.vendas)}</strong><small>{dados.percursos?.missao ? "MyOffice · próprio acumulado desde a entrada; meta de 15.000 €" : "Percurso ainda sem fonte confirmada nesta ficha"}</small></article>{dados.opcaoPlano === "ambos" && <article>Core Rank voluntário<strong>{dados.percursos?.core.inicio ? dados.percursos.core.concluido ? "Concluído" : "Em curso" : "Não iniciado"}</strong><small>5.000 € próprios + 2 novos TPs em 60 dias</small></article>}</div>
-      <p className={s.nota}>A integração não exige uma venda. O grupo Onboarding mantém a regra distinta dos 15.000 € próprios importados. Os resultados oficiais e os seus períodos continuam nas fontes MyOffice existentes.</p>
-      <div className={s.grelha}>{[
-        ["Dashboard e app", "Comunicados, notificações, pesquisa e recursos são a fonte principal de informação. Para instalar a app, usa o menu do navegador no telemóvel.", "comunicados"],
-        ["Ferramentas", "Academia e curso inicial, MyOffice e site pessoal; tutoriais, operadores, propostas e reservas. Nunca partilhes palavras-passe ou códigos.", "operadores"],
-        ["Formações e eventos", "Consulta o calendário atual para comunidade, Be Expert, Reservas na Prática, Be a Pro, webinars, sessões da Tropa de Elite, Café e Core Rank. Datas, acessos e condições são os do calendário.", "calendario"],
-        ["WhatsApp", "A adesão é voluntária. Onboarding e Promoções e Marketing mantêm-se disponíveis; Travel Partner junta-se aos 15.000 € próprios importados. Leaders depende do perfil.", "inicio"],
-      ].map(([titulo, texto, destino]) => <article className={s.bloco} key={titulo}><h3>{titulo}</h3><p>{texto}</p>{abrir ? <button type="button" onClick={() => abrir(destino as SeccaoNovaArea)}>Abrir →</button> : <a className={s.ligacao} href={`/consultor/nova-area?seccao=${destino}`}>Abrir →</a>}</article>)}</div>
-      <p><a href={LINK_CURSO_TRAVEL_PARTNER} target="_blank" rel="noopener noreferrer">Abrir o curso inicial na Academia ↗</a></p>
-      {gestor && <MensagemBoasVindas nome={dados.conta.nome} />}
-    </>}
+    <nav className={s.tabs} aria-label="Separadores da ficha">{[["resumo", "Resumo"], ["integracao", "Reuniões e tarefas"], ["competencias", "Competências"], ["historico", "Histórico"]].map(([id, nome]) => <button type="button" key={id} aria-pressed={tab === id} onClick={() => setTab(id!)}>{nome}</button>)}</nav>
+    {tab === "resumo" && <div data-resumo-mentor>
+      <div className={`${s.bloco} ${s.proximaAcao}`}><small>Próxima ação de acompanhamento</small><strong>{acaoMentor(dados.resumo, dados.acoesIntervencao)}</strong><button type="button" onClick={() => setTab("integracao")}>Abrir reuniões e tarefas →</button></div>
+      <section className={s.bloco}><h3>Reuniões realizadas · {realizadas.length}</h3>{realizadas.map(r => <article className={s.linhaResumo} key={r.etapa}><strong>{MODELO_INTEGRACAO.find(e => e.id === r.etapa)?.titulo ?? "Revisão"} · {formatar(r.realizada)}</strong><p>{r.resumo}</p>{r.acao && <p>Ficou combinado: {r.acao} · até {formatar(r.prazo)}</p>}</article>)}{!realizadas.length && <p>Ainda não há reuniões registadas.</p>}</section>
+      <section className={s.bloco}><h3>Tarefas da Missão 15K</h3><TarefasDaJornada dados={dados} enviar={enviar} ocupado={aGuardar} /></section>
+      <section className={s.bloco}><h3>Bloqueios</h3>
+        {estado.bloqueios.map(b => <article className={s.linhaResumo} key={b.id}><strong>{b.resolvido ? "Resolvido" : b.urgente ? "Urgente" : "Por rever"}</strong><p>{b.texto}</p>{b.acao && <p>Ação: {b.acao}</p>}{!b.resolvido && <Formulario {...props} acao="bloqueio" extra={{ id: b.id, texto: b.texto, urgente: b.urgente, resolvido: true, revisaoEm: b.revisaoEm }} botao="Registar resolução"><Campo nome="acao" titulo="Como ficou resolvido? O TP vê esta resposta." tipo="textarea" /></Formulario>}</article>)}
+        {!estado.bloqueios.length && <p>Sem bloqueios registados.</p>}<details><summary>Registar bloqueio</summary><NovoBloqueioFicha {...props} /></details></section>
+      <section className={s.bloco}><h3>Observações</h3>{estado.notas.map(n => <article className={s.linhaResumo} key={n.id}><p>{n.texto}</p><small>{n.privada ? "Só gestão" : "Partilhada com o TP"} · {n.autor} · {formatar(n.em)}</small></article>)}
+        <Formulario {...props} acao="nota" botao="Guardar observação"><Campo nome="texto" titulo="Nova observação" tipo="textarea" /><label className={s.tarefa}><input type="checkbox" name="privada" />Só para mim e para a administração</label></Formulario></section>
+    </div>}
+    {tab === "integracao" && <PlanoOrientado dados={dados} enviar={enviar} ocupado={aGuardar} mostrar={["compromisso", "reunioes", "tarefas"]} />}
     {tab === "integracao" && <>
-      {!estado.inicio ? <div className={s.bloco}><h3>{dados.historicoAnterior ? "Reativar o acompanhamento no novo modelo" : "Preparar a integração"}</h3><p>{dados.historicoAnterior ? "Os registos anteriores continuam no Histórico. Escolhe a data e o motivo para começar as novas etapas, preservando o que já foi feito." : "O mentor combina a data de início com o TP. Cada ficha recebe o seu próprio plano."}</p>{gestor ? <Formulario {...props} acao="iniciar" extra={{ historico: dados.historicoAnterior }} botao={dados.historicoAnterior ? "Reativar com data e motivo" : "Iniciar integração"}><Campo nome="inicio" titulo="Data de início acordada" tipo="date" valor={dados.hoje} /><Campo nome="motivo" titulo="Motivo / contexto" tipo="textarea" obrigatorio={dados.historicoAnterior} /></Formulario> : <p>Combina o arranque das etapas com o teu mentor. Podes atualizar o questionário e a atividade no separador Atividade.</p>}</div> : <>
+      {!estado.inicio ? <div className={s.bloco}><h3>{dados.historicoAnterior ? "Reativar o acompanhamento no novo modelo" : "Preparar a integração"}</h3><p>{dados.historicoAnterior ? "Os registos anteriores continuam no Histórico. Escolhe a data e o motivo para começar as novas etapas, preservando o que já foi feito." : "O mentor combina a data de início com o TP. Cada ficha recebe o seu próprio plano."}</p><Formulario {...props} acao="iniciar" extra={{ historico: dados.historicoAnterior }} botao={dados.historicoAnterior ? "Reativar com data e motivo" : "Iniciar integração"}><Campo nome="inicio" titulo="Data de início acordada" tipo="date" valor={dados.hoje} /><Campo nome="motivo" titulo="Motivo / contexto" tipo="textarea" obrigatorio={dados.historicoAnterior} /></Formulario></div> : <>
         <p className={s.nota}>{REGRA_INTEGRACAO}</p>
         {MODELO_INTEGRACAO.map((e, i) => {
           const tarefas = estado.tarefas.filter(t => t.etapa === e.id && !tarefaOrientada(estado, t, dados.opcaoPlano).foraCaminho), concluidas = tarefas.filter(t => ["validada", "na"].includes(t.estado)).length, fechado = !!estado.etapas[e.id]?.concluidaEm;
@@ -154,7 +156,6 @@ export function FichaIntegracao({ email, admin = false, tpEmail = demo, aoVoltar
         {gestor && <details className={s.bloco}><summary>{estado.pausada ? "Retomar plano" : estado.concluidaEm ? "Reabrir integração" : "Pausar por acordo"}</summary><Formulario {...props} acao={estado.pausada ? "retomar" : estado.concluidaEm ? "reativar" : "pausar"} botao={estado.pausada ? "Retomar plano" : estado.concluidaEm ? "Reabrir integração" : "Guardar pausa"}><Campo nome="motivo" titulo="Motivo acordado" tipo="textarea" />{!estado.pausada && <Campo nome="revisaoEm" titulo="Data de revisão" tipo="date" valor={dados.hoje} />}</Formulario></details>}
       </>}
     </>}
-    {tab === "atividade" && <>{tpEmail === demo ? <PercursoIndividualPainel email={email} admin={admin} abrir={abrir} /> : <div className={s.bloco}><p>Esta ficha conserva a integração. O questionário e o registo individual de atividade permanecem nas contas de teste autorizadas.</p><p>Os dados oficiais dos percursos só aparecem quando estiver disponível a fonte correspondente; ausência de informação não é zero.</p></div>}</>}
     {tab === "competencias" && <>
       <p>Avaliar pela execução observada, com evidência curta. Rever uma tarefa não valida vendas.</p>
       {COMPETENCIAS_INTEGRACAO.map(([id, titulo]) => {
@@ -163,27 +164,16 @@ export function FichaIntegracao({ email, admin = false, tpEmail = demo, aoVoltar
       })}
     </>}
     {tab === "historico" && <>
+      {tpEmail === demo && <details className={s.bloco}><summary>Atividade, questionário e configuração</summary><PercursoIndividualPainel email={email} admin={admin} /></details>}
+      {dados.papel === "admin" && tpEmail === demo && <details className={s.bloco}><summary>Construção de equipa e liderança</summary><PlanoOrientado dados={dados} enviar={enviar} ocupado={aGuardar} mostrar={["equipa"]} /></details>}
       <details className={s.bloco}><summary>Começa aqui · progresso já guardado pelo TP</summary><ul>{CHECKS_TP_MENTOR.map((titulo, i) => <li key={titulo}>{dados.legado.progressoTP.feitos.includes(i + 1) ? "✓ " : "○ "}{titulo}</li>)}</ul><p>Estes indicadores são os registos existentes; não validam reuniões ou competências automaticamente.</p></details>
       <h3>Reuniões e decisões guardadas</h3>{Object.values(estado.reunioes).map(r => <article className={s.bloco} key={r.etapa}><h3>{MODELO_INTEGRACAO.find(e => e.id === r.etapa)?.titulo}</h3><p>{r.estado} · prevista {r.prevista.replace("T", " · ")} · realizada {formatar(r.realizada)}</p><p>{r.resumo}</p><p>Feedback: {r.feedback}</p><p>Ação: {r.acao} · prazo {formatar(r.prazo)} · revisão {formatar(r.revisaoEm)}</p>{r.revisadaEm ? <p>Revisão registada em {formatar(r.revisadaEm)}: {r.revisaoNota}</p> : gestor && r.estado === "realizada" && !estado.pausada && <Formulario {...props} acao="rever-acao" extra={{ etapa: r.etapa }} botao="Registar revisão da ação"><Campo nome="nota" titulo="Resultado da revisão e próximo passo" tipo="textarea" /></Formulario>}</article>)}
       <h3>Alterações com data e autor</h3><ol className={s.historico}>{dados.eventos.map(e => <li key={e.id}><strong>{e.autor.nome} · {e.autor.papel} · {e.pedido.acao.replaceAll("-", " ")}</strong><time>{formatar(e.em)}</time>{e.privada && <span>Nota de gestão restrita</span>}<details><summary>Ver alteração</summary><h4>Estado anterior</h4><ValoresHistorico valor={e.antes} /><h4>Registo guardado</h4><ValoresHistorico valor={e.depois} /></details></li>)}</ol>
       <details className={s.bloco}><summary>Modelo anterior · marcas preservadas</summary><p>Arquivo da checklist anterior. As regras e tarefas atuais são as das sete etapas.</p>{ETAPAS_MENTOR.map(e => <div key={e.id}><h3>{e.titulo}</h3><ul>{e.tarefas.map(t => <li key={t.id}>{dados.legado.feitos.includes(t.id) ? "✓ " : "○ "}{t.texto}</li>)}</ul></div>)}</details>
       {tpEmail === demo && dados.acessoOnboardingAnterior && <details className={s.bloco}><summary>Registos anteriores de Onboarding</summary><AcompanhamentoOnboarding email={email} admin={admin} /></details>}
     </>}
-    {estado.inicio && <>
-      <details className={`${s.bloco} ${s.ajuda}`} open={estado.bloqueios.some(b => !b.resolvido)}><summary>Preciso de ajuda · bloqueios e ações</summary>
-        {estado.bloqueios.map(b => <article className={s.bloco} key={b.id}><strong>{b.resolvido ? "Resolvido" : b.urgente ? "Urgente" : "Por rever"}</strong><p>{b.texto}</p><p>Ação: {b.acao || "Por acordar"} · revisão {formatar(b.revisaoEm)}</p>{gestor && !b.resolvido && !estado.concluidaEm && <Formulario {...props} acao="bloqueio" extra={{ id: b.id, texto: b.texto, urgente: b.urgente, resolvido: true, revisaoEm: b.revisaoEm }} botao="Registar resolução"><Campo nome="acao" titulo="Ação realizada / resolução" tipo="textarea" /></Formulario>}</article>)}
-        {!estado.concluidaEm && !estado.pausada && <NovoBloqueioFicha {...props} />}
-      </details>
-      <details className={s.bloco}><summary>Orientações e notas</summary>{estado.notas.map(n => <article key={n.id}><p>{n.texto}</p><small>{n.privada ? "Gestão restrita" : "Partilhada com o TP"} · {n.autor} · {formatar(n.em)}</small></article>)}<Formulario {...props} acao="nota" botao="Guardar nota"><Campo nome="texto" titulo="Nota / orientação" tipo="textarea" />{gestor && <label><input type="checkbox" name="privada" />Nota de gestão restrita, visível ao autor e à administração</label>}</Formulario></details>
-    </>}
-    {admin && <details className={s.bloco}><summary>Atribuição e alertas da ficha</summary><Formulario {...props} acao="configurar" extra={{ mentor: estado.mentorAtribuido }} botao="Guardar configuração">{tpEmail !== demo ? <Campo nome="mentor" titulo="Email do mentor atribuído; vazio usa upline atual" valor={estado.mentorAtribuido ?? ""} tipo="email" obrigatorio={false} /> : <p>A atribuição da conta de teste é a da configuração existente em Atividade.</p>}<label><input type="checkbox" name="alertas" defaultChecked={estado.alertas} />Mostrar alertas desta integração no dashboard</label></Formulario></details>}
+    {admin && <details className={s.bloco}><summary>Atribuição e alertas da ficha</summary><Formulario {...props} acao="configurar" extra={{ mentor: estado.mentorAtribuido }} botao="Guardar configuração">{tpEmail !== demo ? <Campo nome="mentor" titulo="Email do mentor atribuído; vazio usa upline atual" valor={estado.mentorAtribuido ?? ""} tipo="email" obrigatorio={false} /> : <p>A atribuição da conta de teste é a da configuração existente em Histórico → Atividade.</p>}<label><input type="checkbox" name="alertas" defaultChecked={estado.alertas} />Mostrar alertas desta integração no dashboard</label></Formulario></details>}
   </section>;
-}
-
-export function AvisoIntegracaoTP({ email }: { email: string }) {
-  const { dados } = usePainelPiloto<{ iniciado: boolean; alertas: boolean; resumo: DadosFichaIntegracao["resumo"] }>(api(false), email, { acao: "resumo", tpEmail: demo });
-  if (!dados?.iniciado) return null;
-  return <aside className={`${s.raiz} ${s.bloco}`}><strong>A minha integração</strong>{dados.alertas && <p><Selo resumo={dados.resumo} /> {dados.resumo.motivo}</p>}<p><a href={`/consultor/nova-area?seccao=mentor-checklist&tp=${encodeURIComponent(demo)}`}>Ver o meu plano, reuniões e histórico →</a></p></aside>;
 }
 
 function ValoresHistorico({ valor }: { valor: unknown }): ReactNode {
@@ -193,11 +183,6 @@ function ValoresHistorico({ valor }: { valor: unknown }): ReactNode {
   if (Array.isArray(valor)) return <ul>{valor.map((v, i) => <li key={i}><ValoresHistorico valor={v} /></li>)}</ul>;
   const nomes: Record<string, string> = { titulo: "Tarefa", instrucao: "Instrução", responsavel: "Responsável", prazo: "Prazo", formacaoId: "Formação associada", estado: "Estado", motivo: "Motivo", em: "Data", autor: "Autor", prevista: "Data prevista", realizada: "Data realizada", resumo: "Resumo", feedback: "Feedback", bloqueios: "Bloqueios", acao: "Ação acordada", revisaoEm: "Próxima revisão", observada: "Execução observada", decisao: "Decisão", mentor: "Mentor", nivel: "Competência", evidencia: "Evidência", reforco: "Exercício a reforçar", texto: "Nota", privada: "Gestão restrita", urgente: "Urgente", resolvido: "Resolvido", concluidaEm: "Concluída em", inicio: "Início", mentorAtribuido: "Mentor atribuído", alertas: "Alertas no dashboard", pausada: "Pausa" };
   return <dl>{Object.entries(valor).filter(([k]) => k in nomes).map(([k, v]) => <div key={k}><dt><strong>{nomes[k]}</strong></dt><dd><ValoresHistorico valor={v} /></dd></div>)}</dl>;
-}
-function MensagemBoasVindas({ nome }: { nome: string }) {
-  const [primeiro, setPrimeiro] = useState(""), [segundo, setSegundo] = useState("");
-  const mensagem = `Olá, ${nome}! Bem-vindo/a à Tropa de Elite. Este é o teu negócio e estou aqui para te ensinar e ajudar a ter sucesso. Começa pelo dashboard e instala a app com notificações. Os grupos podem esperar. Quero conhecer-te e montar o teu plano. Podes reunir ${primeiro || "[horário 1]"} ou ${segundo || "[horário 2]"}?`;
-  return <details className={s.bloco}><summary>Preparar mensagem de boas-vindas</summary><div className={s.grelha}><label>Primeiro horário<input value={primeiro} maxLength={100} onChange={e => setPrimeiro(e.target.value)} /></label><label>Segundo horário<input value={segundo} maxLength={100} onChange={e => setSegundo(e.target.value)} /></label></div><p>{mensagem}</p><p className={s.nota}>Texto para copiares e enviares pelo teu canal habitual.</p></details>;
 }
 function TarefaFicha({ dados, enviar, guardar, tarefa: t, bloqueada }: { dados: DadosFichaIntegracao; enviar: Enviar; guardar: boolean; tarefa: TarefaIntegracao; bloqueada: boolean }) {
   const orientada = tarefaOrientada(dados.estado, t, dados.opcaoPlano);

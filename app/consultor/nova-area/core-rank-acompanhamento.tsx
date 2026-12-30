@@ -53,7 +53,7 @@ export function AcompanhamentoCoreRank({ email, admin = false, historico2026, ab
     }
   }
   if (!dados) return <div className={s.raiz}>{aCarregar && !erro ? <p role="status">A carregar o acompanhamento…</p> : <div role="alert" className={s.erro}><p>{erro}</p><button onClick={() => void carregar()}>Tentar novamente</button></div>}</div>;
-  if (planoPessoal?.escolhaDefinida && planoPessoal.opcaoPlano === "vendas" && !verArquivoPlano) return <section className={s.raiz}><h2>O teu percurso de vendas</h2><p>Manténs a formação prática, as ferramentas e a Missão 15K. Podes rever a opção com o mentor no plano pessoal.</p><a href={`/consultor/nova-area?seccao=mentor-checklist&tp=${encodeURIComponent(demo)}`}>Rever o meu plano pessoal →</a>{dados.percursoId && <button onClick={() => setVerArquivoPlano(true)}>Consultar o histórico Core Rank já existente</button>}</section>;
+  if (planoPessoal?.escolhaDefinida && planoPessoal.opcaoPlano === "vendas" && !verArquivoPlano) return <section className={s.raiz}><h2>O teu percurso de vendas</h2><p>Manténs a formação prática, as ferramentas e a Missão 15K. Podes mudar a opção em «Construção de equipa e liderança», nesta página.</p>{dados.percursoId && <button onClick={() => setVerArquivoPlano(true)}>Consultar o histórico Core Rank já existente</button>}</section>;
   const estado = estadoPercursoCore(dados), prazo = dados.inicio ? prazoPercursoCore(dados.inicio, dados.hoje) : null;
   const ult = dados.ultimoCheckin?.pedido, apoio = ult?.acao === "registo" && (ult.ponto.pedirApoio || ult.ponto.bloqueios);
   const versoes = new Map<string, number>();
