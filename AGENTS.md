@@ -8,6 +8,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 30/12/2026, preparar o endereço público de receção da conta
+Zoom própria em `/api/webhooks/zoom` para validar a aplicação no Marketplace.
+O admin configura o Secret Token em `/admin/zoom`, protegido pela autenticação
+existente; nunca devolver o segredo ou registá-lo em logs. Também pode usar
+`ZOOM_WEBHOOK_SECRET_TOKEN` no alojamento. Responder ao desafio CRC oficial;
+os avisos exigem assinatura HMAC válida e timestamp recente. Guardar só as
+referências autenticadas de reunião criada/alterada/eliminada numa fila
+idempotente em `dashboard_config`, sem links privados, participantes ou títulos.
+Esta etapa prepara a ligação: não ativa ainda a importação do calendário,
+não altera sessões/inscrições/Patrick nem envia comunicações. Identificar isso
+no admin até configurar a sincronização no passo seguinte. Correr
+`scripts/testes-zoom-webhook.ts`, também com `--db` temporário isolado,
+regressões de calendário, nova área, typecheck e build antes de publicar.
+
 Por indicação de 30/12/2026, no piloto, os separadores do negócio são Maps,
 Projeções, Via comercial e Via liderança, por esta ordem. A via comercial
 reúne Coordenador (Especialista/Pro/Elite); a liderança mostra o próximo patamar
