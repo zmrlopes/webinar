@@ -1,4 +1,4 @@
-import { diaDoAcontecimento, type AcontecimentoCalendario } from "./calendario-consultor";
+import { diaDoAcontecimento, temAcessoZoomCalendario, type AcontecimentoCalendario } from "./calendario-consultor";
 import { temDashboard2027 } from "./dashboard-tp-2027";
 import { somarDias } from "./core-rank";
 const fonte = "Fonte: calendário Elite-Pioneer enviado pela Sara, janeiro–março de 2027.";
@@ -43,31 +43,53 @@ export function atividadesCalendarioSara2027(): AcontecimentoCalendario[] {
   return itens;
 }
 function familia(a: AcontecimentoCalendario) {
-  const t = a.titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (/be expert|reservas na pratica/.test(t)) return "terca";
+  const t = a.titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  if (/be (?:an )?expert|reservas na pratica/.test(t)) return "terca";
   if (/be a pro|cafe/.test(t)) return "quinta";
-  if (/webinar/.test(t)) return "webinar";
+  if (a.categoria === "webinar" || /webinar/.test(t)) return "webinar";
   if (/comunidade/.test(t)) return "comunidade";
-  if (/core rank/.test(t)) return "core";
+  if (/core\s*rank/.test(t)) return "core";
   if (/consultorio/.test(t)) return "consultorio";
+  if (/\bformadores\b/.test(t)) return "formadores";
+  if (/\bonboarding\b/.test(t)) return "onboarding";
+  if (/blue monday/.test(t)) return "blue-monday";
+  if (/\bbtl\b|open season/.test(t)) return "btl";
   return t;
+}
+
+function linguasCompativeis(a: AcontecimentoCalendario, b: AcontecimentoCalendario) {
+  return !a.lingua || !b.lingua || a.lingua === b.lingua;
+}
+function online(a: AcontecimentoCalendario) {
+  return !a.diaInteiro && a.formato !== "presencial" && !a.local?.startsWith("Presencial");
+}
+function prevista(a: AcontecimentoCalendario) {
+  return a.id.startsWith("sara-2027-") || a.id.startsWith("equipa-2027-");
+}
+function mesmaAtividade(a: AcontecimentoCalendario, b: AcontecimentoCalendario) {
+  if (!online(a) || !online(b) || diaDoAcontecimento(a) !== diaDoAcontecimento(b) || !linguasCompativeis(a, b)) return false;
+  const perto = Math.abs(Date.parse(a.comecaEm) - Date.parse(b.comecaEm)) <= 15 * 60_000;
+  // As previsões têm títulos/horas provisórios. A fonte real decide o horário.
+  return (familia(a) === familia(b) && (prevista(a) || perto)) || (prevista(a) && perto);
 }
 /** Complementos só do piloto, com preferência por sessões reais e os seus acessos. */
 export function complementarCalendarioSara(email: string, existentes: AcontecimentoCalendario[], opcoes: { mes?: string; presenciais?: boolean; retiradas?: AcontecimentoCalendario[] } = {}) {
   if (!temDashboard2027(email)) return existentes;
   const complementos = atividadesCalendarioSara2027().filter(a => !opcoes.presenciais || a.formato === "presencial");
-  const lista = [...existentes];
+  const lista = existentes.filter(a => !prevista(a) || !opcoes.retiradas?.some(e => mesmaAtividade(a, e)));
   for (const a of complementos) {
     const inicio = diaDoAcontecimento(a), fim = a.diaFim ?? inicio;
     if (opcoes.mes && !(inicio.slice(0, 7) <= opcoes.mes && fim.slice(0, 7) >= opcoes.mes)) continue;
-    if (opcoes.retiradas?.some(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && familia(e) === familia(a))) continue;
-    const correspondentes = existentes.filter(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && familia(e) === familia(a));
+    if (opcoes.retiradas?.some(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && ((familia(e) === familia(a) && linguasCompativeis(a, e)) || mesmaAtividade(a, e)))) continue;
+    const correspondentes = existentes.filter(e => diaDoAcontecimento(e) >= inicio && diaDoAcontecimento(e) <= fim && familia(e) === familia(a) && linguasCompativeis(a, e));
     if (correspondentes.length) continue;
     if (opcoes.mes && a.diaFim) {
       for (let dia = inicio; dia <= fim; dia = somarDias(dia, 1)) if (dia.startsWith(opcoes.mes)) lista.push({ ...a, id: `${a.id}-${dia}`, diaInicio: inicio, comecaEm: dia });
     } else lista.push(a);
   }
-  return lista.map(a => /be a rock/i.test(a.titulo) ? { ...a, formato: "hibrido" as const }
+  const comZoom = lista.filter(temAcessoZoomCalendario);
+  return lista.filter(a => temAcessoZoomCalendario(a) || !comZoom.some(real => mesmaAtividade(a, real)))
+    .map(a => /be a rock/i.test(a.titulo) ? { ...a, formato: "hibrido" as const }
     : a.titulo === "Mindset Elite" && diaDoAcontecimento(a) === "2027-02-20" ? { ...a, local: "Presencial · Fátima · dia inteiro" }
     : a.id === "convencao-2027" ? { ...a, local: "Presencial · Exponor · Porto" } : a)
     .sort((a, b) => a.comecaEm.localeCompare(b.comecaEm) || a.id.localeCompare(b.id));

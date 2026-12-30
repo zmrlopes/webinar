@@ -8,10 +8,12 @@ import { TITULO_WEBINAR_PUBLICO, TITULO_WELCOME_ABOARD } from "./webinars";
 import { aplicarDetalhesCalendario } from "./calendario-detalhes-servidor";
 import { complementarCalendarioSara } from "./calendario-sara-2027";
 import { retiradasCalendarioSara } from "./calendario-sara-servidor";
+import { temDashboard2027 } from "./dashboard-tp-2027";
 
 export interface SessaoCalendario {
   id: string; titulo: string; tipo: string; publico_para_leads: boolean;
   sessao_externa_em: Date; duracao_minutos: number | null; inscrito: boolean;
+  tem_acesso_zoom?: boolean;
 }
 export interface ExternaCalendario { id: string; titulo: string; sessao_externa_em: Date; link: string }
 
@@ -23,6 +25,7 @@ export function acontecimentosSessoes(sessoes: SessaoCalendario[]): Aconteciment
     terminaEm: s.duracao_minutos && s.duracao_minutos > 0 ? new Date(s.sessao_externa_em.getTime() + s.duracao_minutos * 60000).toISOString() : null,
     diaInteiro: false, local: "Online", url: null, webinarId: s.id, inscrito: s.inscrito,
     criadaPeloAdmin: s.tipo === "formacao",
+    ...(s.tem_acesso_zoom !== undefined ? { temAcessoZoom: s.tem_acesso_zoom } : {}),
   }));
 }
 export function acontecimentosExternas(externas: ExternaCalendario[]): AcontecimentoCalendario[] {
@@ -37,6 +40,8 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
   const [sessoes, externas, forum, retiradas] = await Promise.all([
     db().query<SessaoCalendario>(
       `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
+         ((w.tipo = 'sincronizado' and nullif(btrim(w.sessao_externa_id), '') is not null)
+           or (w.tipo = 'formacao' and nullif(btrim(w.link_zoom), '') is not null)) as tem_acesso_zoom,
          exists(select 1 from registrations r where r.webinar_id = w.id
            and r.email = $1 and r.cancelada_em is null and r.link_pessoal is not null) as inscrito
        from webinars w where w.cancelada_em is null
@@ -55,7 +60,7 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
   const importadas = [...new Map([...forum, ...forumDoMes].map(a => [a.id, a])).values()];
   return aplicarDetalhesCalendario(email, proximosCompromissos(complementarCalendarioSara(email, [
     ...acontecimentosSessoes(sessoes.rows),
-    ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas),
+    ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas, temDashboard2027(email)),
     ...encontros, ...online,
   ], { retiradas }), agora, todos ? Number.MAX_SAFE_INTEGER : 4));
 }

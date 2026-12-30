@@ -36,6 +36,8 @@ export async function POST(request: Request): Promise<Response> {
     const [sessoes, externas, forum, retiradas] = await Promise.all([
       db().query<SessaoCalendario>(
         `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
+           ((w.tipo = 'sincronizado' and nullif(btrim(w.sessao_externa_id), '') is not null)
+             or (w.tipo = 'formacao' and nullif(btrim(w.link_zoom), '') is not null)) as tem_acesso_zoom,
            exists(select 1 from registrations r where r.webinar_id = w.id
              and r.email = $3 and r.cancelada_em is null and r.link_pessoal is not null) as inscrito
          from webinars w where w.cancelada_em is null
@@ -55,7 +57,7 @@ export async function POST(request: Request): Promise<Response> {
     ]);
     const acontecimentos: AcontecimentoCalendario[] = [
       ...acontecimentosSessoes(sessoes.rows),
-      ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), forum.formacoes),
+      ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), forum.formacoes, temDashboard2027(email)),
     ];
     // Eventos presenciais já anunciados na plataforma; a hora ainda não foi indicada.
     const hoje = diaEmPortugal();

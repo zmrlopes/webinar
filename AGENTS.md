@@ -17,6 +17,19 @@ do menu no computador; manter navegação adaptada ao telemóvel. Retirar do
 Início o aviso do relatório Core Rank antigo, preservando o arquivo e histórico.
 Retirar Destino do dia do menu, pesquisa e entrada do piloto.
 
+Por indicação de 30/12/2026, no calendário do piloto, uma sessão com acesso Zoom
+configurado (API do Patrick ou formação manual) prevalece sobre a previsão
+duplicada sem acesso. Reconhecer os títulos oficiais e os horários provisórios
+da mesma atividade/data, incluindo o webinar das 21h20 face à previsão das 21h25.
+Manter os IDs, destinatários, inscrições e o fluxo de acesso da sessão real;
+as leituras só recebem um indicador de acesso, nunca o link Zoom privado.
+A mesma prioridade aplica-se ao calendário mensal, resumo, agenda, pesquisa e
+sino através das fontes partilhadas. Preservar outras atividades, horários e
+línguas distintos; previsões sem sessão real continuam anunciadas. Cancelamentos
+não fazem reaparecer previsões substituídas. Restantes contas conservam a vista
+anterior. Correr testes Sara/calendário/pesquisa/detalhes, também com `--db`
+temporário isolado, fórum, informações, nova área/navegação, typecheck e build.
+
 Por correção de 30/12/2026, conservar no piloto o visual e as três calculadoras
 anteriores: pontos virtuais, comissão/pontos de uma venda e objetivo de comissão
 com repartição entre vendas e TPs. Atualizar apenas as regras necessárias:

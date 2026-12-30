@@ -1,4 +1,4 @@
-import { diaEmPortugal, type AcontecimentoCalendario } from "./calendario-consultor";
+import { diaEmPortugal, temAcessoZoomCalendario, type AcontecimentoCalendario } from "./calendario-consultor";
 
 export const LINGUAS_FORMACOES = {
   pt: { bandeira: "🇵🇹", nome: "Português" },
@@ -58,12 +58,14 @@ function urlDaFormacao(url: string | null): string | null {
   } catch { return null; }
 }
 
-/** O fórum prevalece quando a formação já foi introduzida manualmente. */
-export function juntarFormacoesIcligo(manuais: AcontecimentoCalendario[], importadas: AcontecimentoCalendario[]): AcontecimentoCalendario[] {
-  const urls = new Set(importadas.map(f => urlDaFormacao(f.url)).filter(Boolean));
+/** O piloto prefere o Zoom real; nas restantes contas mantém a prioridade do fórum. */
+export function juntarFormacoesIcligo(manuais: AcontecimentoCalendario[], importadas: AcontecimentoCalendario[], preferirZoom = false): AcontecimentoCalendario[] {
   const chave = (f: AcontecimentoCalendario) => `${tituloSemBandeira(f.titulo).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()}|${f.lingua ?? "?"}|${diaEmPortugal(new Date(f.comecaEm))}`;
-  const chaves = new Set(importadas.map(chave));
-  return [...importadas, ...manuais.filter(f => {
+  const acessos = new Set(manuais.filter(temAcessoZoomCalendario).map(chave));
+  const consideradas = preferirZoom ? importadas.filter(f => !acessos.has(chave(f))) : importadas;
+  const urls = new Set(consideradas.map(f => urlDaFormacao(f.url)).filter(Boolean));
+  const chaves = new Set(consideradas.map(chave));
+  return [...consideradas, ...manuais.filter(f => {
     const url = urlDaFormacao(f.url);
     return !(url && urls.has(url)) && !chaves.has(chave(f));
   })];

@@ -88,6 +88,17 @@ do serviço no alojamento é indicada ao admin; as chaves não são expostas.
 
 ## Verificações
 
+Por indicação de 30/12, o piloto dá prioridade ao acesso Zoom real sobre a
+previsão duplicada: tanto sessões sincronizadas do Patrick como formações
+criadas manualmente. O webinar oficial das 21h20 substitui a previsão das
+21h25. A correspondência usa a atividade/data e, para títulos provisórios,
+o mesmo horário (até 15 minutos de diferença). Os registos reais conservam os
+seus IDs e inscrições; links pessoais continuam no fluxo de acesso existente.
+Uma página de fórum ou um ID manual sem link não são tratados como Zoom real.
+Atividades distintas, línguas conhecidas diferentes e anúncios sem substituto
+mantêm-se. O calendário mensal e as fontes do resumo/pesquisa/sino partilham
+esta seleção, sem apagar registos ou reativar previsões canceladas.
+
 - `scripts/testes-sara-calendarios.ts --db`: conteúdo, datas, identidade,
   privacidade, cancelamentos, progresso e 25 consultas SQL temporárias.
 - `scripts/testes-percursos-push.ts --db`: horários de Lisboa, controlo de acesso,

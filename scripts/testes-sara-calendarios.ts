@@ -8,6 +8,8 @@ import { consultarCriativoSara, chaveCriativoSara } from "../src/lib/calendario-
 import { atividadesCalendarioSara2027, complementarCalendarioSara, instanteLisboaSara } from "../src/lib/calendario-sara-2027";
 import { retiradasCalendarioSara } from "../src/lib/calendario-sara-servidor";
 import { diaDoAcontecimento, type AcontecimentoCalendario } from "../src/lib/calendario-consultor";
+import { acontecimentosSessoes } from "../src/lib/calendario-consultor-servidor";
+import { eventosEquipa2027 } from "../src/lib/eventos-equipa-2027";
 import { ficheiroCalendario } from "../src/lib/calendario-dashboard";
 import { idDetalhesCalendario } from "../src/lib/calendario-detalhes";
 import { POST } from "../app/api/consultor/nova-area/calendario-criativo/route";
@@ -47,6 +49,41 @@ assert(!complementarCalendarioSara(demo, [], { mes: "2027-01", retiradas: oficia
 const diasPioneer = combinado.filter(a => a.titulo === "Pioneer Suíça"), presencial = complementarCalendarioSara(demo, [], { presenciais: true }).find(a => a.titulo === "Pioneer Suíça")!;
 assert.equal(diasPioneer.length, 3); assert.equal(new Set([...diasPioneer, presencial].map(idDetalhesCalendario)).size, 1);
 assert(ficheiroCalendario(diasPioneer[1]!).includes("DTSTART;VALUE=DATE:20270129\r\nDTEND;VALUE=DATE:20270201"));
+
+const sessoesReais = acontecimentosSessoes([
+  { id: "patrick-real", titulo: "A tua oportunidade de negócio no turismo", tipo: "sincronizado", publico_para_leads: true, sessao_externa_em: new Date("2027-01-17T21:20:00Z"), duracao_minutos: 60, inscrito: false, tem_acesso_zoom: true },
+  { id: "manual-real", titulo: "Core Rank - Registos e reservas", tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date("2027-01-20T21:00:00Z"), duracao_minutos: 90, inscrito: true, tem_acesso_zoom: true },
+  { id: "kickoff-real", titulo: "Kick-Off Elite 2027", tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date("2027-01-15T21:00:00Z"), duracao_minutos: 90, inscrito: false, tem_acesso_zoom: true },
+]);
+const entradas = [...eventosEquipa2027("2027-01"), ...sessoesReais], antesCalendario = structuredClone(entradas);
+const prioritario = complementarCalendarioSara(demo, entradas, { mes: "2027-01" });
+for (const real of sessoesReais) {
+  const noDia = prioritario.filter(a => diaDoAcontecimento(a) === diaDoAcontecimento(real) && !a.diaInteiro && a.comecaEm >= diaDoAcontecimento(real) + "T21:");
+  assert.deepEqual(noDia, [real], "Só a sessão com Zoom aparece no lugar da previsão duplicada");
+  assert.equal(real.url, null, "O acesso pessoal do Zoom não é exposto nem gerado pela leitura");
+}
+assert(prioritario.some(a => a.id === "sara-2027-reservas-bm-2027-01-17"), "Outra sessão às 19h continua na agenda");
+assert(prioritario.some(a => a.id === "sara-2027-webinar-2027-01-24"), "Sem sessão real, mantém o anúncio previsto");
+assert.deepEqual(entradas, antesCalendario, "A prioridade não altera registos, inscrições ou fontes");
+assert.equal(complementarCalendarioSara("fora@example.test", entradas), entradas);
+const sessao = (extra: Partial<AcontecimentoCalendario>): AcontecimentoCalendario => ({ ...sessoesReais[1]!, ...extra });
+const janeiro4 = sessao({ id: "sessao-titulo-oficial", titulo: "Começar 2027 em equipa", comecaEm: "2027-01-04T21:00:00Z" });
+assert.equal(complementarCalendarioSara(demo, [janeiro4], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 1, "O horário real substitui as previsões mesmo quando o título muda");
+assert.equal(complementarCalendarioSara(demo, [{ ...janeiro4, temAcessoZoom: false }], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 3, "Sem acesso configurado não se infere um link a partir do ID");
+assert.equal(complementarCalendarioSara(demo, [], { mes: "2027-01", retiradas: [janeiro4] }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 0, "As previsões substituídas não reaparecem se a sessão real for cancelada");
+assert(!complementarCalendarioSara(demo, eventosEquipa2027("2027-01"), { mes: "2027-01", retiradas: [sessoesReais[2]!] }).some(a => a.titulo === "Kick-Off Elite 2027"), "O mesmo cancelamento retira também a previsão da equipa");
+const zoomDireto = { ...janeiro4, temAcessoZoom: undefined, url: "https://us02web.zoom.us/j/123456789?pwd=ensaio" };
+assert.equal(complementarCalendarioSara(demo, [zoomDireto], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 1);
+for (const url of ["https://zoom.us.example.test/j/123", "https://zoom.us/", "javascript:alert(1)", "https://forum.icligo.com/c/eventos-online/exemplo"]) {
+  assert.equal(complementarCalendarioSara(demo, [{ ...zoomDireto, url }], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 3, "Um link genérico não é um acesso Zoom");
+}
+const expert = sessao({ id: "expert", titulo: "Be an Expert · Destinos", categoria: "icligo", lingua: "pt", comecaEm: "2027-01-19T20:00:00Z" });
+assert(!complementarCalendarioSara(demo, [expert], { mes: "2027-01" }).some(a => a.id === "sara-2027-terca-2027-01-19"), "O nome oficial com an e a hora corrigida substituem a alternativa do PDF");
+const espanhol = { ...expert, id: "espanhol", lingua: "es" as const }, portugues = { ...expert, id: "portugues", temAcessoZoom: false, url: "https://forum.icligo.com/c/eventos-online/portugues" };
+const distintas = complementarCalendarioSara(demo, [espanhol, portugues, { ...expert, id: "mais-tarde", temAcessoZoom: false, comecaEm: "2027-01-19T22:00:00Z" }], { mes: "2027-01" });
+assert(distintas.some(a => a.id === "espanhol") && distintas.some(a => a.id === "portugues") && distintas.some(a => a.id === "mais-tarde"), "Línguas e sessões reais em horários distintos mantêm-se");
+const verao = sessao({ id: "verao-real", categoria: "webinar", titulo: "Apresentação do negócio", comecaEm: "2027-03-28T20:20:00Z" });
+assert(!complementarCalendarioSara(demo, [verao], { mes: "2027-03" }).some(a => a.id === "sara-2027-webinar-2027-03-28"), "A prioridade mantém a hora de Lisboa depois da mudança de hora");
 
 const pedido = (c: unknown, origin?: string) => new Request("http://localhost/api", { method: "POST", headers: { "Content-Type": "application/json", ...(origin ? { origin } : {}) }, body: JSON.stringify(c) });
 assert.equal((await POST(pedido({}, "https://fora.test"))).status, 403);

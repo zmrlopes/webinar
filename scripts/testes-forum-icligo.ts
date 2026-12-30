@@ -22,6 +22,13 @@ const manual = { ...importadas[1]!, id: "manual", titulo: "Título antigo", come
 assert.equal(juntarFormacoesIcligo([manual], importadas).length, 4, "O URL identifica a formação mesmo depois de mudar o título ou a hora");
 assert.equal(juntarFormacoesIcligo([{ ...importadas[1]!, id: "manual", url: null }], importadas).length, 4);
 assert.equal(juntarFormacoesIcligo([{ ...importadas[1]!, id: "manual", titulo: "Outra formação", url: null }], importadas).length, 5);
+const zoom = { ...importadas[1]!, id: "zoom-manual", url: "https://us02web.zoom.us/j/123456789?pwd=ensaio" };
+const comZoom = juntarFormacoesIcligo([zoom], importadas, true);
+assert.equal(comZoom.length, 4);
+assert(comZoom.some(f => f.id === zoom.id));
+assert(!comZoom.some(f => f.id === importadas[1]!.id), "O piloto mantém o acesso Zoom em vez da página duplicada no fórum");
+assert(comZoom.some(f => f.lingua === "es"), "A outra língua da formação mantém-se");
+assert(!juntarFormacoesIcligo([zoom], importadas).some(f => f.id === zoom.id), "A prioridade das restantes contas não muda");
 console.log("OK: línguas, horas de Portugal, feriados, eventos presenciais, rascunhos e duplicados");
 
 process.env.DATABASE_URL ??= "postgres://teste:teste@localhost/teste";

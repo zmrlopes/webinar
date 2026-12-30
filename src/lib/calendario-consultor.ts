@@ -24,6 +24,8 @@ export interface AcontecimentoCalendario {
   origem?: "forum-icligo";
   /** Só para `categoria === "formacao"`: distingue as criadas no admin ("Criar formação") das sincronizadas da sala do Patrick. */
   criadaPeloAdmin?: boolean;
+  /** Acesso configurado na fonte; os links Zoom privados continuam no fluxo de inscrição. */
+  temAcessoZoom?: boolean;
   descricao?: string;
   responsavel?: string;
   formato?: "online" | "presencial" | "hibrido";
@@ -35,6 +37,16 @@ export const NOMES_CATEGORIAS: Record<CategoriaAcontecimento, string> = {
   webinar: "Webinars", welcome: "Welcome Aboard", formacao: "Formações internas",
   icligo: "Formações iCliGo", evento: "Eventos da equipa",
 };
+
+export function temAcessoZoomCalendario(a: AcontecimentoCalendario): boolean {
+  if (a.temAcessoZoom === true) return true;
+  try {
+    const u = new URL(a.url ?? "");
+    return u.protocol === "https:" && !u.username && !u.password
+      && ["zoom.us", "zoom.com", "zoomgov.com"].some(h => u.hostname === h || u.hostname.endsWith(`.${h}`))
+      && /^\/(?:j|s|w|wc|my|meeting|webinar)\/[^/]+/.test(u.pathname);
+  } catch { return false; }
+}
 
 export function diaEmPortugal(data = new Date()): string {
   const partes = new Intl.DateTimeFormat("en-CA", {

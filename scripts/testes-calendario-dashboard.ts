@@ -51,7 +51,11 @@ async function main() {
   const mes = diaEmPortugal().slice(0, 7), seguinte = mudarMes(mes, 1);
   const dataSessao = new Date(`${seguinte}-02T20:00:00Z`);
   const forum = atividade("forum-icligo-1", `${seguinte}-03T20:00:00Z`, { categoria: "icligo", url: "https://forum.icligo.com/c/eventos-online/teste", lingua: "pt" });
-  let falhar = false;
+  let falhar = false, fontesZoom = false;
+  const sessoesZoom = [
+    { id: "patrick", titulo: "A tua oportunidade de negócio no turismo", tipo: "sincronizado", publico_para_leads: true, sessao_externa_em: new Date("2027-01-17T21:20:00Z"), duracao_minutos: 60, inscrito: false, tem_acesso_zoom: true },
+    { id: "manual", titulo: "Core Rank - Registos", tipo: "formacao", publico_para_leads: false, sessao_externa_em: new Date("2027-01-20T21:00:00Z"), duracao_minutos: 90, inscrito: true, tem_acesso_zoom: true },
+  ];
   pool.query = (async (sql: string, args: unknown[] = []) => {
     assert(sql.trim().startsWith("select"), "Leituras do calendário não gravam inscrições nem enviam comunicações");
     consultas.push({ sql, args });
@@ -63,6 +67,7 @@ async function main() {
       if (falhar) throw Error("Indisponível");
       if (sql.includes("w.cancelada_em is not null")) return { rows: [] };
       assert(sql.includes("w.cancelada_em is null")); assert(sql.includes("destinatarios_emails"));
+      if (fontesZoom) return { rows: sessoesZoom };
       return { rows: [{ id: "w1", titulo: "Curso", tipo: "formacao", publico_para_leads: false, sessao_externa_em: dataSessao, duracao_minutos: 60, inscrito: args.includes(outro) }] };
     }
     if (sql.includes("from formacoes_externas")) return { rows: [{ id: "f1", titulo: "Mesmo curso", sessao_externa_em: new Date(forum.comecaEm), link: forum.url }] };
@@ -70,7 +75,7 @@ async function main() {
   }) as typeof pool.query;
   globalThis.fetch = (async () => { throw Error("Este teste não permite serviços externos nem envios"); }) as typeof fetch;
   const pedido = (email: string, compacto?: boolean, mesPedido = mes) => new Request("http://localhost/api", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, mes: mesPedido, compacto, destinatarios: "todos" }) });
-  let sqlFuturo: string | undefined;
+  let sqlFuturo: string | undefined, sqlMensal: string | undefined;
   try {
     assert.equal((await POST(pedido(fora, true))).status, 403);
     assert.equal((await POST(pedido(outro, true))).status, 403, "Outras contas não abrem o novo resumo");
@@ -90,6 +95,18 @@ async function main() {
     sqlFuturo = consultas.find(c => c.sql.includes("from webinars w") && c.sql.includes("limit 8"))!.sql;
     const cache = consultas.find(c => c.sql.includes("valor->'formacoes'"))!;
     assert.equal(cache.args[1], true, "Mantém as últimas formações importadas perante falhas de sincronização");
+    sqlMensal = consultas.find(c => c.sql.includes("from webinars w") && c.sql.includes("$3 = any"))!.sql;
+    fontesZoom = true;
+    const comZoom = await POST(pedido(demo, true, "2027-01")); assert.equal(comZoom.status, 200);
+    const janeiro = (await comZoom.json()).acontecimentos as AcontecimentoCalendario[];
+    const futuros = await obterProximosCompromissos(demo, [], new Date("2027-01-17T00:00:00Z"), true);
+    for (const lista of [janeiro, futuros]) {
+      assert(!lista.some(a => a.id === "sara-2027-webinar-2027-01-17" || a.id === "sara-2027-core-2027-01-20"));
+      assert.equal(lista.find(a => a.webinarId === "patrick")!.comecaEm, "2027-01-17T21:20:00.000Z");
+      assert.equal(lista.find(a => a.webinarId === "manual")!.inscrito, true);
+      assert.equal(lista.find(a => a.webinarId === "patrick")!.url, null);
+      assert.equal(lista.find(a => a.webinarId === "patrick")!.temAcessoZoom, true);
+    }
     falhar = true;
     const originalError = console.error; console.error = () => {};
     try { assert.equal((await POST(pedido(demo, true))).status, 500, "Falhas não são publicadas como um calendário vazio"); } finally { console.error = originalError; }
@@ -104,17 +121,26 @@ async function main() {
     const resultados = await sql.transaction([
       sql.query("create temp table webinars (like public.webinars including defaults) on commit drop"),
       sql.query("create temp table registrations (like public.registrations including defaults) on commit drop"),
-      sql.query(`insert into webinars (id,titulo,tipo,sessao_externa_em,duracao_minutos,publico_para_leads,destinatarios_emails,cancelada_em) values
-        ($1,'Aberta','formacao',$4,60,false,null,null), ($2,'Restrita','formacao',$4,60,false,array[$5],null), ($3,'Cancelada','formacao',$4,60,false,null,now())`, [aberto, restrito, cancelado, data, demo]),
+      sql.query(`insert into webinars (id,titulo,tipo,sessao_externa_em,duracao_minutos,publico_para_leads,destinatarios_emails,cancelada_em,sessao_externa_id,link_zoom) values
+        ($1,'Aberta','formacao',$4,60,false,null,null,'formacao-manual','https://us02web.zoom.us/j/123456789'), ($2,'Restrita','sincronizado',$4,60,false,array[$5],null,'patrick-real',null), ($3,'Cancelada','formacao',$4,60,false,null,now(),'formacao-cancelada','https://us02web.zoom.us/j/987654321')`, [aberto, restrito, cancelado, data, demo]),
       sql.query(`insert into registrations (webinar_id,nome,email,telemovel,link_pessoal) values ($1,'Demo',$2,'912345678','https://example.test/pessoal')`, [aberto, demo]),
       sql.query(sqlFuturo!, [demo, "2090-01-01T00:00:00Z"]),
       sql.query(sqlFuturo!, [outro, "2090-01-01T00:00:00Z"]),
+      sql.query(sqlMensal!, ["2090-01-01", "2090-02-01", demo]),
+      sql.query("update webinars set link_zoom = null where id = $1", [aberto]),
+      sql.query(sqlFuturo!, [demo, "2090-01-01T00:00:00Z"]),
     ]);
     const minha = resultados[4]!, outra = resultados[5]!;
     assert.deepEqual(new Set(minha.map(r => r.titulo)), new Set(["Aberta", "Restrita"]));
     assert.deepEqual(outra.map(r => r.titulo), ["Aberta"]);
     assert.equal(minha.find(r => r.titulo === "Aberta")!.inscrito, true);
     assert.equal(outra[0]!.inscrito, false);
+    for (const linhas of [minha, resultados[6]!]) {
+      assert(linhas.every(r => r.tem_acesso_zoom === true), "API do Patrick e link manual confirmam acesso sem expor o endereço");
+      assert(linhas.every(r => !("link_zoom" in r) && !("sessao_externa_id" in r)));
+    }
+    assert.equal(resultados[8]!.find(r => r.titulo === "Aberta")!.tem_acesso_zoom, false, "Um ID sintético sem link não confirma acesso");
+    assert.equal(resultados[8]!.find(r => r.titulo === "Restrita")!.tem_acesso_zoom, true);
     console.log("OK DB: consulta real em tabelas temporárias, destinatários atuais, cancelamentos e inscrições privadas; dados reais intactos.");
   }
 }
