@@ -26,7 +26,7 @@ export function PlanoCarreira2027({ email, modo, ativo }: { email: string; modo:
 
 function RegrasPlano({ perfil }: { perfil: PerfilPlano2027 }) {
   const anterior = percentagemPatamar(perfil.patamar, "2026-12-31"), nova = percentagemPatamar(perfil.patamar, INICIO_PLANO_2027);
-  return <><header className={s.intro}><span>PLANO DE VENDAS E INCENTIVOS · 2027</span><h2>Dois percursos para as tuas vendas</h2><p>A comissão incide sobre a margem líquida da reserva. Nas tuas vendas aplica-se a percentagem válida mais alta entre o patamar de carreira e a via comercial.</p></header>
+  return <div data-via-comercial><header className={s.intro}><span>VIA COMERCIAL · COORDENADOR</span><h2>Especialista, Pro e Elite</h2><p>A comissão incide sobre a margem líquida da reserva. Nas tuas vendas aplica-se a percentagem válida mais alta entre o patamar de carreira e a via comercial.</p></header>
     <div className={s.resumo}><article><span>Patamar confirmado no MyOffice</span><strong data-plano-patamar>{perfil.patamar ?? "Por confirmar"}</strong><p>{perfil.pontosCarreira === null ? "Pontos de carreira por atualizar." : `${n(perfil.pontosCarreira)} pontos acumulados de carreira.`}</p><p>Comissão do patamar: {anterior === null ? "por confirmar" : `${anterior}% no plano anterior`} → <b>{nova === null ? "por confirmar" : `${nova}% para reservas desde 01/01/2027`}</b>.</p></article><article><span>Via comercial da tua conta</span><strong>Por confirmar</strong><p>Data de renovação, pontos pessoais do ciclo e qualificação vigente ainda não disponíveis na importação.</p><p>Os pontos totais da organização não substituem os teus pontos pessoais do ciclo.</p></article></div>
     {perfil.atualizadoEm && <p className={s.nota}>Patamar e pontos atualizados em {new Date(perfil.atualizadoEm).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "short", timeStyle: "short" })}.</p>}
     {perfil.ativo === false && <p className={s.nota}>A conta está sem estado ativo na última importação. A consulta do plano não confirma acesso a comissões.</p>}
@@ -34,10 +34,15 @@ function RegrasPlano({ perfil }: { perfil: PerfilPlano2027 }) {
       <div className={s.comerciais}>{NIVEIS_COMERCIAIS.slice(1).map(c => <article key={c.id}><strong>{c.nome}</strong><b>{c.percentagem}%</b><span>{n(c.pontos)} pontos próprios no ciclo anterior</span></article>)}</div>
       <p>Com menos de 400 pontos, o ciclo seguinte fica sem qualificação comercial e aplica a percentagem do patamar de carreira. A carreira e os seus pontos acumulados mantêm-se.</p>
     </article>
+    <details className={s.cartao}><summary>Renovação e custos na Europa</summary><p>Anuidade de 300 €; subscrição inicial de 349 €. Deixa de existir um mínimo anual de vendas para manter a conta ativa. A FAQ prevê uma regularização até 60 dias após a anuidade, por 349 €.</p><p>O calendário transitório da anuidade depende de ter havido uma adesão ou uma renovação em 2026. A data real da conta precisa de confirmação.</p></details><p className={s.nota}>Fonte: formação da empresa e FAQs atualizadas em 23/12/2026, com as tuas decisões de renovação e perda de qualificação. Os 12% dos exemplos são uma margem média ajustável.</p>
+  </div>;
+}
+
+export function RegrasLideranca2027() {
+  return <section className={s.raiz} aria-label="Referência da via liderança">
     <details className={s.cartao}><summary>Percentagens antes e depois de 1 de janeiro</summary><div className={s.tabela}><table><caption>Comissão direta sobre a margem líquida</caption><thead><tr><th>Patamar</th><th>Pontos de carreira</th><th>Reservas até 2026</th><th>Reservas desde 2027</th></tr></thead><tbody>{TABELA_CARREIRA_2027.map(p => <tr key={p.nome}><th>{p.nome}</th><td>{n(p.pontos)}</td><td>{p.anterior}%</td><td>{p.direta}%</td></tr>)}</tbody></table></div><p>Conta a data em que a reserva foi feita. Uma reserva anterior a janeiro mantém o plano anterior, mesmo com check-out em 2027.</p></details>
     <details className={s.cartao}><summary>Bónus de acompanhamento · 50 €</summary><p>Por cada novo TP direto, o bónus exige as quatro condições:</p><ul><li>5.000 € de reservas do novo TP feitas nos primeiros 30 dias após a adesão.</li><li>10.000 € de reservas próprias do patrocinador feitas nos primeiros 365 dias após essa adesão.</li><li>Check-outs suficientes das reservas elegíveis do novo TP para perfazer 5.000 €.</li><li>Check-outs suficientes das reservas elegíveis do patrocinador para perfazer 10.000 €.</li></ul><p>A faturação acumulada do CSV não permite confirmar este bónus. O pagamento fica por verificar até existirem as reservas e os check-outs elegíveis.</p></details>
-    <details className={s.cartao}><summary>Renovação e custos na Europa</summary><p>Anuidade de 300 €; subscrição inicial de 349 €. Deixa de existir um mínimo anual de vendas para manter a conta ativa. A FAQ prevê uma regularização até 60 dias após a anuidade, por 349 €.</p><p>O calendário transitório da anuidade depende de ter havido uma adesão ou uma renovação em 2026. A data real da conta precisa de confirmação.</p></details><p className={s.nota}>Fonte: formação da empresa e FAQs atualizadas em 23/12/2026, com as tuas decisões de renovação e perda de qualificação. Os 12% dos exemplos são uma margem média ajustável.</p>
-  </>;
+  </section>;
 }
 
 function SimuladorComercial({ perfil }: { perfil: PerfilPlano2027 }) {

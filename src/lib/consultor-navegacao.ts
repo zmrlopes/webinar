@@ -17,5 +17,5 @@ export type SeccaoNovaArea = typeof SECCOES[number];
 
 export function seccaoEntradaNovaArea(pesquisa: string, souLider: boolean, piloto = false): SeccaoNovaArea {
   const pedida = new URLSearchParams(pesquisa).get("seccao");
-  return SECCOES.find(seccao => seccao === pedida && (seccao !== "admin" || souLider) && (seccao !== "marketing" || piloto)) ?? "inicio";
+  return SECCOES.find(seccao => seccao === pedida && (seccao !== "admin" || souLider) && (seccao !== "marketing" || piloto) && (seccao !== "destino-dia" || !piloto)) ?? "inicio";
 }

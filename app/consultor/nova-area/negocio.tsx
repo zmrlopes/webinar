@@ -6,7 +6,7 @@ import {favoritoNegocio, MYOFFICE_NEGOCIO} from "@/lib/consultor-negocio-ponte";
 import gerais from "./nova-area.module.css";
 import estilos from "./negocio.module.css";
 import { DetalheJornadaNovaArea } from "./jornada-detalhe";
-import { PlanoCarreira2027 } from "./plano-carreira-2027";
+import { PlanoCarreira2027, RegrasLideranca2027 } from "./plano-carreira-2027";
 import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 const euros = (k: MetricaNegocio) => k === "faturacao" || k === "comissoes";
@@ -136,10 +136,10 @@ export function NegocioNovaArea({email, vistaInicial = "mapas"}: {email: string;
   </>;
 
   return <section className={estilos.raiz} aria-label="Estatísticas e projeções">
-    <div className={gerais.intro}><span className={gerais.etiqueta}>ESTATÍSTICAS E PROJEÇÕES</span><h1>{aba === "patamar" ? "O teu próximo patamar" : aba === "plano2027" ? "O teu plano de carreira" : "Mapas e Projeções"}<span>.</span></h1><p>{aba === "patamar" ? "Os requisitos que faltam e as pessoas da tua organização que podes acompanhar." : "A evolução do teu negócio, com os números recolhidos da tua conta MyOffice."}</p></div>
-    <div className={estilos.abas} role="group" aria-label="Vista do negócio"><button type="button" aria-pressed={aba === "mapas"} onClick={() => setAba("mapas")}>Mapas</button>{piloto && <button type="button" aria-pressed={aba === "plano2027"} onClick={() => setAba("plano2027")}>Plano 2027</button>}<button type="button" aria-pressed={aba === "projecoes"} onClick={() => setAba("projecoes")}>Projeções</button><button type="button" aria-pressed={aba === "patamar"} onClick={() => setAba("patamar")}>Próximo patamar</button></div>
+    <div className={gerais.intro}><span className={gerais.etiqueta}>ESTATÍSTICAS E PROJEÇÕES</span><h1>{piloto ? ({mapas: "Maps", projecoes: "Projeções", plano2027: "Via comercial", patamar: "Via liderança"})[aba] : aba === "patamar" ? "O teu próximo patamar" : "Mapas e Projeções"}<span>.</span></h1><p>{aba === "patamar" ? "Os requisitos que faltam e as pessoas da tua organização que podes acompanhar." : aba === "plano2027" ? "A progressão de Coordenador pela via comercial: Especialista, Pro e Elite." : "A evolução do teu negócio, com os números recolhidos da tua conta MyOffice."}</p></div>
+    <div className={estilos.abas} role="group" aria-label="Vista do negócio"><button type="button" aria-pressed={aba === "mapas"} onClick={() => setAba("mapas")}>{piloto ? "Maps" : "Mapas"}</button><button type="button" aria-pressed={aba === "projecoes"} onClick={() => setAba("projecoes")}>Projeções</button>{piloto && <button type="button" aria-pressed={aba === "plano2027"} onClick={() => setAba("plano2027")}>Via comercial</button>}<button type="button" aria-pressed={aba === "patamar"} onClick={() => setAba("patamar")}>{piloto ? "Via liderança" : "Próximo patamar"}</button></div>
     {piloto && <div hidden={aba !== "plano2027" && aba !== "projecoes"}><PlanoCarreira2027 key={email} email={email} ativo={aba === "plano2027" || aba === "projecoes"} modo={aba === "projecoes" ? "projecoes" : "regras"} /></div>}
-    {aba === "patamar" ? <DetalheJornadaNovaArea key={email} email={email} /> : aba === "plano2027" ? null : <>
+    {aba === "patamar" ? <div data-via-lideranca={piloto || undefined}><DetalheJornadaNovaArea key={email} email={email} />{piloto && <RegrasLideranca2027 />}</div> : aba === "plano2027" ? null : <>
     <details className={estilos.instrucoes} open={!carregando && !dados ? true : undefined}>
       <summary>Atualizar os dados pelo MyOffice</summary>
       <div className={estilos.instrucoesCorpo}>

@@ -6,6 +6,9 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
+import { analisarJornadaEquipa } from "../src/lib/consultor-jornada-equipa.ts";
+const raiz = { id: "raiz", pai: null, nome: "TP de teste", nivel: "COORDENADOR", pontos: 1739.36, estado: "ACTIVE", atualizadoEm: "2026-12-29T12:00:00Z" };
+const detalheJornada = analisarJornadaEquipa(raiz, [raiz]);
 const base = "http://127.0.0.1:3064", depuracao = "http://127.0.0.1:9456", perfil = await mkdtemp(join(tmpdir(), "codex-plano-2027-"));
 const dadosMapa = { ate: "2026-12-29", atualizadoEm: "2026-12-29T12:00:00Z", origemEmail: demo, versao: 6, meses: { "2025-01": { faturacao: 5000, comissoes: 50, pontos: 10, consultores: 12 }, "2026-01": { faturacao: 12000, comissoes: 123.45, pontos: 20, consultores: 20 }, "2026-12": { faturacao: 18000, comissoes: 50, pontos: 30, consultores: 24 } }, homologo: { faturacao: 2000, comissoes: 20, pontos: 2, consultores: 18 } };
 const snapshot = JSON.stringify(dadosMapa);
@@ -14,7 +17,7 @@ let indisponivel = false, recusar = false, leiturasPlano = 0, numero = 0, ws, ch
 function cdp(method, params = {}) { const id = ++numero; return new Promise((resolve, reject) => { const timer = setTimeout(() => { pendentes.delete(id); reject(Error(`Demora em ${method}`)); }, 15000); pendentes.set(id, { resolve, reject, timer }); ws.send(JSON.stringify({ id, method, params })); }); }
 async function avaliar(expression) { const r = await cdp("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; }
 async function esperar(consulta, mensagem) { const fim = Date.now() + 20000; while (Date.now() < fim) { if (await consulta()) return; await new Promise(r => setTimeout(r, 100)); } throw Error(mensagem); }
-async function clicar(texto) { await avaliar(`(() => {const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(texto)});if(!b||b.disabled)throw Error('Botão indisponível: '+${JSON.stringify(texto)});b.click();})()`); }
+async function clicar(texto) { await avaliar(`(() => {const botoes=[...document.querySelectorAll('[aria-label="Vista do negócio"] button'),...document.querySelectorAll('button')];const b=botoes.find(b=>b.textContent.trim()===${JSON.stringify(texto)});if(!b||b.disabled)throw Error('Botão indisponível: '+${JSON.stringify(texto)});b.click();})()`); }
 async function preencher(seletor, valor) { await avaliar(`(() => {const e=document.querySelector(${JSON.stringify(seletor)});if(!e)throw Error('Campo em falta: '+${JSON.stringify(seletor)});Object.getOwnPropertyDescriptor(e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(valor)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));})()`); }
 async function detalhe(texto) { await avaliar(`(() => {const s=[...document.querySelectorAll('[data-plano-carreira-2027] summary')].find(s=>s.textContent===${JSON.stringify(texto)});if(!s)throw Error('Detalhe em falta');if(!s.parentElement.open)s.click();})()`); }
 async function responder({ requestId, request }) {
@@ -26,6 +29,8 @@ async function responder({ requestId, request }) {
     if (caminho === "/api/consultor/nova-area") dados = { nome: "TP de teste", jornada: null, linkGrupoWelcomeAboard: "", linkPartilha: null, upline: null, welcomeAboard: null, proximoWebinar: null, proximasFormacoes: [], primeirosPassos: { feitos: [], guardado: true }, avisos: [], erroAvisos: false, acessoBlackfriday: false };
     else if (caminho.endsWith("/acoes-obrigatorias")) dados = { pendentes: [] };
     else if (caminho.endsWith("/informacoes")) dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos: [], naoLidos: 0, pendentes: 0, fontesIndisponiveis: [] };
+    else if (caminho.endsWith("/jornada")) dados = { jornada: detalheJornada.jornada, detalhe: detalheJornada };
+    else if (caminho.endsWith("/calendario")) dados = { mes: corpo.mes, acontecimentos: [], presenciais: [], forum: {} };
     else if (caminho.endsWith("/negocio")) { assert.equal(corpo.acao, "ler", "Uma simulação nunca grava nos mapas"); if (recusar) { status = 403; dados = { erro: "Acesso retirado neste ensaio" }; } else dados = { dados: { ...dadosMapa, origemEmail: corpo.email } }; }
     else if (caminho.endsWith("/plano-carreira")) { leiturasPlano++; assert.equal(corpo.email, demo); assert.equal(corpo.acao, "consultar"); if (recusar || indisponivel) { status = recusar ? 403 : 503; dados = { erro: recusar ? "Acesso retirado neste ensaio" : "Fonte temporariamente indisponível" }; } else dados = perfilConta; }
     else { status = 503; dados = { erro: "Fonte fora deste ensaio isolado" }; }
@@ -44,10 +49,25 @@ try {
   await cdp("Page.enable"); await cdp("Runtime.enable"); await cdp("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.origin===${JSON.stringify(base)}&&!localStorage.getItem('backoffice-consultor-email'))localStorage.setItem('backoffice-consultor-email',${JSON.stringify(demo)});` });
+  await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=inicio" });
+  await esperar(() => avaliar("!!document.querySelector('[data-calendario-simplificado]')"), "O calendário do Início não apareceu.");
+  assert(await avaliar("(() => {const c=document.querySelector('[data-calendario-simplificado]'),m=document.querySelector('#menu-nova-area').closest('aside'),a=m.getBoundingClientRect(),b=c.getBoundingClientRect();return !!c.closest('#conteudo-nova-area')&&a.right<=b.left&&a.top<=b.top+1&&document.querySelectorAll('[data-calendario-simplificado]').length===1})()"), "O menu deve ficar ao lado do calendário no computador");
+  assert.equal(chamadas.some(c => c.caminho.endsWith('/core-rank')), false, "O Início do piloto não carrega o relatório antigo");
+  assert.equal(await avaliar("document.querySelector('#menu-nova-area').textContent.includes('Destino do dia')"), false);
+  const inicioPC = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "dashboard-inicio-menu-calendario.png"), Buffer.from(inicioPC.data, "base64"));
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  assert(await avaliar("document.documentElement.scrollWidth<=innerWidth+1"), "O Início excede a largura do telemóvel");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=negocio" });
-  await esperar(() => avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent==='Plano 2027')"), "Não apareceu o separador do piloto.");
+  await esperar(() => avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent==='Via comercial')"), "Não apareceu o separador do piloto.");
+  assert.deepEqual(await avaliar("[...document.querySelectorAll('[aria-label=\"Vista do negócio\"] button')].map(b=>b.textContent)"), ["Maps", "Projeções", "Via comercial", "Via liderança"]);
   assert.equal(leiturasPlano, 0, "Os dados adicionais só são pedidos ao abrir o plano");
-  await clicar("Plano 2027"); await esperar(() => avaliar("document.querySelector('[data-plano-patamar]')?.textContent==='Coordenador'"), "O plano não mostrou o patamar confirmado.");
+  await clicar("Via comercial"); await esperar(() => avaliar("document.querySelector('[data-plano-patamar]')?.textContent==='Coordenador'"), "O plano não mostrou o patamar confirmado.");
+  assert(await avaliar("document.querySelector('[data-via-comercial]').textContent.includes('Especialista, Pro e Elite')&&!document.querySelector('[data-via-comercial] table')"));
+  await clicar("Via liderança");
+  await esperar(() => avaliar("document.querySelector('#titulo-detalhe-jornada')?.textContent.includes('Diretor')"), "A liderança não mostrou o próximo patamar.");
+  assert(await avaliar("!!document.querySelector('[data-via-lideranca] table')&&document.querySelector('[data-via-lideranca]').textContent.includes('Master')"), "A liderança deve mostrar requisitos de equipa e referência de carreira");
+  await clicar("Via comercial");
   assert(await avaliar("document.querySelector('[data-plano-carreira-2027]').textContent.includes('Por confirmar')"));
   await clicar("Projeções"); assert.equal(await avaliar("document.querySelector('[data-plano-campo=inicio]').value"), "", "Não inventa a renovação real da conta");
   await preencher('[data-plano-campo=inicio]', "2027-07-01");
@@ -57,7 +77,7 @@ try {
   assert.deepEqual(await avaliar("[...document.querySelectorAll('[data-plano-percentagem]')].map(e=>e.textContent)"), ["67%", "75%", "67%", "72%", "70%"]);
   assert(await avaliar("document.querySelector('[data-plano-ciclo=\"1\"] [data-plano-comissao]').textContent.includes('804')"));
   await preencher('[data-plano-campo=custos]', "renovacao"); assert(await avaliar("document.querySelector('[data-plano-ciclo=\"1\"] td:last-child').textContent.includes('504')"));
-  await clicar("Plano 2027"); await clicar("Projeções"); assert.equal(await avaliar("document.querySelector('[data-plano-pontos=\"0\"]').value"), "1250", "Mudar de separador preserva o cenário");
+  await clicar("Via comercial"); await clicar("Via liderança"); await clicar("Projeções"); assert.equal(await avaliar("document.querySelector('[data-plano-pontos=\"0\"]').value"), "1250", "Mudar de separador preserva o cenário");
   await preencher('[data-plano-campo=patamar]', "Diretor");
   await detalhe("Comparar uma reserva antes e depois de janeiro");
   await preencher('[data-reserva-plano=vendas]', "10000"); await preencher('[data-reserva-plano=categoria]', "elite"); await preencher('[data-reserva-plano=data]', "2026-12-31");
@@ -88,6 +108,9 @@ try {
   indisponivel = false; await clicar("Atualizar plano"); await esperar(() => avaliar("!document.querySelector('[data-plano-carreira-2027] [role=alert]')"), "Não recuperou a consulta.");
   recusar = true; await avaliar("window.dispatchEvent(new Event('focus'))");
   await esperar(() => avaliar("!document.querySelector('[data-plano-carreira-2027]')"), "A recusa não retirou os dados privados."); recusar = false;
+  await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=negocio&vista=patamar" });
+  await esperar(() => avaliar("document.querySelector('#titulo-detalhe-jornada')?.textContent.includes('Diretor')"), "O acesso direto ao próximo patamar deixou de funcionar.");
+  assert.equal(await avaliar("document.querySelector('[aria-label=\"Vista do negócio\"] [aria-pressed=true]').textContent"), "Via liderança");
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calculadoras" });
   await esperar(() => avaliar("!!document.querySelector('[data-calculadoras-plano]')"), "As calculadoras do piloto não usam o novo plano.");
   assert.equal(await avaliar("!!document.querySelector('#objetivo-patamar')"), false, "A calculadora de 80 € e um ponto por TP foi retirada do piloto");
@@ -105,7 +128,8 @@ try {
   const leiturasAntes = leiturasPlano;
   await avaliar("localStorage.setItem('backoffice-consultor-email','outra@example.test')"); await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=negocio" });
   await esperar(() => avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent==='Projeções')"), "A vista da outra conta não abriu.");
-  assert.equal(await avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent==='Plano 2027')"), false);
+  assert.equal(await avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent==='Via comercial')"), false);
+  assert.deepEqual(await avaliar("[...document.querySelectorAll('[aria-label=\"Vista do negócio\"] button')].map(b=>b.textContent)"), ["Mapas", "Projeções", "Próximo patamar"]);
   await clicar("Projeções"); await esperar(() => avaliar("[...document.querySelectorAll('h3')].some(h=>h.textContent==='Comissões totais')"), "A vista anterior das restantes contas não foi preservada.");
   assert.equal(leiturasPlano, leiturasAntes); assert.equal(JSON.stringify(dadosMapa), snapshot);
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calculadoras" });

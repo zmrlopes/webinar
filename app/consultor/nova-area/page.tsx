@@ -361,7 +361,6 @@ export default function NovaAreaConsultor() {
         </header>
 
         {!soAdmin && <BarraJornada key={email} email={email} inicial={dados.jornada ?? null} aoVerDetalhe={() => {setVistaNegocio("patamar"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} />}
-        {ehContaTeste && seccao === "inicio" && <CalendarioConsultor email={email} nome={dados.nome} simplificado aoInscrever={atualizarInscricaoCalendario} />}
 
         <div className={estilos.layout}>
           <aside className={`${estilos.lateral} ${ehContaTeste ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>
@@ -430,6 +429,7 @@ export default function NovaAreaConsultor() {
           </aside>
 
           <main id="conteudo-nova-area" ref={conteudo} tabIndex={-1} aria-label="Conteúdo da secção" className={estilos.conteudo}>
+            {ehContaTeste && seccao === "inicio" && <CalendarioConsultor email={email} nome={dados.nome} simplificado aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "admin" && souLider && <>
               {email === EMAIL_EQUIPA_ANA_BE_A_ROCK && <AdminBeARock key={email} email={email} />}
               <AdminBlackFriday email={email} />

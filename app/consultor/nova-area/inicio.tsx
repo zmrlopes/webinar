@@ -98,7 +98,7 @@ export function InicioNovaArea(props: PropsInicio) {
   </section>;
   const diarios = <div className={estilos.destaquesDiarios}><FraseDoDia /><NoticiaTurismo email={email} /></div>;
   const arranque = <>
-    <AvisoRelatorioCore email={email} aoAbrir={aoAbrirCore} />
+    {!piloto && <AvisoRelatorioCore email={email} aoAbrir={aoAbrirCore} />}
     {acabadoAgora && <div role="status" className={estilos.concluido}>
       <span aria-hidden="true">✓</span><div><strong>Primeiros passos concluídos!</strong><p>O teu arranque está feito. A partir de agora, encontras aqui as novidades e os avisos da equipa.</p></div>
     </div>}

@@ -8,6 +8,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 30/12/2026, no piloto, os separadores do negócio são Maps,
+Projeções, Via comercial e Via liderança, por esta ordem. A via comercial
+reúne Coordenador (Especialista/Pro/Elite); a liderança mostra o próximo patamar
+e requisitos de equipa, conservando o destino `vista=patamar` e os cálculos.
+No Início, o calendário compacto fica dentro da coluna de conteúdo, à direita
+do menu no computador; manter navegação adaptada ao telemóvel. Retirar do
+Início o aviso do relatório Core Rank antigo, preservando o arquivo e histórico.
+Retirar Destino do dia do menu, pesquisa e entrada do piloto.
+
 Por indicação de 23/12/2026, implementar o documento da Sara
 `docs/Dashboard_Tropa_de_Elite_2027_Requisitos.docx` por tarefas, uma de cada vez,
 apenas na conta de teste definida em `src/lib/demo.ts` (`zmrlopes@gmail.com`).

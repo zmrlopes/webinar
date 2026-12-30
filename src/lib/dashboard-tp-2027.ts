@@ -37,12 +37,11 @@ export const MENU_DASHBOARD_2027: ItemMenu2027[] = [
     { titulo: "Gestão do negócio", itens: [
       { titulo: "Estatísticas e projeções", destino: "negocio", vista: "mapas" },
       { titulo: "Calculadoras", destino: "calculadoras" },
-      { titulo: "Evolução de patamar", destino: "negocio", vista: "patamar" },
+      { titulo: "Via liderança", destino: "negocio", vista: "patamar" },
     ] },
   ] },
   { titulo: "Core Rank", icone: "alvo", destino: "core-rank" },
   { titulo: "Reservas", icone: "mala", itens: [
-    { titulo: "Destino do dia", destino: "destino-dia" },
     { titulo: "Onde posso vender?", destino: "operadores" },
     { titulo: "Pedidos de orçamento", destino: "orcamentos" },
     { titulo: "Propostas", destino: "propostas" },
