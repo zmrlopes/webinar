@@ -8,13 +8,27 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação seguinte de 30/12/2026, retirar do sino os avisos das 22 formações
+da importação inicial Zoom e das previsões que substituíram, preservando os
+registos e sem confirmar leituras. A fonte inicial tem `visivel=false`; os
+avisos de substituição já existentes são ocultados com a mesma marca, sem
+alterar as futuras notificações. Novas formações criadas no Zoom continuam
+a aparecer no calendário e no pop-up. Os convites WhatsApp passam também para
+o menu lateral, reutilizando a configuração e a API atuais. No início aparecem
+Onboarding e Promoções e Marketing; aos 15.000 € próprios importados junta-se
+Travel Partner. Os três convites mantêm-se depois dessa conclusão persistente,
+também no Início; Onboarding deixa de ser retirado. Core Rank continua oculto
+e Leaders conserva a permissão existente. Não alterar convites nem enviar
+mensagens. Continuar só no piloto. Correr informações/comunidades e calendário
+com `--db` isolado, navegador `--comunidades` e `--zoom-proprio`, typecheck/build.
+
 Por indicação seguinte de 30/12/2026, as reuniões reais importadas do Zoom
 próprio substituem as cópias já anunciadas no calendário, sem apagar fontes,
 inscrições ou histórico. Cada ocorrência mantém a sua data; não juntar os
 dias de uma série. Todas estas reuniões mostram o logótipo da Tropa de Elite,
 incluindo no telemóvel, na agenda e nos detalhes. Por esclarecimento seguinte,
 só as formações já existentes na importação inicial ficam sem pop-up, também
-nos avisos guardados; ficam no sino com leitura opcional. Uma nova formação
+nos avisos guardados; por indicação posterior, saem também do sino. Uma nova formação
 agendada pela Sara no Zoom entra no calendário e abre o pop-up habitual de
 novidade, com confirmação individual de leitura. A referência imutável dos IDs
 iniciais fica em `zoom:conta:sessoes-iniciais:v1`; sincronizações e novas visitas

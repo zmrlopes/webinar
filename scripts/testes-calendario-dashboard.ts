@@ -115,6 +115,7 @@ async function main() {
     sessoesZoom.push({ ...sessoesZoom[1]!, id: "nova-sara", titulo: "Nova formação da Sara", inscrito: false, sessao_externa_em: new Date("2027-01-21T21:00:00Z"), zoom_proprio: true, zoom_reuniao_id: "98765432101" });
     const noticiasCalendario = await informacoesCalendario(demo);
     assert.equal(noticiasCalendario.find(a => a.id === "sessao-manual")!.popup, false);
+    assert.equal(noticiasCalendario.find(a => a.id === "sessao-manual")!.visivel, false, "A formação inicial mantém-se no calendário mas sai do sino");
     assert.equal(noticiasCalendario.find(a => a.id === "sessao-nova-sara")!.popup, true, "A fonte real distingue os IDs iniciais da nova sessão Zoom");
     referenciaZoom = false;
     await assert.rejects(informacoesCalendario(demo), /sessões iniciais/, "Sem confirmar a referência não se publicam novidades com regras inventadas");

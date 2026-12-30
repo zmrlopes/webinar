@@ -1,5 +1,5 @@
 export const GRUPOS_PILOTO = [
-  { id: "onboarding", titulo: "Onboarding", descricao: "Primeiros passos e autonomia nas reservas, até aos 15.000 € de vendas próprias." },
+  { id: "onboarding", titulo: "Onboarding", descricao: "Primeiros passos e recursos de integração, disponíveis para voltar a consultar em qualquer fase." },
   { id: "marketing", titulo: "Promoções e Marketing", descricao: "Um único canal para promoções, conteúdos e recursos de marketing." },
   { id: "core-rank", titulo: "Core Rank", descricao: "Grupo de apoio à construção de equipa. Aderir ao grupo não inicia um percurso." },
   { id: "travel-partner", titulo: "Travel Partner", descricao: "Comunidade geral da equipa, disponível após atingir 15.000 € de vendas próprias importadas." },
@@ -17,7 +17,6 @@ export function normalizarComunidades(dados: DadosComunidades): DadosComunidades
 }
 export function grupoComunidadeVisivel(id: IdGrupoPiloto, onboardingConcluido: boolean, lider: boolean): boolean {
   if (id === "core-rank") return false;
-  if (id === "onboarding") return !onboardingConcluido;
   if (id === "travel-partner") return onboardingConcluido;
   if (id === "leaders") return lider;
   return true;

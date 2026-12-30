@@ -19,17 +19,17 @@ export interface EstadoFontePiloto { itens: InformacaoPiloto[] }
 export function planearAvisosFonte(anterior: EstadoFontePiloto | undefined, fonte: FonteInformacoesPiloto, em: string, inicialSilencioso = false): AvisoInformacaoPiloto[] {
   if (!anterior && inicialSilencioso) return [];
   const anteriores = new Map(anterior?.itens.map(i => [i.id, i.revisao]));
-  const novos = [...new Map(fonte.itens.map(i => [i.id, i])).values()].filter(i => anteriores.get(i.id) !== i.revisao);
+  const novos = [...new Map(fonte.itens.map(i => [i.id, i])).values()].filter(i => i.visivel !== false && anteriores.get(i.id) !== i.revisao);
   const criar = (i: InformacaoPiloto | null): AvisoInformacaoPiloto => ({
     id: hash([fonte.id, i?.id ?? "resumo", i?.revisao ?? "primeira-visita", em, i ? anteriores.get(i.id) : null]), fonte: fonte.id, itemId: i?.id ?? null,
     titulo: i?.titulo ?? fonte.titulo, descricao: i?.descricao ?? `${fonte.itens.length} conteúdos disponíveis. Abre para consultar.`, destino: i?.destino ?? fonte.destino, em, lidoEm: null,
     ...(i ? { revisao: i.revisao, resposta: i.resposta, ...(i.popup !== undefined ? { popup: i.popup } : {}) } : {}),
   });
-  if (!anterior && !fonte.imediata) return fonte.itens.length ? [criar(null)] : [];
+  if (!anterior && !fonte.imediata) return fonte.itens.some(i => i.visivel !== false) ? [criar(null)] : [];
   const avisos = novos.map(criar);
   if (fonte.id === "calendario") {
     const atuais = new Set(fonte.itens.map(i => i.id));
-    for (const antigo of anterior?.itens ?? []) if (!atuais.has(antigo.id) && antigo.expiraEm && Date.parse(antigo.expiraEm) > Date.parse(em)) avisos.push({
+    for (const antigo of anterior?.itens ?? []) if (antigo.visivel !== false && !atuais.has(antigo.id) && antigo.expiraEm && Date.parse(antigo.expiraEm) > Date.parse(em)) avisos.push({
       id: hash([fonte.id, antigo.id, antigo.revisao, "retirada"]), fonte: fonte.id, itemId: null,
       titulo: "Atividade retirada do calendário", descricao: `${antigo.titulo} deixou de estar disponível para a tua conta. Consulta o calendário atualizado.`, destino: fonte.destino, em, lidoEm: null,
       popup: false,
@@ -104,13 +104,16 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
       const identidade = a.itemId ? `${a.fonte}:${a.itemId}` : a.id;
       if (vistos.has(identidade)) return [];
       vistos.add(identidade);
+      if (a.visivel === false) return [];
       // Falhas públicas preservam o último aviso, com ligação para a secção e indicação de leitura incompleta.
       if (!f) {
         const anterior = porFonte.get(a.fonte)?.itens.find(i => i.id === a.itemId);
+        if (anterior?.visivel === false) return [];
         return falhas.includes(a.fonte) ? [{ ...a, destino: { tipo: "seccao" as const, seccao: "inicio" as const },
           ...(anterior?.popup === false || (a.fonte === "calendario" && !a.itemId) ? { popup: false } : {}) }] : [];
       }
       const atual = a.itemId ? f.itens.find(i => i.id === a.itemId) : null;
+      if (atual?.visivel === false) return [];
       if (a.itemId && !atual) return [];
       if (atual && a.revisao && a.revisao !== atual.revisao) return [];
       return [{ ...a, destino: atual?.destino ?? f.destino, resposta: atual?.resposta ?? a.resposta,

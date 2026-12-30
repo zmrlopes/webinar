@@ -1,0 +1,10 @@
+.lateral { margin-top: 18px; padding-top: 18px; border-top: 1px solid #ffffff24; }
+.lateral h2 { margin: 0 12px 7px; color: #e0c58f; font-size: 11px; font-weight: 700; }
+.lateral ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.lateral a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px 12px; border-radius: 10px; color: #f8f5ec; font-size: 12px; line-height: 1.5; text-decoration: none; }
+.lateral a:hover { background: #ffffff10; }
+.lateral a:focus-visible, .lateral button:focus-visible { outline: 3px solid #b88a35; outline-offset: 2px; }
+.lateral p { margin: 8px 12px; color: #f8f5ec; font-size: 11px; line-height: 1.5; }
+.lateral button { border: 1px solid #e0c58f; border-radius: 6px; background: transparent; color: #e0c58f; font: inherit; cursor: pointer; }
+.semConvite { display: grid; gap: 3px; padding: 10px 12px; color: #d5d9c7; font-size: 12px; }
+.semConvite small { font-size: 10px; }

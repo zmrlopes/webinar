@@ -425,6 +425,7 @@ export default function NovaAreaConsultor() {
                 <button type="button" className={seccao === "admin" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("admin")} aria-current={seccao === "admin" ? "page" : undefined} aria-controls="conteudo-nova-area">Admin</button>
               </div>}
               </>}
+              {ehContaTeste && !soAdmin && <ComunidadesPiloto key={`comunidades-menu:${email}`} email={email} lateral />}
             </nav>
           </aside>
 

@@ -32,8 +32,8 @@ const informativas = testarInformativas ? [
   { id: "992".padStart(64, "0"), fonte: "frase", itemId: "dia", titulo: "Frase do dia sem pop-up", descricao: "Uma frase que não exige confirmação para continuar.", destino: { tipo: "seccao", seccao: "inicio" }, em: "2026-12-30T11:00:00Z", lidoEm: null },
 ] : [];
 if (testarZoom) informativas.push(
-  { id: "993".padStart(64, "0"), fonte: "calendario", itemId: "webinar-903", titulo: "Formação do nosso Zoom", descricao: "Formação já anunciada no calendário.", destino: { tipo: "calendario", mes: "2027-01", dia: "2027-01-12", acontecimentoId: "webinar-903" }, em: "2026-12-30T13:00:00Z", lidoEm: null, popup: false },
-  { id: "994".padStart(64, "0"), fonte: "calendario", itemId: null, titulo: "Atividade retirada do calendário", descricao: "Previsão substituída pela sessão real.", destino: { tipo: "seccao", seccao: "calendario" }, em: "2026-12-30T13:00:00Z", lidoEm: null, popup: false },
+  { id: "993".padStart(64, "0"), fonte: "calendario", itemId: "webinar-903", titulo: "Formação do nosso Zoom", descricao: "Formação já anunciada no calendário.", destino: { tipo: "calendario", mes: "2027-01", dia: "2027-01-12", acontecimentoId: "webinar-903" }, em: "2026-12-30T13:00:00Z", lidoEm: null, popup: false, visivel: false },
+  { id: "994".padStart(64, "0"), fonte: "calendario", itemId: null, titulo: "Atividade retirada do calendário", descricao: "Previsão substituída pela sessão real.", destino: { tipo: "seccao", seccao: "calendario" }, em: "2026-12-30T13:00:00Z", lidoEm: null, popup: false, visivel: false },
 );
 let ws, servidor, chrome, numero = 0;
 function cdp(method, params = {}) {
@@ -65,13 +65,13 @@ async function responder({ requestId, request }) {
     else if (caminho.endsWith("/acoes-obrigatorias")) resposta.dados = { pendentes: [] };
     else if (caminho.endsWith("/informacoes")) {
       if (corpo.acao === "ler") { const aviso = [...informativas, ...avisos].find(a => a.id === corpo.id); assert(aviso); aviso.lidoEm = new Date().toISOString(); leituras.push(corpo.id); }
-      const todos = [...informativas, ...avisos];
+      const todos = [...informativas, ...avisos].filter(a => a.visivel !== false);
       resposta.dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos: todos, naoLidos: todos.filter(a => !a.lidoEm).length, pendentes: 0, fontesIndisponiveis: [] };
     } else if (caminho.endsWith("/comunicados")) resposta.dados = { comunicados };
     else if (testarComunidades && caminho.endsWith("/comunidades")) {
       consultasComunidades.push({ concluidas: comunidadesConcluidas, falha: falharComunidades, recusa: recusarComunidades });
       if (falharComunidades || recusarComunidades) { resposta.status = recusarComunidades ? 403 : 503; resposta.dados = { erro: "Não foi possível consultar os grupos neste ensaio." }; }
-      else resposta.dados = { revisao: 1, atualizadoEm: null, grupos: (comunidadesConcluidas ? ["marketing", "travel-partner"] : ["onboarding", "marketing"]).map(id => ({ id, titulo: nomesComunidades[id], descricao: "Grupo da equipa", link: "https://chat.whatsapp.com/ConviteTeste" + id.replaceAll("-", ""), atualizadoEm: null, versao: 1 })) };
+      else resposta.dados = { revisao: 1, atualizadoEm: null, grupos: (comunidadesConcluidas ? ["onboarding", "marketing", "travel-partner"] : ["onboarding", "marketing"]).map(id => ({ id, titulo: nomesComunidades[id], descricao: "Grupo da equipa", link: "https://chat.whatsapp.com/ConviteTeste" + id.replaceAll("-", ""), atualizadoEm: null, versao: 1 })) };
     }
     else if (testarComunidades && caminho.endsWith("/onboarding")) resposta.dados = { conta: { email, nome: "Conta de teste", inicio: "2026-12-29", upline: null, faturacao: 14999.99, fichaAtualizadaEm: null }, papel: "tp", atorEmail: email, feitos: [], tarefas: [], ultimoPontoTP: null, eventos: [], proximoCursor: null };
     else if ((testarFormacoes || testarZoom) && caminho.endsWith("/calendario")) resposta.dados = { mes: corpo.mes, acontecimentos: formacoes, proximos: formacoes, presenciais: [], forum: {} };
@@ -126,31 +126,47 @@ try {
     await confirmarLeitura();
   }
   if (testarComunidades) {
-    async function verificarGrupos(esperados) {
-      try { await esperar(() => avaliar(`JSON.stringify([...document.querySelectorAll('[data-grupo-comunidade]')].map(g=>g.dataset.grupoComunidade))===${JSON.stringify(JSON.stringify(esperados))}`), "Os grupos visíveis não correspondem à fase do TP."); }
+    async function verificarGrupos(esperados, locais = ["inicio", "menu"]) {
+      try { await esperar(() => avaliar(`${JSON.stringify(locais)}.every(local=>JSON.stringify([...document.querySelectorAll('[data-comunidades-local="'+local+'"] [data-grupo-comunidade]')].map(g=>g.dataset.grupoComunidade))===${JSON.stringify(JSON.stringify(esperados))})`), "Os grupos visíveis não correspondem à fase do TP."); }
       catch (e) { console.error({ consultasComunidades, pagina: await avaliar("({visibilidade:document.visibilityState,grupos:[...document.querySelectorAll('[data-grupo-comunidade]')].map(g=>g.dataset.grupoComunidade)})") }); throw e; }
-      assert.equal(await avaliar("document.querySelectorAll('[data-comunidades-whatsapp]').length"), 1, "Uma só lista de comunidades");
-      const links = await avaliar("[...document.querySelectorAll('[data-grupo-comunidade] a')].map(a=>({texto:a.textContent,href:a.href}))");
-      assert.equal(links.length, 2); assert.equal(new Set(links.map(l => l.href)).size, 2); assert.equal(new Set(links.map(l => l.texto)).size, 2);
-      assert(links.every(l => l.texto.startsWith("Entrar em ")));
+      assert.equal(await avaliar("document.querySelectorAll('[data-comunidades-whatsapp]').length"), locais.length, "Uma lista por local autorizado");
+      let anteriores;
+      for (const local of locais) {
+        const links = await avaliar(`[...document.querySelectorAll('[data-comunidades-local="${local}"] [data-grupo-comunidade] a')].map(a=>({texto:a.textContent,href:a.href,alvo:a.target}))`);
+        assert.equal(links.length, esperados.length); assert.equal(new Set(links.map(l => l.href)).size, esperados.length); assert.equal(new Set(links.map(l => l.texto)).size, esperados.length);
+        assert(links.every(l => l.alvo === "_blank"));
+        if (anteriores) assert.deepEqual(links.map(l => l.href), anteriores, "Menu e Início reutilizam os mesmos convites");
+        anteriores = links.map(l => l.href);
+      }
     }
     await verificarGrupos(["onboarding", "marketing"]);
     await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comeca-aqui" });
     await esperar(() => avaliar("!!document.querySelector('#onboarding-passo-1')"), "Os primeiros passos não apareceram.");
-    assert.equal(await avaliar("document.querySelectorAll('a[href^=\"https://chat.whatsapp.com/\"]').length"), 0, "O Onboarding usa a lista central em vez de duplicar um convite antigo");
+    assert.equal(await avaliar("document.querySelectorAll('#comeca-aqui a[href^=\"https://chat.whatsapp.com/\"]').length"), 0, "O Onboarding usa a lista central em vez de duplicar um convite antigo");
+    await verificarGrupos(["onboarding", "marketing"], ["menu"]);
     await avaliar("[...document.querySelectorAll('#comeca-aqui button')].find(b=>b.textContent.includes('Ver os meus grupos WhatsApp')).click()");
     await verificarGrupos(["onboarding", "marketing"]);
-    await avaliar("document.querySelector('[data-comunidades-whatsapp] details').open=true");
+    await avaliar("document.querySelector('[data-comunidades-local=inicio] details').open=true");
     await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    assert(await avaliar("document.querySelector('[data-comunidades-whatsapp]').getBoundingClientRect().right <= innerWidth + 1"), "Os grupos não cabem no telemóvel");
+    assert(await avaliar("document.querySelector('[data-comunidades-local=inicio]').getBoundingClientRect().right <= innerWidth + 1"), "Os grupos não cabem no telemóvel");
     comunidadesConcluidas = true; await avaliar("window.dispatchEvent(new Event('focus'))");
-    await verificarGrupos(["marketing", "travel-partner"]);
+    await verificarGrupos(["onboarding", "marketing", "travel-partner"]);
+    await avaliar("document.querySelector('button[aria-controls=menu-nova-area][aria-expanded=false]').click()");
+    await avaliar("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
+    await avaliar("document.querySelector('#menu-nova-area').scrollTop=document.querySelector('#menu-nova-area').scrollHeight;document.querySelector('[data-comunidades-local=menu]').scrollIntoView({block:'center',behavior:'instant'})");
+    try { await esperar(() => avaliar("(() => {const g=document.querySelector('[data-comunidades-local=menu]'),n=document.querySelector('#menu-nova-area'),a=g.getBoundingClientRect(),b=n.getBoundingClientRect();return a.width>0&&a.top>=b.top-1&&a.bottom<=Math.min(b.bottom,innerHeight)+1&&document.documentElement.scrollWidth<=innerWidth+1})()"), "Os três links do menu devem estar acessíveis no telemóvel"); }
+    catch (e) { console.error(await avaliar("(() => {const n=document.querySelector('#menu-nova-area'),g=document.querySelector('[data-comunidades-local=menu]');return {menu:n.getBoundingClientRect().toJSON(),grupos:g.getBoundingClientRect().toJSON(),scroll:n.scrollTop,altura:n.scrollHeight,janela:innerHeight,pagina:scrollY,largura:document.documentElement.scrollWidth}})()")); throw e; }
+    const gruposMovel = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "comunidades-menu-mobile.png"), Buffer.from(gruposMovel.data, "base64"));
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
+    await verificarGrupos(["onboarding", "marketing", "travel-partner"], ["menu"]);
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=inicio" });
+    await verificarGrupos(["onboarding", "marketing", "travel-partner"]);
     falharComunidades = true; await avaliar("window.dispatchEvent(new Event('focus'))");
     await esperar(() => avaliar("!!document.querySelector('[data-comunidades-whatsapp] [role=alert]')"), "Não identificou a falha de atualização.");
-    await verificarGrupos(["marketing", "travel-partner"]);
+    await verificarGrupos(["onboarding", "marketing", "travel-partner"]);
     recusarComunidades = true; await avaliar("window.dispatchEvent(new Event('focus'))");
     await esperar(() => avaliar("document.querySelectorAll('[data-grupo-comunidade]').length === 0"), "Uma recusa de acesso não retirou os convites.");
-    console.log("OK Chrome: lista única, dois convites distintos, Core Rank ausente, Onboarding/Promoções no início, Travel Partner substitui Onboarding após os 15K, atualização ao regressar, erro preserva e recusa retira dados, apresentação no telemóvel. APIs simuladas; sem BD ou envios.");
+    console.log("OK Chrome: mesmos convites no Início e menu, sem repetidos em cada lista, dois grupos iniciais e três após 15K, Onboarding permanece, menu noutras secções e novas visitas, telemóvel, erro preserva e recusa retira convites. APIs simuladas; sem BD ou envios.");
   } else {
   if (testarFormacoes) {
     for (const id of [902, 901]) {
@@ -178,17 +194,23 @@ try {
     await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
     await esperar(() => avaliar("document.querySelectorAll('#comunicados article').length===2 && !document.querySelector('dialog[open]')"), "Apenas notícias e frase não libertaram a navegação.");
     await avaliar("document.querySelector('button[aria-controls=painel-informacoes]').click()");
-    await esperar(() => avaliar(`document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===${informativas.length}`), "As informativas não ficaram no sino.");
-    assert(await avaliar(`document.querySelector('button[aria-controls=painel-informacoes]').getAttribute('aria-label').includes('${informativas.length} por consultar')`));
+    const totalVisiveis = informativas.filter(a => a.visivel !== false).length;
+    await esperar(() => avaliar(`document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===${totalVisiveis}`), "As informativas não ficaram no sino.");
+    assert(await avaliar(`document.querySelector('button[aria-controls=painel-informacoes]').getAttribute('aria-label').includes('${totalVisiveis} por consultar')`));
     await avaliar(`document.querySelector('[data-informacao-aviso="${informativas[0].id}"] [data-marcar-informativa]').click()`);
-    await esperar(() => avaliar(`document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===${informativas.length - 1}`), "Não confirmou a leitura opcional da notícia.");
+    await esperar(() => avaliar(`document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===${totalVisiveis - 1}`), "Não confirmou a leitura opcional da notícia.");
     assert(informativas[0].lidoEm); assert.equal(informativas[1].lidoEm, null); assert.equal(leituras.at(-1), informativas[0].id);
     assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0, "Confirmar no sino não abre um pop-up da frase");
     console.log("OK Chrome: notícias e frase, novas ou já guardadas, sem pop-ups nem bloqueio; comunicados e contagem obrigatória preservados, sino com leitura explícita opcional e navegação livre quando só restam informativas.");
   }
   if (testarZoom) {
     assert.equal(informativas[2].lidoEm, null, "As reuniões importadas não são marcadas como lidas ao libertar o dashboard");
-    await avaliar(`document.querySelector('[data-informacao-aviso="${informativas[2].id}"] button').click()`);
+    assert.equal(await avaliar(`!!document.querySelector('[data-informacao-aviso="${informativas[2].id}"]')`), false, "A formação inicial já não aparece no sino");
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calendario" });
+    await esperar(() => avaliar("!!document.querySelector('#calendario input[type=month]')"), "O calendário não apareceu.");
+    await avaliar("const mes=document.querySelector('#calendario input[type=month]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(mes,'2027-01');mes.dispatchEvent(new Event('input',{bubbles:true}));mes.dispatchEvent(new Event('change',{bubbles:true}));");
+    await esperar(() => avaliar("!!document.querySelector('#calendario button[data-zoom-proprio=true]')"), "A formação inicial deve continuar no calendário.");
+    await avaliar("document.querySelector('#calendario button[data-zoom-proprio=true]').click()");
     await esperar(() => avaliar("!!document.querySelector('dialog[aria-labelledby=\"titulo-acontecimento\"][open] [data-zoom-proprio=true] img[src=\"/tropa-elite-logo.png\"]')"), "Abrir a reunião pelo sino deve mostrar o detalhe com o nosso logótipo.");
     await avaliar("document.querySelector('dialog[open] [aria-label=\"Fechar detalhes\"]').click()");
     await esperar(() => avaliar("!document.querySelector('dialog[open]')"), "Fechar o detalhe não deve revelar outro pop-up.");
@@ -205,10 +227,10 @@ try {
     await avaliar("[...document.querySelectorAll('#calendario button')].find(b=>b.textContent==='Agenda').click()");
     await esperar(() => avaliar(`!!document.querySelector('${marca} img[src="/tropa-elite-logo.png"]')`), "Falta o logótipo na agenda.");
     assert.equal(await avaliar("!!document.querySelector('dialog[open]')"), false);
-    console.log("OK Chrome: reuniões importadas e retiradas só no sino, navegação livre, detalhe por escolha sem confirmar leitura, logótipo carregado no mês, agenda e detalhe, caixa do telemóvel sem transbordar; comunicados obrigatórios preservados.");
+    console.log("OK Chrome: sessões iniciais retiradas do sino sem leitura automática, disponíveis no calendário, navegação livre, logótipo no mês/agenda/detalhe e telemóvel; comunicados obrigatórios preservados.");
     const novaFormacao = { ...formacoes[2], id: "webinar-904", webinarId: "904", titulo: "Nova formação agendada pela Sara" };
     formacoes.push(novaFormacao);
-    const avisoNovo = { ...informativas[2], id: "995".padStart(64, "0"), itemId: novaFormacao.id, titulo: novaFormacao.titulo, destino: { ...informativas[2].destino, acontecimentoId: novaFormacao.id }, em: "2026-12-30T14:00:00Z", popup: true };
+    const avisoNovo = { ...informativas[2], id: "995".padStart(64, "0"), itemId: novaFormacao.id, titulo: novaFormacao.titulo, destino: { ...informativas[2].destino, acontecimentoId: novaFormacao.id }, em: "2026-12-30T14:00:00Z", popup: true, visivel: true };
     informativas.push(avisoNovo);
     await avaliar("window.dispatchEvent(new Event('focus'))");
     await esperar(() => avaliar("document.querySelector('dialog[aria-labelledby=\"titulo-notificacao\"][open] h2')?.textContent==='Nova formação agendada pela Sara'"), "Uma nova formação criada depois da importação inicial deve abrir pop-up.");
@@ -223,7 +245,7 @@ try {
     await avaliar("window.dispatchEvent(new Event('focus'))");
     await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
     await esperar(() => avaliar("document.querySelectorAll('#comunicados article').length===2&&!document.querySelector('dialog[open]')"), "A novidade já confirmada não deve voltar a bloquear noutra visita.");
-    console.log("OK Chrome: nova formação Zoom aparece num único pop-up obrigatório, leitura individual liberta a navegação, sessões iniciais continuam opcionais e o aviso concluído não reaparece.");
+    console.log("OK Chrome: nova formação Zoom aparece num único pop-up obrigatório, leitura individual liberta a navegação, sessões iniciais continuam fora do sino e o aviso concluído não reaparece.");
   }
   if (testarSlides) {
     const track = "document.querySelector('[data-comunicados-slides] [role=region]')";
