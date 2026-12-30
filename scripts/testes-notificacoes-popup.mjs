@@ -10,6 +10,7 @@ const email = process.argv.includes("--equipa") ? "tp-popup@example.test" : demo
 const testarFormacoes = process.argv.includes("--formacao");
 const testarComunidades = process.argv.includes("--comunidades");
 const testarSlides = process.argv.includes("--slides");
+const testarInformativas = process.argv.includes("--informativas");
 if (testarComunidades) assert.equal(email, demo, "A nova organização dos grupos mantém o âmbito do piloto");
 if (testarSlides) assert.equal(email, demo, "O carrossel mantém o âmbito do piloto");
 let comunidadesConcluidas = false, falharComunidades = false, recusarComunidades = false;
@@ -24,6 +25,10 @@ const avisos = testarComunidades ? [] : testarFormacoes ? [...formacoes].reverse
   descricao: "Resumo que não deve duplicar o detalhe.", destino: { tipo: "calendario", mes: "2027-01", dia: "2027-01-12", acontecimentoId: f.id }, em: f.comecaEm, lidoEm: null })) : [...comunicados].reverse().map(c => ({ id: String(c.id).padStart(64, "0"), fonte: "comunicados", itemId: String(c.id), titulo: c.titulo,
   descricao: c.texto, destino: { tipo: "seccao", seccao: "comunicados", comunicadoId: c.id }, em: c.criadoEm, lidoEm: null }));
 const leituras = [], inscricoes = [], pedidos = new Map();
+const informativas = testarInformativas ? [
+  { id: "991".padStart(64, "0"), fonte: "noticia", itemId: "destaque", titulo: "Notícia de turismo sem pop-up", descricao: "Novidade que não impede usar o dashboard.", destino: { tipo: "recurso", url: "https://example.test/noticia" }, em: "2026-12-30T12:00:00Z", lidoEm: null },
+  { id: "992".padStart(64, "0"), fonte: "frase", itemId: "dia", titulo: "Frase do dia sem pop-up", descricao: "Uma frase que não exige confirmação para continuar.", destino: { tipo: "seccao", seccao: "inicio" }, em: "2026-12-30T11:00:00Z", lidoEm: null },
+] : [];
 let ws, servidor, chrome, numero = 0;
 function cdp(method, params = {}) {
   const id = ++numero;
@@ -53,8 +58,9 @@ async function responder({ requestId, request }) {
       welcomeAboard: null, proximoWebinar: null, proximasFormacoes: [], primeirosPassos: { feitos: [], guardado: true }, avisos: [], erroAvisos: false, acessoBlackfriday: false };
     else if (caminho.endsWith("/acoes-obrigatorias")) resposta.dados = { pendentes: [] };
     else if (caminho.endsWith("/informacoes")) {
-      if (corpo.acao === "ler") { const aviso = avisos.find(a => a.id === corpo.id); assert(aviso); aviso.lidoEm = new Date().toISOString(); leituras.push(corpo.id); }
-      resposta.dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos, naoLidos: avisos.filter(a => !a.lidoEm).length, pendentes: 0, fontesIndisponiveis: [] };
+      if (corpo.acao === "ler") { const aviso = [...informativas, ...avisos].find(a => a.id === corpo.id); assert(aviso); aviso.lidoEm = new Date().toISOString(); leituras.push(corpo.id); }
+      const todos = [...informativas, ...avisos];
+      resposta.dados = { ativo: true, onboardingConcluido: false, acessoCore: false, avisos: todos, naoLidos: todos.filter(a => !a.lidoEm).length, pendentes: 0, fontesIndisponiveis: [] };
     } else if (caminho.endsWith("/comunicados")) resposta.dados = { comunicados };
     else if (testarComunidades && caminho.endsWith("/comunidades")) {
       consultasComunidades.push({ concluidas: comunidadesConcluidas, falha: falharComunidades, recusa: recusarComunidades });
@@ -107,6 +113,10 @@ try {
     await esperar(() => avaliar(`!!document.querySelector(${JSON.stringify(seletor + " #comunicado-" + id)})`), `Não apareceu o comunicado ${id}.`);
     const estado = await avaliar(`(() => {const d=document.querySelector(${JSON.stringify(seletor)});return {modal:d.matches(":modal"),cartoes:d.querySelectorAll('article[id^="comunicado-"]').length,checks:d.querySelectorAll('input[type="checkbox"]').length,assinalado:d.querySelector('input[type="checkbox"]').checked,desativado:[...d.querySelectorAll("button")].find(b=>b.textContent.includes("Confirmar leitura")).disabled};})()`);
     assert.deepEqual(estado, { modal: true, cartoes: 1, checks: 1, assinalado: false, desativado: true });
+    if (testarInformativas) {
+      assert.equal(await avaliar(`document.querySelector(${JSON.stringify(seletor)}).textContent.includes('sem pop-up')`), false, "As informativas mais recentes não entram no pop-up");
+      assert.equal(await avaliar(`document.querySelector(${JSON.stringify(seletor)}).firstElementChild.textContent.trim()`), id === 802 ? "2 NOVAS INFORMAÇÕES" : "1 NOVA INFORMAÇÃO", "A contagem do pop-up só inclui os comunicados pendentes");
+    }
     await confirmarLeitura();
   }
   if (testarComunidades) {
@@ -157,6 +167,19 @@ try {
   await esperar(() => avaliar(`!document.querySelector(${JSON.stringify(seletor)})?.matches(":modal")`), "O dashboard não foi libertado após as duas leituras.");
   assert.deepEqual(leituras, avisos.map(a => a.id));
   assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0, "Não fica nenhuma janela aberta por trás");
+  if (testarInformativas) {
+    assert(informativas.every(a => a.lidoEm === null), "As notícias e a frase mantêm leitura privada sem confirmação automática");
+    await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=comunicados" });
+    await esperar(() => avaliar("document.querySelectorAll('#comunicados article').length===2 && !document.querySelector('dialog[open]')"), "Apenas notícias e frase não libertaram a navegação.");
+    await avaliar("document.querySelector('button[aria-controls=painel-informacoes]').click()");
+    await esperar(() => avaliar("document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===2"), "As informativas não ficaram no sino.");
+    assert(await avaliar("document.querySelector('button[aria-controls=painel-informacoes]').getAttribute('aria-label').includes('2 por consultar')"));
+    await avaliar(`document.querySelector('[data-informacao-aviso="${informativas[0].id}"] [data-marcar-informativa]').click()`);
+    await esperar(() => avaliar("document.querySelectorAll('#painel-informacoes [data-marcar-informativa]').length===1"), "Não confirmou a leitura opcional da notícia.");
+    assert(informativas[0].lidoEm); assert.equal(informativas[1].lidoEm, null); assert.equal(leituras.at(-1), informativas[0].id);
+    assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 0, "Confirmar no sino não abre um pop-up da frase");
+    console.log("OK Chrome: notícias e frase, novas ou já guardadas, sem pop-ups nem bloqueio; comunicados e contagem obrigatória preservados, sino com leitura explícita opcional e navegação livre quando só restam informativas.");
+  }
   if (testarSlides) {
     const track = "document.querySelector('[data-comunicados-slides] [role=region]')";
     await esperar(() => avaliar(`!!${track} && ${track}.querySelectorAll('article').length===2`), "Os slides do Início não apareceram.");

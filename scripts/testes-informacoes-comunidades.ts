@@ -6,12 +6,19 @@ import { GRUPOS_PILOTO, grupoComunidadeVisivel, normalizarComunidades, validarLi
 import { lerComunidadesAdmin, guardarComunidades, consultarComunidadesPiloto } from "../src/lib/comunidades-piloto-servidor";
 import { CHAVE_LANCAMENTO_NOTIFICACOES, consultarInformacoesPiloto, planearAvisosFonte, type EstadoFontePiloto } from "../src/lib/informacoes-piloto-servidor";
 import type { FonteInformacoesPiloto } from "../src/lib/informacoes-piloto-fontes";
-import type { InformacaoPiloto } from "../src/lib/informacoes-piloto";
+import { exigePopupInformacao, type InformacaoPiloto } from "../src/lib/informacoes-piloto";
 import { POST as gruposAdmin } from "../app/api/admin/comunidades/route";
 import { POST as gruposTP } from "../app/api/consultor/nova-area/comunidades/route";
 import { POST as informacoesAPI } from "../app/api/consultor/nova-area/informacoes/route";
 import { podeVerAreaEquipa } from "../src/lib/lideres-equipa";
 import { QUESTIONARIOS } from "../src/lib/questionarios-lista";
+
+assert.equal(exigePopupInformacao({ fonte: "noticia" }), false);
+assert.equal(exigePopupInformacao({ fonte: "frase" }), false);
+for (const fonte of ["comunicados", "calendario", "academia", "questionarios-sondagens", "onboarding", "core"]) assert.equal(exigePopupInformacao({ fonte }), true);
+const fila = [{ fonte: "noticia", lidoEm: null }, { fonte: "frase", lidoEm: null }, { fonte: "comunicados", lidoEm: null }];
+assert.deepEqual(fila.filter(exigePopupInformacao).map(a => a.fonte), ["comunicados"]);
+assert(fila.every(a => a.lidoEm === null), "A exclusão do pop-up não marca leituras nem apaga avisos existentes");
 
 for (const v of ["javascript:alert(1)", "http://chat.whatsapp.com/123456789012345678901234", "https://example.test/123456789012345678901234", "https://chat.whatsapp.com@fora.test/123456789012345678901234", "https://chat.whatsapp.com/x"]) assert.throws(() => validarLinkComunidade(v), ErroComunidades);
 assert.equal(validarLinkComunidade(""), "");

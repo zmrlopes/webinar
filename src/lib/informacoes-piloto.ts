@@ -11,3 +11,8 @@ export interface EstadoInformacoesPiloto { ativo: boolean; onboardingConcluido: 
 export interface DadosInformacoesPiloto extends EstadoInformacoesPiloto {
   avisos: AvisoInformacaoPiloto[]; naoLidos: number; pendentes: number; fontesIndisponiveis: string[];
 }
+
+/** Notícias e frase continuam no sino, sem abrir pop-up ou impedir navegação. */
+export function exigePopupInformacao(aviso: Pick<AvisoInformacaoPiloto, "fonte">): boolean {
+  return aviso.fonte !== "noticia" && aviso.fonte !== "frase";
+}

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DadosInformacoesPiloto, EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
+import { exigePopupInformacao, type DadosInformacoesPiloto, type EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
 import type { DestinoPesquisa } from "@/lib/pesquisa-global";
 import { usePainelPiloto } from "./use-painel-piloto";
 import c from "./informacoes.module.css";
@@ -18,7 +18,7 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
   const [aberto, setAberto] = useState(false), raiz = useRef<HTMLDivElement>(null), botao = useRef<HTMLButtonElement>(null);
   const [confirmacaoId, setConfirmacaoId] = useState<string | null>(null), [adiado, setAdiado] = useState(false);
   const dialogo = useRef<HTMLDialogElement>(null), titulo = useRef<HTMLHeadingElement>(null);
-  const novos = dados?.avisos.filter(a => !a.lidoEm) ?? [], primeiro = novos[0];
+  const novos = dados?.avisos.filter(a => !a.lidoEm) ?? [], obrigatorios = novos.filter(exigePopupInformacao), primeiro = obrigatorios[0];
   const bloquear = !adiado && (!!primeiro || (!dados && (aCarregar || !!erro)));
   const aoResponder = useCallback(() => { void carregar(); }, [carregar]);
   useEffect(() => { setConfirmacaoId(null); titulo.current?.focus(); }, [primeiro?.id]);
@@ -50,13 +50,13 @@ export function SinoInformacoes({ email, aoEstado, aoAbrir, aoSair }: {
       {erro && <p role="alert">{erro} <button onClick={() => void carregar()}>Tentar novamente</button></p>}
       {!!dados?.fontesIndisponiveis.length && <p role="alert">Consulta incompleta: {dados.fontesIndisponiveis.join(", ")}. <button onClick={() => void carregar()}>Repetir</button></p>}
       {!novos.length && <p>Estás em dia. As novas informações vão aparecer aqui.</p>}
-      <ul>{novos.map(a => <li key={a.id} data-novo><span className={c.fonte}>{a.fonte.replaceAll("-", " ")}</span><strong>{a.titulo}</strong><p>{a.descricao}</p><small>{new Date(a.em).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small><div className={c.acoes}>{a.destino.tipo === "recurso" ? <a href={a.destino.url} target="_blank" rel="noopener noreferrer">Abrir ↗</a> : <button onClick={() => { if (a.destino.tipo !== "recurso") aoAbrir(a.destino); setAberto(false); }}>Abrir →</button>}</div></li>)}</ul>
+      <ul>{novos.map(a => <li key={a.id} data-novo data-informacao-aviso={a.id}><span className={c.fonte}>{a.fonte.replaceAll("-", " ")}</span><strong>{a.titulo}</strong><p>{a.descricao}</p><small>{new Date(a.em).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}</small><div className={c.acoes}>{a.destino.tipo === "recurso" ? <a href={a.destino.url} target="_blank" rel="noopener noreferrer">Abrir ↗</a> : <button onClick={() => { if (a.destino.tipo !== "recurso") aoAbrir(a.destino); setAberto(false); }}>Abrir →</button>}{!exigePopupInformacao(a) && <button type="button" data-marcar-informativa disabled={aGuardar || dados?.fontesIndisponiveis.includes(a.fonte)} onClick={() => void executar({ acao: "ler", id: a.id })}>Marcar como lido / visto</button>}</div></li>)}</ul>
     </section>}
     {adiado && <button type="button" className={c.retomar} onClick={() => { setAdiado(false); void carregar(); }}>Retomar notificações</button>}
     <dialog ref={dialogo} className={modal.dialogo} aria-labelledby="titulo-notificacao" onCancel={e => e.preventDefault()}
       onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); } }}
       onClose={() => { if (bloquear && dialogo.current?.isConnected && !dialogo.current.open) dialogo.current.showModal(); }}>
-      <span className={modal.etiqueta}>{primeiro ? `${novos.length} ${novos.length === 1 ? "NOVA INFORMAÇÃO" : "NOVAS INFORMAÇÕES"}` : "NOTIFICAÇÕES"}</span>
+      <span className={modal.etiqueta}>{primeiro ? `${obrigatorios.length} ${obrigatorios.length === 1 ? "NOVA INFORMAÇÃO" : "NOVAS INFORMAÇÕES"}` : "NOTIFICAÇÕES"}</span>
       <h2 ref={titulo} tabIndex={-1} id="titulo-notificacao">{comunicadoId ? "Novo comunicado" : primeiro?.titulo ?? (aCarregar ? "A verificar novidades…" : "Não foi possível verificar as novidades")}</h2>
       {primeiro && <div key={primeiro.id}>
         {!comunicadoId && primeiro.destino.tipo !== "calendario" && <p className={modal.descricao}>{primeiro.descricao}</p>}

@@ -277,6 +277,15 @@ existentes nem gerar avisos dos conteúdos antigos. A primeira visita de uma
 conta nova começa em silêncio. Correr também o teste de Chrome
 `node scripts/testes-notificacoes-popup.mjs --equipa` e as regressões existentes.
 
+Por correção de 30/12/2026, notícias e frase do dia (fontes `noticia` e `frase`)
+não abrem pop-ups nem bloqueiam o dashboard, incluindo avisos já guardados.
+Continuam no sino e nas secções existentes, com leitura explícita opcional no
+sino; não marcar como lidas automaticamente nem apagar histórico. A fila e a
+contagem do pop-up consideram só as restantes informações. Esta correção
+aplica-se ao sino já publicado para toda a equipa, preservando os pop-ups de
+comunicados, formações, sondagens e questionários. Verificar
+`node scripts/testes-notificacoes-popup.mjs --informativas`, também com `--equipa`.
+
 Por correção de 28/12/2026, o calendário no Início do piloto é o calendário
 completo já existente, imediatamente abaixo da Jornada. Reutilizar
 `CalendarioConsultor` sem `compacto`, com as mesmas vistas, filtros, fontes,
