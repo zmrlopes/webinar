@@ -22,15 +22,16 @@ export async function reiniciarDemoNovoTP(q: Q, agora = new Date()) {
     for (const p of prefixos) await q.query("select pg_advisory_xact_lock(hashtext($1))", [p]);
     const conta = (await q.query("select to_jsonb(tp) as valor from equipa_afiliados tp where email = $1 for update", [demo])).rows[0]?.valor;
     if (!conta) throw Error("A conta de teste não foi encontrada; nada foi reiniciado.");
-    const todas = (await q.query<{ chave: string; valor: unknown; atualizado_em: unknown }>("select chave, valor, atualizado_em from dashboard_config where chave like $1 for update", [`%${demo}%`])).rows;
-    const registos = todas.filter(r => registoReiniciavelDemo(r.chave));
+    // Escolhe primeiro só pelas chaves: ler tudo traria ficheiros e imagens que ficam intactos.
+    const chaves = (await q.query<{ chave: string }>("select chave from dashboard_config where chave like $1", [`%${demo}%`])).rows.map(r => r.chave).filter(registoReiniciavelDemo);
+    const registos = (await q.query<{ chave: string; valor: unknown; atualizado_em: unknown }>("select chave, valor, atualizado_em from dashboard_config where chave = any($1::text[]) for update", [chaves])).rows;
     const anteriores = registos.filter(r => r.chave.startsWith(`dashboard2027:individual:${demo}:evento:`)).map(r => r.valor as EventoIndividual);
     const mentor = estadoIndividual(anteriores).configuracao.mentor;
     const em = agora.toISOString(), desde = dataLisboa(agora), arquivo = `dashboard2027:arquivo-demo:${demo}:${randomUUID()}`;
     await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb)", [arquivo, JSON.stringify({ versao: 1, em, autor: "admin", motivo: "Pedido do utilizador: ver a conta de teste como um novo TP, a zeros", contaMyOffice: conta, registos })]);
     if (registos.length) {
       const apagados = await q.query("delete from dashboard_config where chave = any($1::text[])", [registos.map(r => r.chave)]);
-      if (apagados.rowCount !== registos.length) throw Error("Os registos mudaram; o reinício foi cancelado.");
+      if (apagados.rowCount !== registos.length || registos.length !== chaves.length) throw Error("Os registos mudaram; o reinício foi cancelado.");
     }
     const simulacao: SimulacaoNovoTP = { ativo: true, email: demo, desde, em, arquivo };
     const id = randomUUID(), configuracao = { ...configuracaoInicialPercursos(), mentor, inicioMissao: desde };
