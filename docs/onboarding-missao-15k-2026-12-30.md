@@ -9,8 +9,8 @@ Onboarding abre “Missão 15K”, com o valor vendido, o objetivo e oito etapas
 | Etapa | Tarefas | Conclui-se com |
 | --- | --- | --- |
 | Primeiros passos | app e notificações; objetivo e disponibilidade; primeira reunião | tarefas |
-| Conhecer as ferramentas | MyOffice e site; próxima formação; onde posso vender | tarefas |
-| Aprender a fazer reservas | curso Be a Travel Partner; pesquisa; proposta de treino | tarefas |
+| Conhecer as ferramentas | MyOffice e site; próxima formação | tarefas |
+| Aprender a fazer reservas | curso Be a Travel Partner; pesquisa; proposta de treino; onde posso vender | tarefas |
 | Conseguir os primeiros clientes | apresentação; conversas; primeira proposta | tarefas |
 | Realizar a primeira reserva | condições; reservar no MyOffice | primeira venda no MyOffice |
 | Alcançar os 5.000 € | retomar propostas; rotina semanal | 5.000 € no MyOffice |

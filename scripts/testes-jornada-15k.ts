@@ -11,7 +11,8 @@ const marcar = (...ids: string[]) => ids.forEach(tarefa => aplicar("jornada", { 
 const tarefa = (id: string) => sincronizarJornada(s).tarefas.find(t => t.id === id)!;
 
 assert.deepEqual(ETAPAS_JORNADA.map(e => e.titulo), ["Primeiros passos", "Conhecer as ferramentas", "Aprender a fazer reservas", "Conseguir os primeiros clientes", "Realizar a primeira reserva", "Alcançar os 5.000 €", "Alcançar os 10.000 €", "Concluir a Missão 15K"]);
-const tarefas = ETAPAS_JORNADA.flatMap(e => e.tarefas); assert.equal(new Set(tarefas.map(t => t.id)).size, tarefas.length); assert(ETAPAS_JORNADA.every(e => e.tarefas.length <= 3));
+const tarefas = ETAPAS_JORNADA.flatMap(e => e.tarefas); assert.equal(new Set(tarefas.map(t => t.id)).size, tarefas.length); assert(ETAPAS_JORNADA.every(e => e.tarefas.length <= (e.id === "aprender-reservas" ? 4 : 3)));
+assert.deepEqual(ETAPAS_JORNADA.slice(1, 3).map(e => e.tarefas.map(t => t.id)), [["myoffice", "calendario"], ["curso", "pesquisa", "treino", "operadores"]], "Onde posso vender fecha a etapa 3");
 const conhecidas = new Map([...MODELO_INTEGRACAO.flatMap(e => e.tarefas.map(t => [`${e.id}:${t.id}`, t.responsavel] as const)), ...TAREFAS_SOCIAIS.map(t => [t.id, "tp"] as const)]);
 for (const id of tarefas.flatMap(t => t.equivale ?? [])) assert(conhecidas.has(id) && conhecidas.get(id) !== "mentor", `Equivalência inexistente ou exclusiva do mentor: ${id}`);
 

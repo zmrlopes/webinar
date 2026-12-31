@@ -25,12 +25,12 @@ export const ETAPAS_JORNADA: ModeloEtapaJornada[] = [
   { id: "ferramentas", titulo: "Conhecer as ferramentas", objetivo: "Fica a saber onde está o que vais usar todas as semanas.", tarefas: [
     { id: "myoffice", titulo: "Entrar no MyOffice e encontrar o meu site", instrucao: "É no MyOffice que pesquisas, reservas e acompanhas as tuas vendas.", recursos: [{ titulo: "Abrir o MyOffice", url: "https://myoffice.icligo.com" }], equivale: ["preparacao:myoffice"] },
     { id: "calendario", titulo: "Escolher a minha próxima formação", instrucao: "Abre o calendário e escolhe uma sessão a que possas assistir.", recursos: [{ titulo: "Abrir o calendário", seccao: "calendario" }], equivale: ["reuniao-1:formacao-evento"] },
-    { id: "operadores", titulo: "Ver onde posso vender um destino", instrucao: "Escreve um destino que conheças e vê os operadores e as regras.", recursos: [{ titulo: "Onde posso vender?", seccao: "operadores" }] },
   ] },
   { id: "aprender-reservas", titulo: "Aprender a fazer reservas", objetivo: "Aprende a pesquisar e a montar uma proposta antes de falares com clientes.", tarefas: [
     { id: "curso", titulo: "Concluir o curso Be a Travel Partner", instrucao: "É obrigatório antes de fazeres orçamentos ou vendas.", recursos: [curso] },
     { id: "pesquisa", titulo: "Praticar uma pesquisa e comparar opções", instrucao: "Vê o vídeo e compara duas ou três opções para um fim de semana a dois, sem reservar.", recursos: [{ titulo: "Ver o vídeo de pesquisa", url: "https://www.youtube.com/watch?v=a3jGS4XTC2Q" }], equivale: ["reuniao-2:demonstracao", "reuniao-2:comparar"] },
     { id: "treino", titulo: "Apresentar uma proposta de treino ao mentor", instrucao: "Escolhe a melhor opção, explica porquê e ouve o que podes melhorar.", recursos: [{ titulo: "Criar proposta", seccao: "propostas" }], equivale: ["reuniao-2:recomendar"] },
+    { id: "operadores", titulo: "Ver onde posso vender um destino", instrucao: "Escreve um destino que conheças e vê os operadores e as regras.", recursos: [{ titulo: "Onde posso vender?", seccao: "operadores" }] },
   ] },
   { id: "primeiros-clientes", titulo: "Conseguir os primeiros clientes", objetivo: "Diz às pessoas o que fazes e prepara a primeira proposta real.", tarefas: [
     { id: "apresentacao", titulo: "Publicar a minha apresentação", instrucao: "Usa as redes que já tens. Conta o que fazes e como podes ajudar.", recursos: [{ titulo: "Materiais prontos", seccao: "marketing" }], equivale: ["social-perfil", "social-apresentacao"] },

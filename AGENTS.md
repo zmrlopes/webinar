@@ -35,7 +35,9 @@ oito etapas: Primeiros passos, Conhecer as ferramentas, Aprender a fazer reserva
 Conseguir os primeiros clientes, Realizar a primeira reserva, 5.000 €, 10.000 € e
 Concluir a Missão 15K. Só a etapa atual mostra tarefas e só a próxima tarefa abre;
 as seguintes mostram o título e as concluídas ficam recolhidas, mas consultáveis.
-Máximo de três tarefas curtas por etapa, com os recursos desse momento. Não voltar
+Máximo de três tarefas curtas por etapa, com os recursos desse momento. Por indicação
+de 31/12/2026, “Ver onde posso vender um destino” é a última tarefa de “Aprender a
+fazer reservas”, que fica com quatro (exceção), mantendo o ID `operadores`. Não voltar
 a pôr aqui gestão do mentor, questionários repetidos, construção de equipa ou
 liderança; estas ficam no Core Rank. Os três acessos do Início e o aviso de
 integração foram retirados; o Início mostra só o próximo passo.

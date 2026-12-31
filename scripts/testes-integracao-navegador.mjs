@@ -136,7 +136,7 @@ async function verificarVisibilidade() {
   await esperar(() => avaliar("document.querySelector('[data-tarefa-jornada=myoffice]').textContent.includes('Mostra-me o teu site')"), "A correção não chegou ao TP.");
   await avaliar("document.querySelector('[data-tarefa-jornada=myoffice] [role=checkbox]').click()");
   await esperar(() => contas.get(demo).estado.tarefas.find(t => t.id === "preparacao:myoffice").estado === "reportada", "Voltar a marcar não devolve a tarefa ao mentor.");
-  await avaliar("document.querySelector('[data-pedir-ajuda]').open=true"); await preencher("[data-pedir-ajuda] textarea", "Não encontro o meu site");
+  await avaliar("document.querySelector('[data-pedir-ajuda]').open=true"); await esperar(() => avaliar("!document.querySelector('[data-pedir-ajuda] fieldset').disabled"), "A gravação anterior não terminou."); await preencher("[data-pedir-ajuda] textarea", "Não encontro o meu site");
   await avaliar("document.querySelector('[data-pedir-ajuda] form').requestSubmit()"); await esperar(() => contas.get(demo).estado.bloqueios.length === 1, "Não pediu ajuda.");
   // Só o MyOffice conclui os marcos; uma venda confirmada não prende o TP em etapas anteriores.
   vendas.set(demo, 5200); await repouso(); await avaliar("window.dispatchEvent(new Event('focus'))");
