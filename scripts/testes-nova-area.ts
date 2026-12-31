@@ -1,3 +1,4 @@
+import "./_piloto";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {db, fecharDb} from "../src/lib/db";

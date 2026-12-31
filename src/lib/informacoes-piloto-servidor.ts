@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
-import { sincronizarConclusaoOnboarding } from "./onboarding-conclusao";
+import { dashboard2027ParaTodos, temDashboard2027 } from "./dashboard-tp-2027";
+import { conclusoesDaConta, sincronizarConclusaoOnboarding, type ConclusaoOnboarding } from "./onboarding-conclusao";
 import { autorizarCorePiloto } from "./core-rank-acompanhamento-servidor";
 import { ErroPercursoCore } from "./core-rank-acompanhamento";
 import { obterAcoesPendentes } from "./acoes-obrigatorias-servidor";
@@ -46,10 +47,10 @@ export async function carregarFontesInformacoes(email: string, contexto: Context
     // Sem confirmação da hierarquia, não recuperar descrições privadas de uma fonte anterior.
     fontes.push({ id: "integracao-tp", titulo: "Acompanhamento da integração", destino: { tipo: "seccao", seccao: "mentor-checklist" }, itens: [] });
   }
-  if (contexto.acessoCore) fontes.push(await fonteCorePiloto(email));
-  if ((email === demo && !contexto.onboardingConcluido) || contexto.direto) fontes.push(await fonteOrientacoesOnboarding(email));
+  if (contexto.acessoCore || dashboard2027ParaTodos()) fontes.push(await fonteCorePiloto(email));
+  if ((temDashboard2027(email) && !contexto.onboardingConcluido) || contexto.direto) fontes.push(await fonteOrientacoesOnboarding(email));
   let pendentes = 0;
-  if (email === demo) {
+  if (temDashboard2027(email)) {
     try { pendentes = (await obterAcoesPendentes(email)).length; } catch { falhas.push("acoes-obrigatorias"); }
   }
   try { fontes.push(fonteRespostasInformacoes((await obterAvisosConsultor(email)).filter(a => !a.eventoFim || !eventoTerminou(a.eventoFim, new Date())))); }
@@ -63,15 +64,20 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
   if (!rows[0]) throw new ErroInformacoes("Conta não encontrada na equipa.", 403);
   const publicado = email === demo || !!(await db().query("select valor from dashboard_config where chave = $1", [CHAVE_LANCAMENTO_NOTIFICACOES])).rows[0];
   let acessoCore = false;
-  try { await autorizarCorePiloto({ email }); acessoCore = true; } catch (e) { if (!(e instanceof ErroPercursoCore) || e.status !== 403) throw e; }
+  // Aberto a todos, cada conta recebe só o seu acompanhamento; a liderança consulta a equipa nas próprias páginas.
+  const aberto = dashboard2027ParaTodos();
+  if (!aberto) try { await autorizarCorePiloto({ email }); acessoCore = true; } catch (e) { if (!(e instanceof ErroPercursoCore) || e.status !== 403) throw e; }
   const { rows: tp } = await db().query<{ nome: string; upline_email: string | null }>("select nome, upline_email from equipa_afiliados where email = $1", [demo]);
-  const direto = tp[0]?.upline_email === email && email !== demo;
-  const conclusao = email === demo || direto ? await sincronizarConclusaoOnboarding() : null;
+  const direto = !aberto && tp[0]?.upline_email === email && email !== demo;
+  const conclusoes = aberto ? await conclusoesDaConta(email) : [];
+  const conclusao = aberto ? conclusoes.find(c => c.email === email)?.valor ?? null : email === demo || direto ? await sincronizarConclusaoOnboarding() : null;
   const { fontes, falhas, pendentes } = await carregar(email, { acessoCore, direto, onboardingConcluido: !!conclusao });
-  if (conclusao && (direto || email === demo)) fontes.push({ id: "conclusao-onboarding", titulo: "Onboarding concluído", imediata: true,
-    destino: { tipo: "seccao", seccao: direto ? "mentor-checklist" : "inicio" }, itens: [{ id: "conclusao", titulo: direto ? `${conclusao.nome} concluiu o Onboarding` : "Concluíste o Onboarding",
-      descricao: "Foi atingida a meta de 15.000 € de faturação própria importada do MyOffice. O histórico do acompanhamento foi preservado.",
-      revisao: conclusao.em, destino: { tipo: "seccao", seccao: direto ? "mentor-checklist" : "inicio" } }] });
+  const itemConclusao = (id: string, c: ConclusaoOnboarding, doUpline: boolean): InformacaoPiloto => ({ id, titulo: doUpline ? `${c.nome} concluiu o Onboarding` : "Concluíste o Onboarding",
+    descricao: "Foi atingida a meta de 15.000 € de faturação própria importada do MyOffice. O histórico do acompanhamento foi preservado.",
+    revisao: c.em, destino: { tipo: "seccao", seccao: doUpline ? "mentor-checklist" : "inicio" } });
+  const concluidos = aberto ? conclusoes.map(c => itemConclusao(c.email === email ? "conclusao" : `conclusao:${c.email}`, c.valor, c.email !== email))
+    : conclusao && (direto || email === demo) ? [itemConclusao("conclusao", conclusao, direto)] : [];
+  if (aberto || concluidos.length) fontes.push({ id: "conclusao-onboarding", titulo: "Onboarding concluído", imediata: true, destino: { tipo: "seccao", seccao: direto ? "mentor-checklist" : "inicio" }, itens: concluidos });
   const prefixo = `dashboard2027:sino:${email}:v2:`, q = await db().connect();
   try {
     await q.query("begin isolation level repeatable read"); await q.query("select pg_advisory_xact_lock(hashtext($1))", [prefixo]);
@@ -90,10 +96,16 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
     const estados = await q.query<{ chave: string; valor: EstadoFontePiloto }>("select chave, valor from dashboard_config where starts_with(chave, $1)", [prefixo + "fonte:"]);
     const porFonte = new Map(estados.rows.map(r => [r.chave.slice((prefixo + "fonte:").length), r.valor]));
     const em = new Date().toISOString();
+    // A primeira visita à nova versão não transforma o que a equipa ainda não via em dezenas de pop-ups.
+    const chaveAbertura = prefixo + "abertura-2027", primeiraVisita = aberto && email !== demo && !(await q.query("select valor from dashboard_config where chave = $1", [chaveAbertura])).rows.length;
+    if (primeiraVisita) await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do nothing", [chaveAbertura, JSON.stringify({ em })]);
     const existentes = await q.query<{ valor: AvisoInformacaoPiloto }>("select valor from dashboard_config where starts_with(chave, $1) order by valor->>'em' desc, chave desc", [prefixo + "aviso:"]);
     let ordem = existentes.rows.reduce((maior, r) => Math.max(maior, r.valor.ordem ?? 0), 0);
     for (const fonte of fontes) {
-      for (const aviso of (publicado ? planearAvisosFonte(porFonte.get(fonte.id), fonte, em, !fonte.imediata) : []).reverse()) await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do nothing", [prefixo + "aviso:" + aviso.id, JSON.stringify({ ...aviso, ordem: ++ordem })]);
+      const conhecidos = new Set(porFonte.get(fonte.id)?.itens.map(i => i.id));
+      // Uma formação criada entretanto continua a ser novidade; o calendário da Sara e o Zoom próprio já lá estavam.
+      const novidade = (a: AvisoInformacaoPiloto) => !primeiraVisita || (fonte.id !== "conclusao-onboarding" && (fonte.id !== "calendario" || (!!a.itemId?.startsWith("sessao-") && a.popup === undefined && !conhecidos.has(a.itemId))));
+      for (const aviso of (publicado ? planearAvisosFonte(porFonte.get(fonte.id), fonte, em, !fonte.imediata).filter(novidade) : []).reverse()) await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do nothing", [prefixo + "aviso:" + aviso.id, JSON.stringify({ ...aviso, ordem: ++ordem })]);
       await q.query("insert into dashboard_config (chave, valor) values ($1, $2::jsonb) on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()", [prefixo + "fonte:" + fonte.id, JSON.stringify({ itens: fonte.itens })]);
     }
     const registos = await q.query<{ valor: AvisoInformacaoPiloto }>("select valor from dashboard_config where starts_with(chave, $1) order by valor->>'em' desc, chave desc", [prefixo + "aviso:"]);
@@ -134,7 +146,7 @@ export async function consultarInformacoesPiloto(email: string, lidoId?: unknown
       }
     }
     await q.query("commit");
-    return { ativo: publicado, onboardingConcluido: email === demo && !!conclusao, acessoCore,
+    return { ativo: publicado, onboardingConcluido: temDashboard2027(email) && !!conclusao, acessoCore,
       avisos: avisos.sort((a, b) => Number(!!a.lidoEm) - Number(!!b.lidoEm) || b.em.localeCompare(a.em) || (b.ordem ?? 0) - (a.ordem ?? 0)), naoLidos: avisos.filter(a => !a.lidoEm).length, pendentes, fontesIndisponiveis: falhas };
   } catch (e) { await q.query("rollback").catch(() => {}); throw e; } finally { q.release(); }
 }

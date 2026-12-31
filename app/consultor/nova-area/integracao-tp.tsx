@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { DadosListaIntegracao } from "@/lib/integracao-tp-servidor";
-import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 import { situacaoMentor } from "@/lib/jornada-15k";
 import { usePainelPiloto } from "./use-painel-piloto";
 import { FaturacaoMissao, FichaMentor } from "./ficha-mentor";
@@ -27,11 +27,12 @@ export function IntegracoesMentor({ email, admin = false }: { email?: string; ad
   const { dados, erro, aCarregar, carregar } = usePainelPiloto<DadosListaIntegracao>(apiIntegracao(admin), email, { acao: "listar" });
   const [selecionado, setSelecionado] = useState<string | null>(() => typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("tp") : null), [pesquisa, setPesquisa] = useState("");
   const [filtro, setFiltro] = useState("ativos"), [mentor, setMentor] = useState(""), [vistaMentor, setVistaMentor] = useState(false);
+  const temFicha = !admin && !!email && temDashboard2027(email), propria = temFicha && selecionado === email;
   const posicao = useRef(0), titulo = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (selecionado && dados && !(email === demo && selecionado === demo) && !dados.membros.some(m => m.email === selecionado)) setSelecionado(null); }, [dados, selecionado, email]);
-  if (!admin && email !== demo && !dados?.ativo) return null;
+  useEffect(() => { if (selecionado && dados && !propria && !dados.membros.some(m => m.email === selecionado)) setSelecionado(null); }, [dados, selecionado, propria]);
+  if (!admin && !temFicha && !dados?.ativo) return null;
   // A própria ficha abre como percurso do TP; a gestão fica para o mentor.
-  if (selecionado === demo && email === demo && !admin) return <><button type="button" className={s.voltarTP} onClick={() => setSelecionado(null)}>Ver os meus novos Travel Partners →</button><JornadaMissao email={email} /></>;
+  if (propria) return <><button type="button" className={s.voltarTP} onClick={() => setSelecionado(null)}>Ver os meus novos Travel Partners →</button><JornadaMissao email={email} /></>;
   if (selecionado) return <FichaMentor key={selecionado} email={email} admin={admin} tpEmail={selecionado} aoVoltar={() => {
     setSelecionado(null); void carregar(); requestAnimationFrame(() => { titulo.current?.focus({ preventScroll: true }); window.scrollTo(0, posicao.current); });
   }} />;

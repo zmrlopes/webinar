@@ -1,3 +1,4 @@
+import "./_piloto";
 import assert from "node:assert/strict";
 import { aniversarioRenovacao, comissaoDiretaPlano, diferencialPatamares, INICIO_PLANO_2027, janelasBonus2027, objetivoComissaoPlano2027, percentagemDiretaPlano, percentagemPatamar, qualificarViaComercial, simularBonus2027, simularCiclosComerciais, TABELA_CARREIRA_2027 } from "../src/lib/plano-carreira-2027";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo";

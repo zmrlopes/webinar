@@ -1,3 +1,4 @@
+import "./_piloto";
 import assert from "node:assert/strict";
 import { db, fecharDb } from "../src/lib/db";
 import { obterAvisosConsultor } from "../src/lib/avisos-consultor";

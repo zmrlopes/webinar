@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
+import { dashboard2027ParaTodos, temDashboard2027 } from "./dashboard-tp-2027";
 import { listarDocumentos, linkDocumento } from "./documentos";
 import { carregarCategoriasGravadas } from "./formacoes-gravadas-servidor";
 import { aulaTemVideo, urlDaAula } from "./formacoes-links";
@@ -69,17 +70,33 @@ export async function fontesPublicasPiloto(email = demo, noticiaPublicada?: Noti
     } },
     { id: "calendario", titulo: "Calendário e eventos", destino: seccao("calendario"), ler: () => informacoesCalendario(email) },
     { id: "operadores", titulo: "Operadores e FAQ", destino: seccao("operadores"), ler: async () => (await lerCatalogoOperadores()).operadores.map(o => item(o.id, `${o.nome} · orientações atualizadas`, o.resumo, seccao("operadores"), o)) },
-    { id: "comunidades", titulo: "Comunidades WhatsApp", destino: seccao("inicio"), ler: async () => (await consultarComunidadesPiloto(demo)).grupos.filter(g => g.link).map(g => item(g.id, `${g.titulo} · convite atualizado`, g.descricao, { tipo: "recurso", url: g.link }, [g.link, g.versao])) },
+    { id: "comunidades", titulo: "Comunidades WhatsApp", destino: seccao("inicio"), ler: async () => (await consultarComunidadesPiloto(email)).grupos.filter(g => g.link).map(g => item(g.id, `${g.titulo} · convite atualizado`, g.descricao, { tipo: "recurso", url: g.link }, [g.link, g.versao])) },
     { id: "frase", titulo: "Frase do dia", destino: seccao("inicio"), ler: async () => { const frase = obterFraseDoDia(); return [item("dia", "Frase do dia", frase.texto, seccao("inicio"), frase.texto)]; } },
     { id: "noticia", titulo: "Notícia de turismo", destino: seccao("inicio"), ler: async () => { const n = noticiaPublicada ?? (await obterNoticiaTurismo()).noticia; return [item("destaque", n.titulo, `${n.fonte} · ${n.publicadaEm}`, { tipo: "recurso", url: n.url }, [n.titulo, n.url, n.publicadaEm])]; } },
   ];
-  const disponiveis = planos.filter(p => email === demo || !["criativo-sara", "comunidades"].includes(p.id));
+  const disponiveis = planos.filter(p => temDashboard2027(email) || !["criativo-sara", "comunidades"].includes(p.id));
   const resultados = await Promise.allSettled(disponiveis.map(p => p.ler())), fontes: FonteInformacoesPiloto[] = [], falhas: string[] = [];
   resultados.forEach((r, i) => { const p = disponiveis[i]!; if (r.status === "fulfilled") fontes.push({ id: p.id, titulo: p.titulo, destino: p.destino, itens: r.value }); else { falhas.push(p.id); console.error("Falha na fonte de notificações:", p.id, r.reason instanceof Error ? r.reason.message : "Fonte indisponível"); } });
   return { fontes, falhas };
 }
+/** O upline direto atual sabe quem começou um Core Rank ou pediu ajuda, só no sino e sem bloquear o dashboard. */
+async function informacoesDiretos(email: string): Promise<InformacaoPiloto[]> {
+  const { rows } = await db().query<{ email: string; nome: string; valor: { id: string; em: string; pedido: { acao: string; dias?: { dia: string; bloqueio: boolean; urgente: boolean; problema: string }[] } } }>(`select tp.email, tp.nome, c.valor from dashboard_config c
+    join equipa_afiliados tp on tp.email = split_part(c.chave, ':', 3) and tp.upline_email = $1
+    where split_part(c.chave, ':', 4) = 'evento' and ((starts_with(c.chave, 'dashboard2027:individual:') and c.valor->'pedido'->>'acao' = 'atividade')
+      or (starts_with(c.chave, 'dashboard2027:core-rank:') and c.valor->'pedido'->>'acao' = 'iniciar')) and (c.valor->>'em')::timestamptz > now() - interval '14 days'
+    order by (c.valor->>'ordem')::bigint desc`, [email]);
+  const vistos = new Set<string>();
+  return rows.flatMap(r => {
+    if (r.valor.pedido.acao === "iniciar") return [{ ...item(`direto:${r.valor.id}`, `${r.nome} começou o Core Rank`, "Foi iniciado um percurso de 60 dias.", seccao("core-rank"), r.valor.id), popup: false }];
+    return (r.valor.pedido.dias ?? []).flatMap(d => {
+      const id = `ajuda:${r.email}:${d.dia}`; if (vistos.has(id)) return []; vistos.add(id);
+      return d.bloqueio ? [{ ...item(id, `${r.nome} pediu ajuda`, d.problema || "Contacta esta pessoa para perceber como podes apoiar.", { tipo: "recurso", url: `/consultor/nova-area?seccao=mentor-checklist&tp=${encodeURIComponent(r.email)}` }, [d.problema, d.urgente]), popup: false }] : [];
+    });
+  });
+}
 export async function fonteCorePiloto(email: string): Promise<FonteInformacoesPiloto> {
-  const eventos = await eventosPercursoCore(), vistos = new Set<string>(), itens: InformacaoPiloto[] = [];
+  const eventos = await eventosPercursoCore(db(), dashboard2027ParaTodos() ? email : demo), vistos = new Set<string>(), itens: InformacaoPiloto[] = [];
   for (const e of eventos) {
     if (e.autor.email === email) continue;
     const p = e.pedido;
@@ -89,15 +106,16 @@ export async function fonteCorePiloto(email: string): Promise<FonteInformacoesPi
       p.acao === "registo" ? p.ponto.proximosPassos || p.ponto.bloqueios || p.ponto.duvidas || "Nova atividade registada." : p.acao === "resultados" ? `${p.resultados.vendas.toLocaleString("pt-PT")} € de vendas próprias · ${p.resultados.novosTPs ?? "sem informação sobre"} novos TPs diretos.` : "Foi iniciado um percurso de 60 dias.",
       seccao("core-rank"), p.acao === "resultados" ? [p.resultados.vendas, p.resultados.novosTPs, p.resultados.fim] : [e.id, p]));
   }
+  if (dashboard2027ParaTodos()) itens.push(...await informacoesDiretos(email));
   return { id: "core", titulo: "Acompanhamento Core Rank", destino: seccao("core-rank"), itens };
 }
 export async function fonteOrientacoesOnboarding(email: string): Promise<FonteInformacoesPiloto> {
-  const dados = await consultarOnboarding({ email }), vistos = new Set<string>();
+  const proprio = temDashboard2027(email), dados = await consultarOnboarding({ email }, undefined, proprio ? email : demo), vistos = new Set<string>();
   const itens = dados.eventos.flatMap(e => {
     if (e.pedido.acao !== "registo" || e.autor.email === email || vistos.has(e.pedido.registoId)) return [];
     vistos.add(e.pedido.registoId);
     return [item(e.pedido.registoId, `${e.autor.nome} · Onboarding`, e.pedido.ponto.proximosPassos || e.pedido.ponto.duvidas || e.pedido.ponto.bloqueios,
-      seccao(email === demo ? "comeca-aqui" : "mentor-checklist"), [e.id, e.pedido])];
+      seccao(proprio ? "comeca-aqui" : "mentor-checklist"), [e.id, e.pedido])];
   });
-  return { id: "onboarding", titulo: "Acompanhamento Onboarding", destino: seccao(email === demo ? "comeca-aqui" : "mentor-checklist"), itens };
+  return { id: "onboarding", titulo: "Acompanhamento Onboarding", destino: seccao(proprio ? "comeca-aqui" : "mentor-checklist"), itens };
 }

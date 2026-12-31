@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
-import { sincronizarConclusaoOnboarding } from "./onboarding-conclusao";
+import { dashboard2027ParaTodos } from "./dashboard-tp-2027";
+import { sincronizarConclusaoOnboarding, sincronizarConclusoesEquipa } from "./onboarding-conclusao";
 
 export interface LinhaEquipa {
   email: string;
@@ -208,7 +209,8 @@ export async function importarLinhasEquipa(linhas: LinhaEquipa[]): Promise<void>
       [l.email, l.nome, l.uplineEmail, l.nivel, l.estado, l.vendas, l.pontos, l.dataRegisto],
     );
   }
-  if (linhas.some(l => l.email === EMAIL_PAINEL_DEMONSTRACAO && l.vendas !== null && l.vendas >= 15000)) await sincronizarConclusaoOnboarding();
+  if (dashboard2027ParaTodos()) await sincronizarConclusoesEquipa();
+  else if (linhas.some(l => l.email === EMAIL_PAINEL_DEMONSTRACAO && l.vendas !== null && l.vendas >= 15000)) await sincronizarConclusaoOnboarding();
 }
 
 /**

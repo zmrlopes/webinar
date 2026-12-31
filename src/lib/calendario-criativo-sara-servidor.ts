@@ -15,3 +15,9 @@ export async function consultarCriativoSara(email: string, marcar?: { id: unknow
     : await db().query<{ valor: unknown }>("select valor from dashboard_config where chave = $1", [chaveCriativoSara(email)]);
   return { publicados: publicadosSara(rows[0]?.valor) };
 }
+/** Consultores com publicações de janeiro assinaladas, para o admin. */
+export async function listarRankingCriativoSara(): Promise<{ email: string; nome: string; total: number }[]> {
+  const { rows } = await db().query<{ email: string; nome: string; valor: unknown }>(`select tp.email, tp.nome, c.valor from dashboard_config c
+    join equipa_afiliados tp on c.chave = 'dashboard2027:criativo-janeiro:' || tp.email`);
+  return rows.map(r => ({ email: r.email, nome: r.nome, total: publicadosSara(r.valor).length })).filter(r => r.total).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt"));
+}

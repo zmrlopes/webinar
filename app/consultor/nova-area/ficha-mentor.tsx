@@ -4,6 +4,7 @@ import { COMPETENCIAS_INTEGRACAO, ESTADOS_TAREFA_INTEGRACAO, MODELO_INTEGRACAO }
 import { CAMPOS_FEEDBACK, contextoPonto, estadoReuniao, GUIOES_REUNIOES, horariosPorResponder, METODO_MENTOR, progressoReuniao, type CampoReuniao, type GuiaoReuniao, type RegistoReuniao } from "@/lib/guioes-reunioes";
 import { META_MISSAO_15K } from "@/lib/jornada-15k";
 import type { DadosFichaIntegracao } from "@/lib/integracao-tp-servidor";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
 import { ETAPAS_MENTOR } from "@/lib/mentor-checklist";
 import { AcompanhamentoOnboarding } from "./onboarding-acompanhamento";
@@ -190,9 +191,9 @@ function Historico({ dados, email, admin, tpEmail, agendar, enviar, ocupado }: {
     {!!Object.keys(estado.competencias).length && <><h4>Competências avaliadas</h4><ul>{COMPETENCIAS_INTEGRACAO.flatMap(([id, titulo]) => { const c = estado.competencias[id]; return c ? [<li key={id}>{titulo}: {c.nivel === "autonomo" ? "autónomo" : c.nivel === "com-ajuda" ? "com ajuda" : c.nivel === "na" ? "não aplicável" : "por aprender"}. {c.evidencia} {c.reforco}</li>] : []; })}</ul></>}
     {!!dados.legado.feitos.length && <details><summary>Checklist anterior do mentor</summary><ul>{ETAPAS_MENTOR.flatMap(e => e.tarefas.filter(t => dados.legado.feitos.includes(t.id)).map(t => <li key={t.id}>✓ {t.texto}</li>))}</ul></details>}
     <details><summary>O que o TP já assinalou na Missão 15K</summary><TarefasDaJornada dados={dados} enviar={enviar} ocupado={ocupado} /></details>
-    {tpEmail === demo && <details><summary>Atividade, questionário e configuração</summary><PercursoIndividualPainel email={email} admin={admin} /></details>}
-    {dados.papel === "admin" && tpEmail === demo && <details><summary>Construção de equipa e liderança</summary><PlanoOrientado dados={dados} enviar={enviar} ocupado={ocupado} mostrar={["equipa"]} /></details>}
-    {tpEmail === demo && dados.acessoOnboardingAnterior && <details><summary>Registos anteriores de Onboarding</summary><AcompanhamentoOnboarding email={email} admin={admin} /></details>}
+    {temDashboard2027(tpEmail) && <details><summary>Atividade, questionário e configuração</summary><PercursoIndividualPainel email={email} tpEmail={tpEmail} admin={admin} /></details>}
+    {dados.papel === "admin" && temDashboard2027(tpEmail) && <details><summary>Construção de equipa e liderança</summary><PlanoOrientado dados={dados} enviar={enviar} ocupado={ocupado} mostrar={["equipa"]} /></details>}
+    {temDashboard2027(tpEmail) && dados.acessoOnboardingAnterior && <details><summary>Registos anteriores de Onboarding</summary><AcompanhamentoOnboarding email={email} tpEmail={tpEmail} admin={admin} /></details>}
     {admin && <details><summary>Atribuição e alertas da ficha</summary><form key={estado.atualizadoEm} onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); agendar({ chave: "configurar", acao: "configurar", dados: { mentor: tpEmail === demo ? estado.mentorAtribuido : String(f.get("mentor") ?? "").trim() || null, alertas: f.has("alertas") } }); }}>
       {tpEmail !== demo ? <label className={css.campo}>Email do mentor atribuído; vazio usa o upline atual<input name="mentor" type="email" defaultValue={estado.mentorAtribuido ?? ""} /></label> : <p>A atribuição da conta de teste está em Atividade, questionário e configuração.</p>}
       <label className={css.ponto}><input type="checkbox" name="alertas" defaultChecked={estado.alertas} /><span>Mostrar alertas desta ficha no dashboard</span></label><button disabled={ocupado}>Guardar configuração</button></form></details>}

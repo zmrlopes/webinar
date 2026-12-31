@@ -1,3 +1,4 @@
+import "./_piloto";
 import assert from "node:assert/strict";
 import { db, fecharDb } from "../src/lib/db";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "../src/lib/demo";

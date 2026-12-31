@@ -15,7 +15,7 @@ import { juntarFormacoesIcligo } from "@/lib/formacoes-forum-icligo";
 import { lerAjustesCalendario } from "@/lib/calendario-detalhes-servidor";
 import { ajusteDaAtividade } from "@/lib/calendario-detalhes";
 import { calcularJornadaConsultor } from "@/lib/consultor-jornada";
-import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 /** Dados mínimos para quem só vê o separador "Admin" (líder de equipa), sem a carga do perfil completo. */
 const DADOS_VAZIOS_LIDER: Omit<DadosNovaArea, "nome"> = {
@@ -60,8 +60,7 @@ export async function POST(request: Request): Promise<Response> {
       listarFormacoesEquipa(email),
       listarFormacoesExternasFuturas(),
       listarFormacoesForumFuturas(),
-      // "Começa aqui" voltou a ser exclusivo da conta de teste.
-      email === EMAIL_PAINEL_DEMONSTRACAO ? obterProgressoConsultor(email) : { feitos: [], guardado: true },
+      temDashboard2027(email) ? obterProgressoConsultor(email) : { feitos: [], guardado: true },
       obterAvisosConsultor(email).then(avisos => ({ avisos, erro: false })).catch(erro => {
         console.error("falha ao carregar avisos da página inicial:", erro);
         return { avisos: [], erro: true };

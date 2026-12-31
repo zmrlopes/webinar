@@ -8,6 +8,25 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 31/12/2026, tudo o que estava na conta de teste abre a toda a equipa em
+01/01/2027. O interruptor é `DASHBOARD_2027_PUBLICADO` (`src/lib/dashboard-tp-2027.ts`); esta
+autorização substitui as restrições “só no piloto / só na conta de teste” das indicações abaixo
+sobre menu, Início, pesquisa, calendários da Sara, Marketing, plano 2027, comunidades,
+Onboarding/Missão 15K, fichas do mentor, Core Rank novo, ações obrigatórias e Zoom próprio.
+`NEXT_PUBLIC_DASHBOARD_2027` (`todos`/`teste`) só serve para ensaios e testes, nunca em produção;
+os testes antigos da versão limitada importam `scripts/_piloto.ts`.
+Cada TP usa a sua própria ficha (`tpDoPedido`, nunca a conta de teste por omissão) e as
+permissões mantêm-se no servidor, em leituras e escritas: Onboarding para o próprio, upline
+direto e admin; ficha do mentor para o próprio, mentor/upline atual e admin; Core Rank para
+toda a linha ascendente atual. O mentor atribuído fica na ficha de integração; só a conta de
+teste o guarda na configuração da Missão. No sino, a primeira visita não anuncia o que já
+existia; o upline direto recebe pedidos de ajuda e inícios de Core Rank sem pop-up.
+A recolha do MyOffice agrupa quem começou no mesmo dia e para uma semana após o fim.
+Resumo semanal só por TP com `pushResumo` ativo, um por destinatário; lembretes push das ações
+obrigatórias não existem para a equipa. Abrir não envia nada. Continuam só na conta de teste:
+simulação de novo TP, simulação do BLACKFRIDAY e questionário sem gravação.
+Correr `npx tsx scripts/testes-dashboard-todos.ts --db` (transação sempre desfeita).
+
 Por indicação de 31/12/2026, o Dashboard Negócio do admin passa de ano sozinho e o objetivo
 de 2027 é crescer 70% face a 2026 (`dashboard_config.objetivos_negocio`, por ano; 1.7 = +70%).
 Na primeira atualização de um ano novo (`src/lib/dashboard-ano.ts`), fecha dezembro com o mês

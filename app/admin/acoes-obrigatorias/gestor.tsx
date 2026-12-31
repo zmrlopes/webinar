@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { TIPOS_ACAO, validarDadosAcao, type AcaoObrigatoria, type DadosAcaoObrigatoria, type EstadoAcaoAdmin, type OpcaoFonteAcao, type TipoAcao } from "@/lib/acoes-obrigatorias";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
+import { dashboard2027ParaTodos } from "@/lib/dashboard-tp-2027";
 import { diaEmPortugal } from "@/lib/calendario-consultor";
 import c from "./gestor.module.css";
 
+const paraTodos = dashboard2027ParaTodos();
 const situacoes = { rascunho: "Inativa", ativa: "Ativa", agendada: "Agendada", expirada: "Expirada", cancelada: "Cancelada", indisponivel: "Conteúdo indisponível" };
 const data = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", dateStyle: "short", ...(iso.length > 10 ? { timeStyle: "short" as const } : {}) });
 type Rascunho = { id: string; revisao: number; dados: DadosAcaoObrigatoria };
@@ -45,7 +47,7 @@ export function GestorAcoesObrigatorias() {
     setGuardar(true); setErro(""); setMensagem("");
     try {
       await enviar({ acao: "guardar", ...alvo, novaVersao: renovar });
-      setRascunho(null); setNovaVersao(false); setMensagem("Ação guardada. Só afeta a conta de teste."); await atualizar();
+      setRascunho(null); setNovaVersao(false); setMensagem(paraTodos ? "Ação guardada. Enquanto estiver ativa, aplica-se a toda a equipa." : "Ação guardada. Só afeta a conta de teste."); await atualizar();
     } catch (e) { setErro(e instanceof Error ? e.message : "Falha de ligação. Tenta novamente."); }
     finally { setGuardar(false); }
   }
@@ -60,8 +62,8 @@ export function GestorAcoesObrigatorias() {
   }
   const d = rascunho?.dados;
   return <main className={c.pagina}>
-    <div className={c.topo}><div><span className={c.etiqueta}>DASHBOARD 2027 · PILOTO</span><h1>Ações obrigatórias</h1><p>Cria pedidos de leitura, resposta ou inscrição antes do acesso às restantes secções.</p></div><button type="button" onClick={nova} disabled={guardar}>Nova ação</button></div>
-    <div className={c.piloto}><strong>Destinatário exclusivo: {EMAIL_PAINEL_DEMONSTRACAO}</strong><span>As outras contas mantêm o acesso habitual. Guardar ou ativar uma ação não envia notificações; os lembretes são manuais.</span></div>
+    <div className={c.topo}><div><span className={c.etiqueta}>DASHBOARD 2027</span><h1>Ações obrigatórias</h1><p>Cria pedidos de leitura, resposta ou inscrição antes do acesso às restantes secções.</p></div><button type="button" onClick={nova} disabled={guardar}>Nova ação</button></div>
+    <div className={c.piloto}><strong>{paraTodos ? "Destinatários: toda a equipa" : `Destinatário exclusivo: ${EMAIL_PAINEL_DEMONSTRACAO}`}</strong><span>{paraTodos ? "Uma ação ativa bloqueia a área de cada TP até ser concluída." : "As outras contas mantêm o acesso habitual."} Guardar ou ativar uma ação não envia notificações; os lembretes são manuais.</span></div>
     {erro && <div className={c.erro} role="alert"><p>{erro}</p><button type="button" onClick={() => void atualizar()}>Atualizar lista</button></div>}
     {mensagem && <p className={c.mensagem} role="status">{mensagem}</p>}
     {d && rascunho && <form className={c.editor} onSubmit={e => { e.preventDefault(); void gravar(); }}>
@@ -90,24 +92,24 @@ export function GestorAcoesObrigatorias() {
     </form>}
     <section className={c.lista} aria-label="Ações e acompanhamento">
       {carregar && <p role="status">A carregar as ações…</p>}
-      {!carregar && !acoes.length && !erro && <p>Ainda não há ações configuradas. Cria uma ação e ativa-a quando quiseres ensaiar o pop-up na conta de teste.</p>}
+      {!carregar && !acoes.length && !erro && <p>Ainda não há ações configuradas. Cria uma ação e ativa-a {paraTodos ? "quando quiseres que apareça à equipa." : "quando quiseres ensaiar o pop-up na conta de teste."}</p>}
       {acoes.map(({ acao: a, situacao, fonte, conclusao, historicoConclusoes, lembreteEm }) => <article key={a.id} className={c.cartao}>
         <div className={c.linha}><div><span className={c.etiqueta}>{TIPOS_ACAO[a.tipo]} · PRIORIDADE {a.prioridade} · VERSÃO {a.versao}</span><h2>{a.titulo}</h2></div><span className={c.estado}>{situacoes[situacao]}</span></div>
         <p>{a.descricao}</p><p className={c.nota}>{data(a.inicio)} a {data(a.fim)} · Lisboa{a.formacaoOpcional ? " · Participação opcional" : ""}</p>
         {fonte.motivo && <p className={c.nota}>{fonte.motivo}</p>}
-        <div className={c.resultado}><strong>{conclusao ? "1 de 1 concluída · 100%" : situacao === "ativa" ? "1 de 1 pendente · 0%" : "Sem pedido ativo"}</strong><span>{EMAIL_PAINEL_DEMONSTRACAO}</span>
+        <div className={c.resultado}>{paraTodos ? <strong>{historicoConclusoes?.filter(h => h.versao === a.versao).length ?? 0} contas concluíram esta versão</strong> : <><strong>{conclusao ? "1 de 1 concluída · 100%" : situacao === "ativa" ? "1 de 1 pendente · 0%" : "Sem pedido ativo"}</strong><span>{EMAIL_PAINEL_DEMONSTRACAO}</span>
           {conclusao && <span>{conclusao.resposta === "indisponivel" ? "Não tem disponibilidade" : conclusao.resposta === "participar" ? "Inscrição confirmada" : conclusao.origem === "autodeclaracao" ? "Resposta externa autodeclarada" : conclusao.origem === "leitura" ? "Leitura confirmada" : "Resposta verificada"} · {data(conclusao.concluidoEm)}</span>}
-          {fonte.formacao && <span>Inscrição atual na formação: {fonte.formacao.inscrito ? "confirmada" : "sem inscrição"}</span>}
+          {fonte.formacao && <span>Inscrição atual na formação: {fonte.formacao.inscrito ? "confirmada" : "sem inscrição"}</span>}</>}
         </div>
         <div className={c.botoes}>
           <button type="button" className={c.secundario} disabled={guardar} onClick={() => editar(a)}>Editar</button>
           <button type="button" className={c.secundario} disabled={guardar} onClick={() => void gravar({ id: a.id, revisao: a.revisao, dados: { ...validarDadosAcao(a), ativa: !a.ativa, cancelada: false } }, false)}>{a.ativa ? "Desativar" : "Ativar"}</button>
           {!a.cancelada && <button type="button" className={c.secundario} disabled={guardar} onClick={() => void gravar({ id: a.id, revisao: a.revisao, dados: { ...validarDadosAcao(a), ativa: false, cancelada: true } }, false)}>Cancelar ação</button>}
-          {situacao === "ativa" && !conclusao && <button type="button" disabled={!!lembrar} onClick={() => void enviarLembrete(a)}>{lembrar === a.id ? "A enviar…" : "Enviar lembrete push à conta de teste"}</button>}
+          {!paraTodos && situacao === "ativa" && !conclusao && <button type="button" disabled={!!lembrar} onClick={() => void enviarLembrete(a)}>{lembrar === a.id ? "A enviar…" : "Enviar lembrete push à conta de teste"}</button>}
         </div>
         {lembreteEm && <p className={c.nota}>Última tentativa de lembrete: {data(lembreteEm)}</p>}
         <details className={c.historico}><summary>Histórico de alterações e conclusões</summary><ol>{a.historico.map(h => <li key={h.revisao}>{data(h.em)} · Admin · Versão {h.versao}, revisão {h.revisao}: {h.dados.titulo} · {h.dados.cancelada ? "cancelada" : h.dados.ativa ? "ativa" : "inativa"}</li>)}</ol>
-          <ul>{historicoConclusoes?.map(h => <li key={`${h.versao}:${h.email}`}>Versão {h.versao} · {data(h.concluidoEm)} · {h.resposta === "indisponivel" ? "Não tem disponibilidade" : h.resposta === "participar" ? "Inscrição confirmada" : h.origem === "autodeclaracao" ? "Autodeclaração externa" : h.origem === "leitura" ? "Leitura confirmada" : "Resposta verificada"}</li>)}</ul>
+          <ul>{historicoConclusoes?.map(h => <li key={`${h.versao}:${h.email}`}>{h.email} · Versão {h.versao} · {data(h.concluidoEm)} · {h.resposta === "indisponivel" ? "Não tem disponibilidade" : h.resposta === "participar" ? "Inscrição confirmada" : h.origem === "autodeclaracao" ? "Autodeclaração externa" : h.origem === "leitura" ? "Leitura confirmada" : "Resposta verificada"}</li>)}</ul>
         </details>
       </article>)}
     </section>

@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
+import { temDashboard2027 } from "./dashboard-tp-2027";
 import { dataLisboa, somarDias } from "./core-rank";
 import { PREFIXO_INDIVIDUAL } from "./percursos-individuais-servidor";
 import { resumoIntegracao, type EstadoIntegracao } from "./integracao-tp";
@@ -34,10 +35,10 @@ export async function fonteAlertasIntegracao(email: string, q: Pick<PoolClient, 
   const { rows } = await q.query<{ email: string; nome: string; valor: EstadoIntegracao }>(`select tp.email, tp.nome, ficha.valor from equipa_afiliados tp
     join dashboard_config ficha on ficha.chave = 'dashboard2027:integracao:' || tp.email || ':estado:v1'
     where (ficha.valor->>'alertas' = 'true' or exists(select 1 from jsonb_each(coalesce(ficha.valor->'orientacao'->'agenda','{}'::jsonb)) agenda where coalesce((agenda.value->>'lembreteMinutos')::int,0)>0)) and exists(select 1 from equipa_afiliados a where a.email = $1)
-      and (($1 = $2 and (tp.email = $1 or tp.upline_email = $1 or ficha.valor->>'mentorAtribuido' = $1))
+      and (($4::boolean and (tp.email = $1 or tp.upline_email = $1 or ficha.valor->>'mentorAtribuido' = $1))
         or (tp.email = $2 and (tp.upline_email = $1 or $1 = (
           select valor->'pedido'->'configuracao'->>'mentor' from dashboard_config
           where starts_with(chave, $3) and valor->'pedido'->>'acao' = 'configurar' order by (valor->>'ordem')::bigint desc limit 1))))${bloquear ? " for share of tp" : ""}`,
-    [email, demo, PREFIXO_INDIVIDUAL + "evento:"]);
+    [email, demo, PREFIXO_INDIVIDUAL + "evento:", temDashboard2027(email)]);
   return { id: "integracao-tp", titulo: "Acompanhamento da integração", imediata: true, destino: { tipo: "seccao", seccao: "mentor-checklist" }, itens: rows.flatMap(r => alertasDaIntegracao(r.email, r.nome, r.valor)) };
 }

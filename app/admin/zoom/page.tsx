@@ -38,7 +38,7 @@ export default function ZoomAdmin() {
     try {
       const novos = await pedir(e ? { acao: "ligar", credenciais: Object.fromEntries(Object.entries(credenciais).map(([k, v]) => [k, v.trim()])) } : { acao: "sincronizar" });
       setEstado(novos); if (e) setCredenciais({ accountId: "", clientId: "", clientSecret: "" });
-      setMensagem(novos.sincronizacaoCalendarioAtiva ? "Ligação ativa. As reuniões agendadas já foram atualizadas no calendário da conta de teste." : "Preenche primeiro as credenciais da conta Zoom.");
+      setMensagem(novos.sincronizacaoCalendarioAtiva ? "Ligação ativa. As reuniões agendadas já foram atualizadas no calendário." : "Preenche primeiro as credenciais da conta Zoom.");
     } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível ligar ao Zoom."); }
     finally { setOcupado(false); }
   }
@@ -53,7 +53,7 @@ export default function ZoomAdmin() {
     <section className={s.bloco}><h2>3. Ligar as reuniões ao calendário</h2>
       <p>No Zoom Marketplace, abre <strong>App Credentials</strong> e copia os três valores para os campos abaixo. Em <strong>Activation</strong>, ativa a aplicação antes de ligar.</p>
       <p>Em <strong>Scopes</strong>, a aplicação precisa de <strong>listar utilizadores</strong> (<code>user:read:list_users:admin</code>), <strong>listar reuniões</strong> (<code>meeting:read:list_meetings:admin</code>) e <strong>consultar uma reunião</strong> (<code>meeting:read:meeting:admin</code>).</p>
-      <p>Serão importadas todas as reuniões agendadas nesta conta, incluindo cada data das reuniões recorrentes. Nesta fase, ficam visíveis apenas em <strong>{estado?.contaTeste ?? "a conta de teste"}</strong>.</p>
+      <p>Serão importadas todas as reuniões agendadas nesta conta, incluindo cada data das reuniões recorrentes. Ficam visíveis para <strong>{estado?.contaTeste ?? "…"}</strong>.</p>
       <form className={s.formulario} onSubmit={e => void ligar(e)}>
         {([["accountId", "Account ID"], ["clientId", "Client ID"], ["clientSecret", "Client Secret"]] as const).map(([id, titulo]) => <label key={id}>{titulo}<input className={c.campo} name={`zoom-${id}`} type={id === "clientSecret" ? "password" : "text"} autoComplete={id === "clientSecret" ? "new-password" : "off"} required maxLength={512} disabled={ocupado} value={credenciais[id]} onChange={e => setCredenciais(v => ({ ...v, [id]: e.target.value }))} /></label>)}
         <div className={s.acoes}><button disabled={ocupado || !estado?.configurado || Object.values(credenciais).some(v => !v.trim())}>{ocupado ? "A ligar e atualizar…" : "Ligar e importar reuniões"}</button>{estado?.sincronizacaoCalendarioAtiva && <button type="button" disabled={ocupado} onClick={() => void ligar()}>Atualizar agora</button>}</div>

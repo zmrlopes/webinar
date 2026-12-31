@@ -100,7 +100,7 @@ export function ChecklistMentor({email, excluirPiloto = false}: {email: string; 
         <div><span className={css.selo}>{estadoTP(tp)}</span><h2 ref={tituloDetalhe} tabIndex={-1}>{tp.nome}</h2><p>{tp.email}</p><small>{tp.dataRegisto ? `Entrou em ${dataCurta(tp.dataRegisto)}` : "Data de entrada ainda não disponível"}</small></div>
         <Progresso tp={tp}/>
       </header>
-      {temDashboard2027(tp.email) && <OnboardingMentor key={tp.email} email={email} />}
+      {temDashboard2027(tp.email) && <OnboardingMentor key={tp.email} email={email} tpEmail={tp.email} />}
       <p className={css.nota}>Os checks de {tp.nome} atualizam automaticamente as tarefas correspondentes. As restantes marcas são tuas e podes desmarcá-las quando precisares.</p>
       <section className={css.arranqueTP} aria-labelledby="titulo-arranque-tp">
         <h3 id="titulo-arranque-tp">Começa aqui · progresso do TP</h3>

@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
+import { temDashboard2027 } from "./dashboard-tp-2027";
 import type { AgendaAcompanhamento } from "./integracao-orientada";
 import { ErroOrientacao } from "./integracao-orientada";
 import type { AcontecimentoCalendario } from "./calendario-consultor";
@@ -14,10 +15,10 @@ export async function reunioesAcompanhamentoCalendario(email: string, mes?: stri
       coalesce(case when tp.email=$2 then (select mentor from configuracao) end,ficha.valor->>'mentorAtribuido',tp.upline_email) as mentor,
       ficha.valor->'orientacao'->'agenda' as agenda
     from equipa_afiliados tp join dashboard_config ficha on ficha.chave='dashboard2027:integracao:' || tp.email || ':estado:v1'
-    where ficha.valor->'orientacao'->'agenda' is not null and (tp.email=$2 or $1=$2)
+    where ficha.valor->'orientacao'->'agenda' is not null and (tp.email=$2 or $4::boolean)
       and exists(select 1 from equipa_afiliados ator where ator.email=$1)
       and (tp.email=$1 or coalesce(case when tp.email=$2 then (select mentor from configuracao) end,ficha.valor->>'mentorAtribuido',tp.upline_email)=$1)
-      and exists(select 1 from equipa_afiliados responsavel where responsavel.email=coalesce(case when tp.email=$2 then (select mentor from configuracao) end,ficha.valor->>'mentorAtribuido',tp.upline_email))`, [email, demo, `dashboard2027:individual:${demo}:evento:`]);
+      and exists(select 1 from equipa_afiliados responsavel where responsavel.email=coalesce(case when tp.email=$2 then (select mentor from configuracao) end,ficha.valor->>'mentorAtribuido',tp.upline_email))`, [email, demo, `dashboard2027:individual:${demo}:evento:`, temDashboard2027(email)]);
   return rows.flatMap(r => Object.values(r.agenda ?? {}).flatMap(a => {
     if (!a.inicioConfirmado || ["cancelada", "faltou"].includes(a.estado) || a.mentor !== r.mentor || !a.participantes.includes(email)) return [];
     const comeca = new Date(a.inicioConfirmado);

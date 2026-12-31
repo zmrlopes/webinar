@@ -6,7 +6,7 @@ import { dataLisboa, GRUPOS_CORE, TAREFAS_CORE, type EstadoTarefa } from "@/lib/
 import { usePainelPiloto } from "./use-painel-piloto";
 import s from "./onboarding-acompanhamento.module.css";
 import c from "./core-rank-acompanhamento.module.css";
-import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
+import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 const euros = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const data = (v: string) => new Date(v.length === 10 ? `${v}T12:00:00Z` : v).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", year: "numeric", ...(v.length > 10 ? { hour: "2-digit", minute: "2-digit" } : {}) });
@@ -16,13 +16,13 @@ export interface ApresentacaoCoreRank {
   carregar: () => Promise<unknown>; iniciar: () => Promise<boolean>; painel: ReactNode;
 }
 
-export function AcompanhamentoCoreRank({ email, admin = false, historico2026, abrirArquivo = 0, apresentar }: { email?: string; admin?: boolean; historico2026?: ReactNode; abrirArquivo?: number; apresentar?: (estado: ApresentacaoCoreRank) => ReactNode }) {
+export function AcompanhamentoCoreRank({ email, tpEmail, admin = false, historico2026, abrirArquivo = 0, apresentar }: { email?: string; tpEmail?: string; admin?: boolean; historico2026?: ReactNode; abrirArquivo?: number; apresentar?: (estado: ApresentacaoCoreRank) => ReactNode }) {
   const [percursoId, setPercursoId] = useState<string>(), [cursor, setCursor] = useState<number>();
   const { dados, erro, aCarregar, aGuardar, carregar, executar } = usePainelPiloto<DadosPercursoCore>(admin ? "/api/admin/core-rank-acompanhamento" : "/api/consultor/nova-area/core-rank-acompanhamento", email,
-    { ...(percursoId ? { percursoId } : {}), ...(cursor ? { cursor } : {}) });
+    { ...(tpEmail ? { tpEmail } : {}), ...(percursoId ? { percursoId } : {}), ...(cursor ? { cursor } : {}) });
   const [ponto, setPonto] = useState(vazio), [editar, setEditar] = useState<EventoPercursoCore | null>(null), [mensagem, setMensagem] = useState("");
   const [verArquivoPlano, setVerArquivoPlano] = useState(false);
-  const { dados: planoPessoal } = usePainelPiloto<{ opcaoPlano: string; escolhaDefinida: boolean }>("/api/consultor/nova-area/integracao", email, { acao: "resumo", tpEmail: demo }, email === demo && !admin);
+  const { dados: planoPessoal } = usePainelPiloto<{ opcaoPlano: string; escolhaDefinida: boolean }>("/api/consultor/nova-area/integracao", email, { acao: "resumo", tpEmail: email }, !!email && temDashboard2027(email) && !admin && (!tpEmail || tpEmail === email));
   const envio = useRef<{ assinatura: string; pedido: PedidoPercursoCore } | null>(null);
   const formulario = useRef<HTMLFormElement>(null), selecionado = dados?.percursoId;
   const [arquivoAberto, setArquivoAberto] = useState(!!abrirArquivo);

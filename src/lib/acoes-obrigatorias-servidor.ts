@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { db } from "./db";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
+import { temDashboard2027 } from "./dashboard-tp-2027";
 import { diaEmPortugal } from "./calendario-consultor";
 import { buscarQuestionario, QUESTIONARIOS } from "./questionarios-lista";
 import { lerVotoBeARock } from "./be-a-rock-servidor";
@@ -41,8 +42,7 @@ async function acoes(): Promise<AcaoObrigatoria[]> {
   const { rows } = await db().query<{ valor: AcaoObrigatoria }>("select valor from dashboard_config where starts_with(chave, $1)", [PREFIXO]);
   return ordenarAcoes(rows.map(r => r.valor));
 }
-export async function resolverFonteAcao(a: DadosAcaoObrigatoria, agora = new Date()): Promise<FonteAcao> {
-  const email = EMAIL_PAINEL_DEMONSTRACAO;
+export async function resolverFonteAcao(a: DadosAcaoObrigatoria, agora = new Date(), email = EMAIL_PAINEL_DEMONSTRACAO): Promise<FonteAcao> {
   if (a.tipo === "externa") return { disponivel: true, concluida: false, url: a.link };
   if (a.tipo === "leitura") {
     if (!a.referencia) return { disponivel: true, concluida: false };
@@ -53,7 +53,9 @@ export async function resolverFonteAcao(a: DadosAcaoObrigatoria, agora = new Dat
     const q = buscarQuestionario(a.referencia);
     if (!q) return { disponivel: false, concluida: false, motivo: "Questionário inexistente." };
     const { rows } = await db().query<{ aberto: boolean }>("select aberto from questionarios_estado where slug = $1", [a.referencia]);
-    return { disponivel: rows[0]?.aberto === true, concluida: false, url: `/consultor/questionario/${encodeURIComponent(q.slug)}?origem=nova-area`, motivo: rows[0]?.aberto ? undefined : "Questionário encerrado." };
+    // As respostas são anónimas; só a participação confirma que a conta já respondeu.
+    const respondeu = email !== EMAIL_PAINEL_DEMONSTRACAO && !!(await db().query("select 1 from questionario_participacoes where slug = $1 and email = $2", [a.referencia, email])).rows.length;
+    return { disponivel: rows[0]?.aberto === true, concluida: respondeu, url: `/consultor/questionario/${encodeURIComponent(q.slug)}?origem=nova-area`, motivo: rows[0]?.aberto ? undefined : "Questionário encerrado." };
   }
   if (a.tipo === "sondagem") {
     const url = "/consultor/nova-area?seccao=eventos-presenciais";
@@ -78,11 +80,11 @@ function dadosDaAcao(a: AcaoObrigatoria): DadosAcaoObrigatoria {
   const { id: _id, versao: _v, revisao: _r, criadoEm: _c, atualizadoEm: _at, historico: _h, ...dados } = a;
   return dados;
 }
-async function concluir(q: PoolClient, a: AcaoObrigatoria, origem: ConclusaoAcao["origem"], resposta?: ConclusaoAcao["resposta"], em = new Date().toISOString()): Promise<ConclusaoAcao> {
-  const chave = chaveConclusao(a, EMAIL_PAINEL_DEMONSTRACAO);
+async function concluir(q: PoolClient, a: AcaoObrigatoria, origem: ConclusaoAcao["origem"], resposta?: ConclusaoAcao["resposta"], em = new Date().toISOString(), email = EMAIL_PAINEL_DEMONSTRACAO): Promise<ConclusaoAcao> {
+  const chave = chaveConclusao(a, email);
   const existente = await ler<ConclusaoAcao>(chave, q);
   if (existente) return existente;
-  const valor: ConclusaoAcao = { id: a.id, versao: a.versao, email: EMAIL_PAINEL_DEMONSTRACAO, concluidoEm: em, origem, ...(resposta ? { resposta } : {}) };
+  const valor: ConclusaoAcao = { id: a.id, versao: a.versao, email, concluidoEm: em, origem, ...(resposta ? { resposta } : {}) };
   await gravar(chave, valor, q); return valor;
 }
 export async function guardarAcaoObrigatoria(entrada: unknown): Promise<AcaoObrigatoria> {
@@ -104,16 +106,16 @@ export async function guardarAcaoObrigatoria(entrada: unknown): Promise<AcaoObri
     await gravar(chaveAcao(id), acao, q); return acao;
   });
 }
-export async function obterAcoesObrigatoriasAdmin(comHistorico = false): Promise<EstadoAcaoAdmin[]> {
+export async function obterAcoesObrigatoriasAdmin(comHistorico = false, email = EMAIL_PAINEL_DEMONSTRACAO): Promise<EstadoAcaoAdmin[]> {
   const hoje = diaEmPortugal();
   return Promise.all((await acoes()).map(async acao => {
-    const fonte = await resolverFonteAcao(acao);
-    let conclusao = await ler<ConclusaoAcao>(chaveConclusao(acao, EMAIL_PAINEL_DEMONSTRACAO));
+    const fonte = await resolverFonteAcao(acao, new Date(), email);
+    let conclusao = await ler<ConclusaoAcao>(chaveConclusao(acao, email));
     if (!conclusao && acao.versao === 1 && fonte.concluida && situacaoAcao(acao, hoje, fonte.disponivel) === "ativa") {
       conclusao = await transacao(async q => {
         const atual = await ler<AcaoObrigatoria>(chaveAcao(acao.id), q);
         if (!atual || atual.versao !== acao.versao || situacaoAcao(atual, diaEmPortugal()) !== "ativa") return null;
-        return concluir(q, atual, "fonte", atual.tipo === "formacao" ? "participar" : undefined, fonte.concluidaEm);
+        return concluir(q, atual, "fonte", atual.tipo === "formacao" ? "participar" : undefined, fonte.concluidaEm, email);
       });
     }
     const lembrete = await ler<{ em: string }>(chaveLembrete(acao));
@@ -121,30 +123,33 @@ export async function obterAcoesObrigatoriasAdmin(comHistorico = false): Promise
     return { acao, situacao: situacaoAcao(acao, hoje, fonte.disponivel), fonte, conclusao, historicoConclusoes, lembreteEm: lembrete?.em };
   }));
 }
+async function confirmarConta(email: string) {
+  if (!temDashboard2027(email) || (email !== EMAIL_PAINEL_DEMONSTRACAO && !(await db().query("select email from equipa_afiliados where email = $1", [email])).rows.length)) throw new ErroAcaoObrigatoria("Acesso reservado à equipa.", 403);
+}
 export async function obterAcoesPendentes(email: string): Promise<AcaoPendente[]> {
-  if (email.trim().toLowerCase() !== EMAIL_PAINEL_DEMONSTRACAO) throw new ErroAcaoObrigatoria("Acesso reservado à conta de teste.", 403);
-  return (await obterAcoesObrigatoriasAdmin()).filter(r => r.situacao === "ativa" && !r.conclusao).map(({ acao, fonte }) => ({ ...dadosDaAcao(acao), id: acao.id, versao: acao.versao, fonte }));
+  await confirmarConta(email);
+  return (await obterAcoesObrigatoriasAdmin(false, email)).filter(r => r.situacao === "ativa" && !r.conclusao).map(({ acao, fonte }) => ({ ...dadosDaAcao(acao), id: acao.id, versao: acao.versao, fonte }));
 }
 export async function confirmarAcaoObrigatoria(email: string, entrada: Record<string, unknown>): Promise<void> {
-  if (email.trim().toLowerCase() !== EMAIL_PAINEL_DEMONSTRACAO) throw new ErroAcaoObrigatoria("Acesso reservado à conta de teste.", 403);
+  await confirmarConta(email);
   const id = validarIdAcao(entrada.id);
   await transacao(async q => {
     const a = await ler<AcaoObrigatoria>(chaveAcao(id), q);
     if (!a || a.versao !== entrada.versao) throw new ErroAcaoObrigatoria("Esta ação foi atualizada. Volta a consultar as pendências.", 409);
-    const fonte = await resolverFonteAcao(a);
+    const fonte = await resolverFonteAcao(a, new Date(), email);
     if (situacaoAcao(a, diaEmPortugal(), fonte.disponivel) !== "ativa") throw new ErroAcaoObrigatoria("Esta ação já não está pendente. Atualiza a lista.", 409);
     if (await ler<ConclusaoAcao>(chaveConclusao(a, email), q)) return;
     if (a.tipo === "leitura") {
       if (entrada.confirmado !== true) throw new ErroAcaoObrigatoria("Confirma que leste e tomaste conhecimento.");
-      await concluir(q, a, "leitura");
+      await concluir(q, a, "leitura", undefined, undefined, email);
     } else if (a.tipo === "externa") {
       if (entrada.confirmado !== true) throw new ErroAcaoObrigatoria("Confirma explicitamente que já respondeste ao formulário externo.");
-      await concluir(q, a, "autodeclaracao");
+      await concluir(q, a, "autodeclaracao", undefined, undefined, email);
     } else if (a.tipo === "formacao" && a.formacaoOpcional && entrada.resposta === "indisponivel") {
-      await concluir(q, a, "decisao", "indisponivel");
+      await concluir(q, a, "decisao", "indisponivel", undefined, email);
     } else {
       if (!fonte.concluida) throw new ErroAcaoObrigatoria(a.tipo === "formacao" ? "A inscrição ainda não está confirmada. Tenta novamente." : "A resposta ainda não está registada. Conclui o formulário primeiro.", 409);
-      await concluir(q, a, "fonte", a.tipo === "formacao" ? "participar" : undefined, fonte.concluidaEm);
+      await concluir(q, a, "fonte", a.tipo === "formacao" ? "participar" : undefined, fonte.concluidaEm, email);
     }
   });
 }

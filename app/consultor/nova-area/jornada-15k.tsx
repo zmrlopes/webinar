@@ -6,7 +6,6 @@ import type { SeccaoNovaArea } from "@/lib/consultor-navegacao";
 import { GUIOES_REUNIOES } from "@/lib/guioes-reunioes";
 import { MODELO_INTEGRACAO } from "@/lib/integracao-tp";
 import { orientacaoDoEstado } from "@/lib/integracao-orientada";
-import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
 import { apiIntegracao, useFichaIntegracao, type EnviarIntegracao } from "./use-ficha-integracao";
 import { usePainelPiloto } from "./use-painel-piloto";
 import { Campo, campo, Form, Mensagem, PlanoOrientado } from "./plano-orientado";
@@ -25,7 +24,7 @@ export function BarraMissao({ vendas }: { vendas: number | null }) {
 
 /** Página do novo TP: o que fazer agora. A gestão da integração fica na ficha do mentor. */
 export function JornadaMissao({ email, abrir }: { email: string; abrir?: (s: SeccaoNovaArea) => void }) {
-  const { dados, erro, mensagem, aCarregar, aGuardar, carregar, enviar } = useFichaIntegracao(email, demo);
+  const { dados, erro, mensagem, aCarregar, aGuardar, carregar, enviar } = useFichaIntegracao(email, email);
   const missao = usePainelPiloto<unknown>("/api/consultor/nova-area/acompanhamento", email, {}, false);
   const [aberta, setAberta] = useState<string | null | undefined>(undefined);
   const [reunioes, setReunioes] = useState(false);
@@ -161,7 +160,7 @@ export function TarefasDaJornada({ dados, enviar, ocupado }: Props) {
 }
 
 export function CartaoProximaAcao({ email, variante, abrir }: { email: string; variante: "pc" | "movel"; abrir: () => void }) {
-  const { dados } = usePainelPiloto<{ jornada: JornadaMissao15K | null }>(apiIntegracao(false), email, { acao: "resumo", tpEmail: demo });
+  const { dados } = usePainelPiloto<{ jornada: JornadaMissao15K | null }>(apiIntegracao(false), email, { acao: "resumo", tpEmail: email });
   // Sem dados não há passo a mostrar; a página do percurso apresenta a falha e permite repetir.
   const proxima = dados?.jornada?.proxima; if (!proxima) return null;
   return <aside className={`${css.proxima} ${variante === "pc" ? css.pc : css.movel}`} data-proxima-acao={variante} aria-label="O teu próximo passo">

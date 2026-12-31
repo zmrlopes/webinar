@@ -1,3 +1,4 @@
+import "./_piloto";
 import assert from "node:assert/strict";
 import { db, fecharDb } from "../src/lib/db";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo";
@@ -43,18 +44,18 @@ async function q(sql: string, args: unknown[] = []) {
   else if (sql.includes("pg_try_advisory_xact_lock")) rows = [{ bloqueado: trava }];
   else if (sql.startsWith("select valor")) rows = configs.has(String(args[0])) ? [{ valor: configs.get(String(args[0])) }] : [];
   else if (sql.startsWith("select chave")) rows = [...configs].filter(([k, v]) => k.startsWith("zoom:webhook:entrada:v1:") && (v as { contaId: string }).contaId === args[0] && !(v as { processadoEm?: string }).processadoEm).map(([chave]) => ({ chave }));
-  else if (sql.startsWith("select id, sessao_externa_id")) rows = [...webinars.values()].filter(w => w.tipo === "formacao" && w.sessao_externa_id.startsWith(String(args[0])) && JSON.stringify(w.destinatarios_emails) === JSON.stringify(args[1]) && !w.publico_para_leads).map(w => ({ id: w.id, sessao_externa_id: w.sessao_externa_id, link_zoom: w.link_zoom }));
+  else if (sql.startsWith("select id, sessao_externa_id")) rows = [...webinars.values()].filter(w => w.tipo === "formacao" && w.sessao_externa_id.startsWith(String(args[0])) && (w.destinatarios_emails === null || JSON.stringify(w.destinatarios_emails) === JSON.stringify(args[1])) && !w.publico_para_leads).map(w => ({ id: w.id, sessao_externa_id: w.sessao_externa_id, link_zoom: w.link_zoom }));
   else if (sql.startsWith("insert into webinars")) {
     if (falharGravacao && ++gravacoes === 2) throw Error("Falha de escrita simulada");
     const novoId = "w" + ++sequencia, atual = webinars.get(String(args[0]));
-    if (!atual || atual.tipo === "formacao" && JSON.stringify(atual.destinatarios_emails) === JSON.stringify(args[5]) && !atual.publico_para_leads) {
+    if (!atual || atual.tipo === "formacao" && (atual.destinatarios_emails === null || JSON.stringify(atual.destinatarios_emails) === JSON.stringify(args[6])) && !atual.publico_para_leads) {
       const w: Webinar = { id: atual?.id ?? novoId, sessao_externa_id: String(args[0]), titulo: String(args[1]), sessao_externa_em: new Date(String(args[2])).toISOString(), duracao_minutos: Number(args[3]), tipo: "formacao", link_zoom: String(args[4]), destinatarios_emails: args[5] as string[], publico_para_leads: false, presencas_fechadas: true, cancelada_em: null };
       webinars.set(w.sessao_externa_id, w); rows = [{ id: w.id }];
     }
   } else if (sql.startsWith("update registrations")) {
-    for (const r of inscricoes) if (r.webinar_id === args[0] && r.link_pessoal === args[2] && !r.cancelada_em && r.email === args[3]) r.link_pessoal = String(args[1]);
+    for (const r of inscricoes) if (r.webinar_id === args[0] && r.link_pessoal === args[2] && !r.cancelada_em) r.link_pessoal = String(args[1]);
   } else if (sql.startsWith("update webinars")) {
-    for (const w of webinars.values()) if (w.tipo === "formacao" && w.sessao_externa_id.startsWith(String(args[0])) && JSON.stringify(w.destinatarios_emails) === JSON.stringify(args[1]) && !w.publico_para_leads && !w.cancelada_em && Date.parse(w.sessao_externa_em) + w.duracao_minutos * 60000 >= Date.parse(String(args[2])) && !(args[3] as string[]).includes(w.sessao_externa_id)) { w.cancelada_em = "cancelada"; rows.push({ id: w.id }); }
+    for (const w of webinars.values()) if (w.tipo === "formacao" && w.sessao_externa_id.startsWith(String(args[0])) && (w.destinatarios_emails === null || JSON.stringify(w.destinatarios_emails) === JSON.stringify(args[1])) && !w.publico_para_leads && !w.cancelada_em && Date.parse(w.sessao_externa_em) + w.duracao_minutos * 60000 >= Date.parse(String(args[2])) && !(args[3] as string[]).includes(w.sessao_externa_id)) { w.cancelada_em = "cancelada"; rows.push({ id: w.id }); }
   } else if (sql.startsWith("insert into dashboard_config")) {
     const valor = JSON.parse(String(args[1]));
     if (!sql.includes("do nothing") || !configs.has(String(args[0]))) configs.set(String(args[0]), sql.includes("dashboard_config.valor ||") ? { ...configs.get(String(args[0])) as object, ...valor } : valor);

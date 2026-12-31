@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "./demo";
+import { temDashboard2027 } from "./dashboard-tp-2027";
 import { GRUPOS_PILOTO, ErroComunidades, grupoComunidadeVisivel, normalizarComunidades, validarLinkComunidade, type DadosComunidades } from "./comunidades-piloto";
 import { sincronizarConclusaoOnboarding } from "./onboarding-conclusao";
 import { podeVerAreaEquipa } from "./lideres-equipa";
@@ -35,9 +35,9 @@ export async function guardarComunidades(valor: unknown): Promise<DadosComunidad
   } catch (e) { await q.query("rollback").catch(() => {}); throw e; } finally { q.release(); }
 }
 export async function consultarComunidadesPiloto(email: string): Promise<DadosComunidades> {
-  if (email !== demo) throw new ErroComunidades("As novas comunidades estão disponíveis apenas na conta de teste.", 403);
+  if (!temDashboard2027(email)) throw new ErroComunidades("As novas comunidades estão disponíveis apenas na conta de teste.", 403);
   const membro = await db().query("select email from equipa_afiliados where email = $1", [email]);
   if (!membro.rows[0]) throw new ErroComunidades("Conta não encontrada na equipa.", 403);
-  const [dados, concluido] = await Promise.all([lerComunidadesAdmin(), sincronizarConclusaoOnboarding()]);
+  const [dados, concluido] = await Promise.all([lerComunidadesAdmin(), sincronizarConclusaoOnboarding(db(), email)]);
   return { ...dados, grupos: dados.grupos.filter(g => grupoComunidadeVisivel(g.id, !!concluido, podeVerAreaEquipa(email))) };
 }

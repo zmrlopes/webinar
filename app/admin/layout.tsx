@@ -1,5 +1,6 @@
 "use client";
 
+import { dashboard2027ParaTodos } from "@/lib/dashboard-tp-2027";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -106,6 +107,7 @@ async function terminarSessao(): Promise<void> {
   }
 }
 
+const emTeste = dashboard2027ParaTodos() ? "" : " · teste";
 const LINKS = [
   { href: "/admin/emails", label: "Emails", icon: IconObjecoes },
   { href: "/admin", label: "Início", icon: IconInicio },
@@ -113,11 +115,12 @@ const LINKS = [
   { href: "/admin/consultores", label: "Consultores", icon: IconConsultores },
   { href: "/admin/eventos", label: "Eventos", icon: IconEventos },
   { href: "/admin/comunicados", label: "Comunicados", icon: IconObjecoes },
-  { href: "/admin/acoes-obrigatorias", label: "Ações obrigatórias · teste", icon: IconQuestionarios },
-  { href: "/admin/onboarding", label: "Onboarding · teste", icon: IconConsultores },
-  { href: "/admin/acompanhamento", label: "Missão 15K e percursos · teste", icon: IconConsultores },
+  { href: "/admin/acoes-obrigatorias", label: `Ações obrigatórias${emTeste}`, icon: IconQuestionarios },
+  // Com toda a equipa, os registos de Onboarding abrem na ficha de cada TP.
+  ...(emTeste ? [{ href: "/admin/onboarding", label: "Onboarding · teste", icon: IconConsultores }] : []),
+  { href: "/admin/acompanhamento", label: `Missão 15K e percursos${emTeste}`, icon: IconConsultores },
   { href: "/admin/core-rank-acompanhamento", label: "Core Rank · acompanhamento", icon: IconConsultores },
-  { href: "/admin/comunidades", label: "Comunidades · teste", icon: IconObjecoes },
+  { href: "/admin/comunidades", label: `Comunidades${emTeste}`, icon: IconObjecoes },
   { href: "/admin/calendario", label: "Calendário", icon: IconSessoes },
   { href: "/admin/documentos", label: "Documentos", icon: IconQuestionarios },
   { href: "/admin/operadores", label: "Atualizar FAQs", icon: IconQuestionarios },

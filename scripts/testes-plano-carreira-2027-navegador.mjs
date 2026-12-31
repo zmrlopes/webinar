@@ -1,4 +1,5 @@
 // Chrome e APIs simuladas. Sem consultas reais, alterações de contas ou serviços externos.
+import { dashboard2027ParaTodos } from "../src/lib/dashboard-tp-2027.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -161,6 +162,8 @@ try {
   await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   assert(await avaliar("document.documentElement.scrollWidth<=innerWidth+1"), "As calculadoras excedem a largura do telemóvel");
   const calculadorasMovel = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "calculadoras-restauradas-mobile.png"), Buffer.from(calculadorasMovel.data, "base64"));
+  // Com o dashboard aberto a todos, já não há uma vista anterior a preservar.
+  if (!dashboard2027ParaTodos()) {
   const leiturasAntes = leiturasPlano;
   await avaliar("localStorage.setItem('backoffice-consultor-email','outra@example.test')"); await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=negocio" });
   await esperar(() => avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent==='Projeções')"), "A vista da outra conta não abriu.");
@@ -170,6 +173,7 @@ try {
   assert.equal(leiturasPlano, leiturasAntes); assert.equal(JSON.stringify(dadosMapa), snapshot);
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calculadoras" });
   await esperar(() => avaliar("!!document.querySelector('#objetivo-patamar')"), "As calculadoras anteriores das outras contas foram alteradas.");
+  }
   assert(chamadas.every(c => !["guardar", "iniciar", "periodo", "concluir"].includes(c.corpo.acao)), "Nenhuma simulação escreve ou inicia percursos"); assert.deepEqual(erros, []);
   console.log("OK Chrome: Plano 2027 só no piloto, patamar real, ciclos e descida, margem/fator/custos, reserva antiga preservada, diferencial sem categoria comercial, bónus com quatro condições, valores interativos, rascunhos, PC/telemóvel, falhas e recusa, outras contas preservadas. Sem BD ou envios.");
 } catch (e) { console.error({ erros, foco: ws?.readyState === WebSocket.OPEN ? await avaliar("({ativo:document.activeElement?.outerHTML.slice(0,400),focado:document.hasFocus(),grafico:document.querySelector('[data-plano-grafico=\"1\"]')?.getBoundingClientRect().toJSON(),tooltip:document.querySelector('[role=tooltip]')?.textContent})").catch(() => null) : null }); throw e; }

@@ -1,3 +1,4 @@
+import "./_piloto";
 import assert from "node:assert/strict";
 import { ACESSOS_RAPIDOS_2027, MENU_DASHBOARD_2027, avisosAtuaisDashboard, temDashboard2027, type ItemMenu2027 } from "../src/lib/dashboard-tp-2027";
 import { seccaoEntradaNovaArea } from "../src/lib/consultor-navegacao";

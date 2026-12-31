@@ -3,7 +3,6 @@ import { useRef, useState, type ReactNode, type FormEvent } from "react";
 import { orientacaoDoEstado, tarefaOrientada, TAREFAS_DUPLICACAO, TAREFAS_LIDERANCA, TAREFAS_SOCIAIS, type AcaoIntervencao } from "@/lib/integracao-orientada";
 import { ESTADOS_TAREFA_INTEGRACAO, MODELO_INTEGRACAO } from "@/lib/integracao-tp";
 import type { DadosFichaIntegracao } from "@/lib/integracao-tp-servidor";
-import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
 import { usePainelPiloto } from "./use-painel-piloto";
 import { useFichaIntegracao } from "./use-ficha-integracao";
 import s from "./plano-orientado.module.css";
@@ -106,8 +105,8 @@ export function FilaIntervencao({ acoes, dados, enviar, ocupado }: { acoes: Acao
 }
 
 export function PlanoSocialMarketing({ email }: { email: string }) {
-  const { dados, aGuardar, erro, executar } = usePainelPiloto<DadosFichaIntegracao>("/api/consultor/nova-area/integracao", email, { tpEmail: demo });
-  return <>{erro && <p role="alert">{erro}</p>}{dados && <PlanoOrientado dados={dados} ocupado={aGuardar} apenasSocial enviar={async (acao, dadosAcao, revisao) => executar({ acao: "guardar", tpEmail: demo, pedido: { acao, dados: dadosAcao, revisao: revisao ?? dados.estado.revisao, idPedido: crypto.randomUUID() } })} />}</>;
+  const { dados, aGuardar, erro, executar } = usePainelPiloto<DadosFichaIntegracao>("/api/consultor/nova-area/integracao", email, { tpEmail: email });
+  return <>{erro && <p role="alert">{erro}</p>}{dados && <PlanoOrientado dados={dados} ocupado={aGuardar} apenasSocial enviar={async (acao, dadosAcao, revisao) => executar({ acao: "guardar", tpEmail: email, pedido: { acao, dados: dadosAcao, revisao: revisao ?? dados.estado.revisao, idPedido: crypto.randomUUID() } })} />}</>;
 }
 
 /** Construção de equipa e liderança pertencem ao Core Rank, não ao Onboarding. */
@@ -116,6 +115,6 @@ export function EquipaCoreRank({ email }: { email: string }) {
   return <details className={`${s.raiz} ${s.bloco}`} data-equipa-core-rank onToggle={e => { if (e.target === e.currentTarget) setAberto(e.currentTarget.open); }}><summary>Construção de equipa e liderança</summary>{aberto && <ConteudoEquipa email={email} />}</details>;
 }
 function ConteudoEquipa({ email }: { email: string }) {
-  const { dados, erro, aGuardar, enviar } = useFichaIntegracao(email, demo);
+  const { dados, erro, aGuardar, enviar } = useFichaIntegracao(email, email);
   return <>{erro && <p role="alert">{erro}</p>}{dados ? <PlanoOrientado dados={dados} enviar={enviar} ocupado={aGuardar} mostrar={["equipa"]} /> : !erro && <p role="status">A carregar…</p>}</>;
 }

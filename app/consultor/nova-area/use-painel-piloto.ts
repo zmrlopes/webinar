@@ -8,8 +8,10 @@ export function usePainelPiloto<T>(api: string, email?: string, parametros: Reco
   /** Mensagem da última falha, disponível antes de um novo render para quem encadeia gravações. */
   const ultimoErro = useRef({ mensagem: "", status: 0 });
   const consulta = JSON.stringify(parametros);
+  /** A ficha consultada acompanha também as gravações, para nunca escrever noutra. */
+  const tpEmail = typeof parametros.tpEmail === "string" ? parametros.tpEmail : undefined;
   const pedir = useCallback(async (corpo: Record<string, unknown>, signal: AbortSignal) => {
-    const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", signal, body: JSON.stringify({ email, ...corpo }) });
+    const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", signal, body: JSON.stringify({ email, tpEmail, ...corpo }) });
     const c = await r.json().catch(() => null);
     if (!r.ok) {
       if ([401, 403].includes(r.status) && montado.current) setDados(null);
@@ -18,7 +20,7 @@ export function usePainelPiloto<T>(api: string, email?: string, parametros: Reco
     }
     if (!c || typeof c !== "object") throw Error("A resposta ficou incompleta. Tenta novamente.");
     return c as T;
-  }, [api, email]);
+  }, [api, email, tpEmail]);
   const carregar = useCallback(async (): Promise<T | null> => {
     if (!ativo || ocupado.current || (leitura.current && !leitura.current.signal.aborted)) return null;
     leitura.current?.abort(); const controller = new AbortController(); leitura.current = controller;

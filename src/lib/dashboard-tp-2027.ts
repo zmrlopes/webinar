@@ -2,8 +2,21 @@ import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
 import type { AvisoInicio } from "./consultor-nova-area";
 import type { SeccaoNovaArea } from "./consultor-navegacao";
 
+/** Interruptor da nova versão: `true` abre a todos os TPs o que está na conta de teste. */
+export const DASHBOARD_2027_PUBLICADO = false;
+/** A variável só serve para ensaios e testes: "todos" abre e "teste" limita à conta de teste. */
+export const dashboard2027ParaTodos = (): boolean => process.env.NEXT_PUBLIC_DASHBOARD_2027 === "todos" || (DASHBOARD_2027_PUBLICADO && process.env.NEXT_PUBLIC_DASHBOARD_2027 !== "teste");
+/** Decide só a versão. A pertença à equipa e cada permissão confirmam-se no servidor. */
 export function temDashboard2027(email: string): boolean {
-  return email.trim().toLowerCase() === EMAIL_PAINEL_DEMONSTRACAO;
+  const conta = email.trim().toLowerCase();
+  return conta === EMAIL_PAINEL_DEMONSTRACAO || (dashboard2027ParaTodos() && conta.includes("@"));
+}
+/** De quem é a ficha pedida: a própria conta por omissão, nunca a de outra pessoa. */
+export function tpDoPedido(tpEmail: unknown, email: string, admin = false): string | null {
+  if (tpEmail !== undefined && typeof tpEmail !== "string") return null;
+  const tp = tpEmail === undefined ? !admin && temDashboard2027(email) ? email : EMAIL_PAINEL_DEMONSTRACAO : tpEmail;
+  const conta = tp.trim().toLowerCase();
+  return conta.length <= 254 && !conta.includes(":") && temDashboard2027(conta) ? conta : null;
 }
 
 /** Retira destaques expirados só no piloto; não altera respostas nem inscrições. */

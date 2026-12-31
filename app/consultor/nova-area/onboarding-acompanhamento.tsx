@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { META_INICIAL_ONBOARDING, META_ONBOARDING, TAREFAS_ONBOARDING, progressoOnboarding, type DadosOnboarding, type EventoOnboarding, type PedidoOnboarding, type PontoSituacao } from "@/lib/onboarding-tp";
-import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
 import { CHECKS_TP_MENTOR } from "@/lib/mentor-checklist";
 import type { SeccaoNovaArea } from "@/lib/consultor-navegacao";
 import s from "./onboarding-acompanhamento.module.css";
@@ -18,8 +17,8 @@ function juntar(anteriores: DadosOnboarding | null, novos: DadosOnboarding, mais
   return { ...novos, eventos, proximoCursor: mais ? novos.proximoCursor : anteriores.proximoCursor };
 }
 
-export function AcompanhamentoOnboarding({ email, admin = false, abrir, feitosAtuais, children }: {
-  email?: string; admin?: boolean; abrir?: (destino: SeccaoNovaArea) => void; feitosAtuais?: number[]; children?: ReactNode;
+export function AcompanhamentoOnboarding({ email, tpEmail, admin = false, abrir, feitosAtuais, children }: {
+  email?: string; tpEmail: string; admin?: boolean; abrir?: (destino: SeccaoNovaArea) => void; feitosAtuais?: number[]; children?: ReactNode;
 }) {
   const [dados, setDados] = useState<DadosOnboarding | null>(null), [erro, setErro] = useState(""), [mensagem, setMensagem] = useState("");
   const [aCarregar, setACarregar] = useState(true), [aGuardar, setAGuardar] = useState(false), [aLerMais, setALerMais] = useState(false);
@@ -32,12 +31,12 @@ export function AcompanhamentoOnboarding({ email, admin = false, abrir, feitosAt
   const api = admin ? "/api/admin/onboarding" : "/api/consultor/nova-area/onboarding";
   const pedir = useCallback(async (corpo: Record<string, unknown>, signal?: AbortSignal): Promise<DadosOnboarding> => {
     const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-      body: JSON.stringify({ email, tpEmail: EMAIL_PAINEL_DEMONSTRACAO, ...corpo }), signal });
+      body: JSON.stringify({ email, tpEmail, ...corpo }), signal });
     const c = await r.json();
     if (!r.ok) throw new FalhaOnboarding(c.erro ?? "Não foi possível consultar o acompanhamento.", r.status);
     if (!c.conta || !Array.isArray(c.eventos)) throw Error("A consulta ficou incompleta. Tenta novamente.");
     return c;
-  }, [api, email]);
+  }, [api, email, tpEmail]);
   const falhar = useCallback((e: unknown) => {
     if (e instanceof FalhaOnboarding && e.status === 403) { setDados(null); setOcultar(true); }
     setErro(e instanceof Error ? e.message : "Falha de ligação. Tenta novamente.");
@@ -163,7 +162,7 @@ export function AcompanhamentoOnboarding({ email, admin = false, abrir, feitosAt
   </section>;
 }
 
-export function OnboardingMentor({ email }: { email: string }) {
+export function OnboardingMentor({ email, tpEmail }: { email: string; tpEmail: string }) {
   const [aberto, setAberto] = useState(false);
-  return <div className={s.entradaMentor}><button type="button" className={s.secundario} aria-expanded={aberto} onClick={() => setAberto(v => !v)}>{aberto ? "Fechar acompanhamento de Onboarding" : "Ver acompanhamento de Onboarding"}</button>{aberto && <AcompanhamentoOnboarding email={email} />}</div>;
+  return <div className={s.entradaMentor}><button type="button" className={s.secundario} aria-expanded={aberto} onClick={() => setAberto(v => !v)}>{aberto ? "Fechar acompanhamento de Onboarding" : "Ver acompanhamento de Onboarding"}</button>{aberto && <AcompanhamentoOnboarding email={email} tpEmail={tpEmail} />}</div>;
 }

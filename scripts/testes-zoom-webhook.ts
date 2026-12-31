@@ -1,3 +1,4 @@
+import "./_piloto";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { NextRequest } from "next/server";
