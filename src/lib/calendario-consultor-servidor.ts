@@ -1,13 +1,15 @@
 import { db } from "./db";
-import { type AcontecimentoCalendario, diaEmPortugal } from "./calendario-consultor";
+import { type AcontecimentoCalendario, diaDoAcontecimento, diaEmPortugal } from "./calendario-consultor";
 import { juntarFormacoesIcligo, linguaDaFormacao, tituloSemBandeira } from "./formacoes-forum-icligo";
 import { listarFormacoesForumFuturas } from "./forum-icligo";
 import { eventosEquipa2027, eventosPresenciais2027 } from "./eventos-equipa-2027";
 import { proximosCompromissos } from "./calendario-dashboard";
 import { TITULO_WEBINAR_PUBLICO, TITULO_WELCOME_ABOARD } from "./webinars";
-import { aplicarDetalhesCalendario } from "./calendario-detalhes-servidor";
+import { aplicarDetalhesCalendario, lerAjustesCalendario } from "./calendario-detalhes-servidor";
+import { atividadesParaAdmin } from "./calendario-detalhes";
 import { complementarCalendarioSara } from "./calendario-sara-2027";
 import { retiradasCalendarioSara } from "./calendario-sara-servidor";
+import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
 import { temDashboard2027 } from "./dashboard-tp-2027";
 import { reunioesAcompanhamentoCalendario } from "./integracao-agenda-servidor";
 
@@ -45,8 +47,7 @@ export function acontecimentosExternas(externas: ExternaCalendario[]): Acontecim
   }));
 }
 
-/** Mesmas fontes e destinatários do calendário completo, sem depender do mês escolhido. */
-export async function obterProximosCompromissos(email: string, forumDoMes: AcontecimentoCalendario[], agora = new Date(), todos = false): Promise<AcontecimentoCalendario[]> {
+async function lerFuturas(email: string, forumDoMes: AcontecimentoCalendario[], agora: Date, todos: boolean, todosDestinatarios = false) {
   const [sessoes, externas, forum, retiradas, reunioes] = await Promise.all([
     db().query<SessaoCalendario>(
       `select w.id, w.titulo, w.tipo, w.publico_para_leads, w.sessao_externa_em, w.duracao_minutos,
@@ -58,9 +59,9 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
          exists(select 1 from registrations r where r.webinar_id = w.id
            and r.email = $1 and r.cancelada_em is null and r.link_pessoal is not null) as inscrito
        from webinars w where w.cancelada_em is null
-         and (w.destinatarios_emails is null or $1 = any(w.destinatarios_emails))
+         ${todosDestinatarios ? "" : "and (w.destinatarios_emails is null or $1 = any(w.destinatarios_emails))"}
          and w.sessao_externa_em + greatest(coalesce(w.duracao_minutos, 0), 0) * interval '1 minute' >= $2::timestamptz
-       order by w.sessao_externa_em, w.id${todos ? "" : " limit 8"}`, [email, agora.toISOString()]),
+       order by w.sessao_externa_em, w.id${todos ? "" : " limit 40"}`, [email, agora.toISOString()]),
     db().query<ExternaCalendario>(
       `select id, titulo, sessao_externa_em, link from formacoes_externas
        where sessao_externa_em >= $1::timestamptz order by sessao_externa_em, id`, [agora.toISOString()]),
@@ -72,11 +73,29 @@ export async function obterProximosCompromissos(email: string, forumDoMes: Acont
   const online = Array.from({ length: 12 }, (_, i) => eventosEquipa2027(`2027-${String(i + 1).padStart(2, "0")}`))
     .flat().filter(a => !a.local?.startsWith("Presencial"));
   const importadas = [...new Map([...forum, ...forumDoMes].map(a => [a.id, a])).values()];
-  return aplicarDetalhesCalendario(email, semIdentificadoresZoom(proximosCompromissos(complementarCalendarioSara(email, [
+  const juntar = (piloto: boolean) => [
     ...acontecimentosSessoes(sessoes.rows),
-    ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas, temDashboard2027(email)),
+    ...juntarFormacoesIcligo(acontecimentosExternas(externas.rows), importadas, piloto),
     ...encontros, ...online, ...reunioes,
-  ], { retiradas }), agora, todos ? Number.MAX_SAFE_INTEGER : 4)));
+  ];
+  return { juntar, retiradas };
+}
+/** Mesmas fontes e destinatários do calendário completo, sem depender do mês escolhido. */
+export async function obterProximosCompromissos(email: string, forumDoMes: AcontecimentoCalendario[], agora = new Date(), todos = false): Promise<AcontecimentoCalendario[]> {
+  const { juntar, retiradas } = await lerFuturas(email, forumDoMes, agora, todos);
+  // Os ajustes vêm antes do corte: uma atividade retirada não ocupa um dos destaques.
+  const atividades = await aplicarDetalhesCalendario(complementarCalendarioSara(email, juntar(temDashboard2027(email)), { retiradas }));
+  return semIdentificadoresZoom(proximosCompromissos(atividades, agora, todos ? Number.MAX_SAFE_INTEGER : 4));
+}
+/** Tudo o que algum TP vê a partir de hoje, uma vez por atividade, para gerir em /admin/calendario. */
+export async function obterCalendarioAdmin(forumDoMes: AcontecimentoCalendario[], agora = new Date()) {
+  const inicio = new Date(`${diaEmPortugal(agora)}T00:00:00Z`);
+  const [{ juntar, retiradas }, ajustes] = await Promise.all([lerFuturas(EMAIL_PAINEL_DEMONSTRACAO, forumDoMes, inicio, true, true), lerAjustesCalendario()]);
+  const lista = atividadesParaAdmin(complementarCalendarioSara(EMAIL_PAINEL_DEMONSTRACAO, juntar(true), { retiradas }), juntar(false), ajustes)
+    .filter(a => (a.diaFim ?? diaDoAcontecimento(a)) >= diaEmPortugal(agora));
+  return { atividades: lista.map(({ zoomReuniaoId: _z, original: { zoomReuniaoId: _o, ...original }, ...a }) => ({ ...a, original })),
+    retiradas: ajustes.filter(d => d.retirada && d.original).map(d => ({ id: d.id, titulo: d.titulo || d.original!.titulo, comecaEm: d.original!.comecaEm, diaInteiro: d.original!.diaInteiro }))
+      .filter(d => d.comecaEm.slice(0, 10) >= diaEmPortugal(agora)).sort((a, b) => a.comecaEm.localeCompare(b.comecaEm)) };
 }
 
 /** A pesquisa usa as mesmas fontes e destinatários, sem o limite dos quatro destaques. */

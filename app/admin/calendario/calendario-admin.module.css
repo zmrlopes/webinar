@@ -1,0 +1,31 @@
+.pagina { max-width: 1180px; margin: 0 auto; padding: 32px 20px 60px; color: #1c1c1a; font-size: 15px; }
+.pagina h1 { margin: 0 0 6px; font-size: 26px; }
+.intro { margin: 0 0 18px; color: #55564d; }
+.ligacoes { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 18px; font-size: 14px; }
+.ligacoes a, .dialogo a { color: #4b5320; font-weight: 600; }
+.aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid #c9ccb9; border-radius: 12px; background: #f5f6ee; }
+.aviso p { margin: 0; }
+.erro { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: #fff5f4; color: #b3261e; }
+.dialogo .erro { margin: 12px 0; color: #b3261e; }
+.principal, .secundario, .perigo { min-height: 44px; padding: 10px 18px; border-radius: 10px; font: inherit; font-weight: 650; cursor: pointer; }
+.principal { border: 1px solid #4b5320; background: #4b5320; color: #fff; }
+.secundario { border: 1px solid #b9bca8; background: #fff; color: #39401a; }
+.perigo { border: 1px solid #b3261e; background: #fff; color: #b3261e; }
+.perigo[data-forte=true] { background: #b3261e; color: #fff; }
+.pagina button:disabled { opacity: .55; cursor: default; }
+.botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.nota { font-size: 13px !important; }
+.formulario { display: grid; gap: 14px; margin-top: 16px; }
+.formulario label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+.formulario :is(input, textarea, select) { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border: 1px solid #a9ab9c; border-radius: 8px; background: #fff; color: #1c1c1a; font: inherit; font-weight: 400; }
+.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.editada { font-size: 12px; font-weight: 650; color: #4b5320; }
+.retiradas { margin-top: 22px; }
+.retiradas summary { min-height: 32px; cursor: pointer; font-weight: 650; }
+.retiradas ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.retiradas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid #e5e5dc; }
+@media (max-width: 700px) { .pagina { padding: 20px 14px 40px; } .botoes > button { width: 100%; } }
+/* O estilo global do admin dá margem superior a todos os botões. */
+.pagina :is(button, input, select, textarea) { margin-top: 0; }
+.pagina :is(h2, h3) { text-transform: none !important; }
+.pagina :is(h2, h3)::first-letter { text-transform: uppercase; }

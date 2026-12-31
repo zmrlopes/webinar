@@ -26,7 +26,9 @@ export function informacaoCalendario(a: AcontecimentoCalendario, sessoesIniciais
   return { ...item(a.id, a.titulo, `${dia} · ${a.local ?? "Local por confirmar"}`, { tipo: "calendario", mes: dia.slice(0, 7), dia, acontecimentoId: a.id },
     [a.titulo, a.comecaEm, a.terminaEm, a.diaFim, a.local, a.url, a.inscricoesAbertas, a.descricao, a.responsavel, a.formato]),
     ...(a.zoomProprio ? { popup: sessoesIniciaisZoom ? !sessoesIniciaisZoom.has(a.id) : false,
-      ...(sessoesIniciaisZoom?.has(a.id) ? { visivel: false } : {}) } : {}), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
+      ...(sessoesIniciaisZoom?.has(a.id) ? { visivel: false } : {}) } : {}),
+    // Editar ou repor no admin fica no sino, sem bloquear o dashboard de toda a equipa.
+    ...(a.detalhesRevisao ? { popup: false } : {}), expiraEm: a.terminaEm ?? (a.diaFim ? `${a.diaFim}T23:59:59Z` : a.comecaEm) };
 }
 export async function informacoesCalendario(email: string): Promise<InformacaoPiloto[]> {
   const atividades = await obterAcontecimentosFuturos(email);

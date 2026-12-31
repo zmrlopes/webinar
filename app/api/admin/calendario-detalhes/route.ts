@@ -1,26 +1,42 @@
-import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
-import { obterAcontecimentosFuturos } from "@/lib/calendario-consultor-servidor";
-import { guardarDetalhesCalendario, historicoDetalhesCalendario, lerDetalhesCalendario } from "@/lib/calendario-detalhes-servidor";
-import { idDetalhesCalendario, validarPedidoDetalhesCalendario, ErroDetalhesCalendario } from "@/lib/calendario-detalhes";
+import { diaEmPortugal } from "@/lib/calendario-consultor";
+import { obterCalendarioAdmin } from "@/lib/calendario-consultor-servidor";
+import { guardarDetalhesCalendario, mudarRetiradaCalendario } from "@/lib/calendario-detalhes-servidor";
+import { atividadesDaSerie, ErroDetalhesCalendario, validarPedidoDetalhesCalendario } from "@/lib/calendario-detalhes";
+import { obterCalendarioForum } from "@/lib/forum-icligo";
 import { origemPedidoValida } from "@/lib/http-piloto";
 export const maxDuration = 60;
+/** Calendário da equipa no admin. A autenticação de /api/admin está em proxy.ts. */
 export async function POST(request: Request) {
   const headers = { "Cache-Control": "private, no-store" };
   if (!origemPedidoValida(request)) return Response.json({ erro: "Pedido inválido." }, { status: 403, headers });
   const c = await request.json().catch(() => null);
-  if (c?.tpEmail !== undefined && c.tpEmail !== demo) return Response.json({ erro: "Esta entrega é exclusiva da conta de teste." }, { status: 403, headers });
-  if (!["consultar", "guardar"].includes(c?.acao)) return Response.json({ erro: "Pedido inválido." }, { status: 400, headers });
+  if (!["consultar", "guardar", "retirar", "repor"].includes(c?.acao)) return Response.json({ erro: "Pedido inválido." }, { status: 400, headers });
+  const mes = typeof c.mes === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(c.mes) ? c.mes : diaEmPortugal().slice(0, 7);
   try {
-    let atividades = await obterAcontecimentosFuturos(demo);
-    let unicas = [...new Map(atividades.map(a => [idDetalhesCalendario(a), a])).entries()];
-    if (c.acao === "guardar") {
-      const pedido = validarPedidoDetalhesCalendario(c);
-      if (!unicas.some(([id]) => id === pedido.id)) throw new ErroDetalhesCalendario("A atividade já não está disponível para a conta de teste. Atualiza o calendário.", 409);
-      await guardarDetalhesCalendario(pedido);
-      atividades = await obterAcontecimentosFuturos(demo);
-      unicas = [...new Map(atividades.map(a => [idDetalhesCalendario(a), a])).entries()];
+    const forum = await obterCalendarioForum(mes), ler = () => obterCalendarioAdmin(forum.formacoes);
+    let dados = await ler(), alteradas: string[] = [];
+    if (c.acao !== "consultar") {
+      const atividade = dados.atividades.find(a => a.referencia === c.id);
+      if (c.acao === "repor") {
+        const conhecidas = new Set(dados.retiradas.map(r => r.id));
+        if (!Array.isArray(c.ids) || !c.ids.length || c.ids.length > 400 || !c.ids.every((id: unknown) => typeof id === "string" && /^[a-zA-Z0-9_-]{1,160}$/.test(id))) throw new ErroDetalhesCalendario("Escolhe as atividades a repor.");
+        alteradas = await mudarRetiradaCalendario(c.ids.filter((id: string) => conhecidas.has(id)).map((id: string) => ({ id })), false);
+      } else if (c.acao === "retirar") {
+        // Repetir depois de uma resposta perdida: já está retirada, nada a mudar.
+        if (atividade) alteradas = await mudarRetiradaCalendario((c.serie === true ? atividadesDaSerie(dados.atividades, atividade) : [atividade]).map(a => ({ id: a.referencia, atividade: a })), true);
+        else if (!dados.retiradas.some(r => r.id === c.id)) throw new ErroDetalhesCalendario("Esta atividade já não está no calendário. Atualiza a página.", 409);
+      } else {
+        const pedido = validarPedidoDetalhesCalendario(c);
+        if (!atividade) throw new ErroDetalhesCalendario("Esta atividade já não está no calendário. Atualiza a página.", 409);
+        if (pedido.dia && !atividade.dataEditavel) throw new ErroDetalhesCalendario("A data desta atividade muda-se na origem.");
+        if (pedido.dia && pedido.dia < diaEmPortugal()) throw new ErroDetalhesCalendario("Escolhe uma data a partir de hoje.");
+        await guardarDetalhesCalendario(pedido, atividade);
+      }
+      dados = await ler();
     }
-    const [detalhes, historico] = await Promise.all([lerDetalhesCalendario(unicas.map(([id]) => id)), typeof c.id === "string" ? historicoDetalhesCalendario(c.id) : []]);
-    return Response.json({ atividades: unicas.map(([referencia, a]) => ({ ...a, referencia, detalhes: detalhes.get(referencia) ?? null })), historico }, { headers });
-  } catch (e) { return Response.json({ erro: e instanceof ErroDetalhesCalendario ? e.message : "Não foi possível carregar o calendário. Os detalhes guardados mantêm-se." }, { status: e instanceof ErroDetalhesCalendario ? e.status : 503, headers }); }
+    return Response.json({ mes, hoje: diaEmPortugal(), ...dados, alteradas, aviso: forum.aviso ?? null }, { headers });
+  } catch (e) {
+    if (!(e instanceof ErroDetalhesCalendario)) console.error("Falha no calendário do admin:", e instanceof Error ? e.message : "erro");
+    return Response.json({ erro: e instanceof ErroDetalhesCalendario ? e.message : "Não foi possível atualizar o calendário. Tenta novamente." }, { status: e instanceof ErroDetalhesCalendario ? e.status : 503, headers });
+  }
 }

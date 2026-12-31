@@ -66,7 +66,7 @@ function online(a: AcontecimentoCalendario) {
 function prevista(a: AcontecimentoCalendario) {
   return a.id.startsWith("sara-2027-") || a.id.startsWith("equipa-2027-");
 }
-function mesmaAtividade(a: AcontecimentoCalendario, b: AcontecimentoCalendario) {
+export function mesmaAtividade(a: AcontecimentoCalendario, b: AcontecimentoCalendario) {
   if (a.id.startsWith("acompanhamento-") || b.id.startsWith("acompanhamento-")) return false;
   if (!online(a) || !online(b) || diaDoAcontecimento(a) !== diaDoAcontecimento(b) || !linguasCompativeis(a, b)) return false;
   const perto = Math.abs(Date.parse(a.comecaEm) - Date.parse(b.comecaEm)) <= 15 * 60_000;

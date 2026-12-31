@@ -118,7 +118,7 @@ const LINKS = [
   { href: "/admin/acompanhamento", label: "Missão 15K e percursos · teste", icon: IconConsultores },
   { href: "/admin/core-rank-acompanhamento", label: "Core Rank · acompanhamento", icon: IconConsultores },
   { href: "/admin/comunidades", label: "Comunidades · teste", icon: IconObjecoes },
-  { href: "/admin/calendario", label: "Calendário · teste", icon: IconSessoes },
+  { href: "/admin/calendario", label: "Calendário", icon: IconSessoes },
   { href: "/admin/documentos", label: "Documentos", icon: IconQuestionarios },
   { href: "/admin/operadores", label: "Atualizar FAQs", icon: IconQuestionarios },
   { href: "/admin/formacoes-gravadas", label: "Formações gravadas", icon: IconSessoes },

@@ -8,6 +8,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 31/12/2026, `/admin/calendario` mostra o calendário da equipa em grelha
+mensal; clicar numa atividade permite retirá-la (só essa data ou também as seguintes com o
+mesmo nome) ou editá-la, com Anular e lista “Retiradas” para repor. Por confirmação do
+utilizador, retiradas e edições valem para toda a equipa, no calendário, próximos, pesquisa,
+sino e cartões de formações; substitui o âmbito de teste dos antigos detalhes. O resto do
+piloto não muda de âmbito. Os ajustes são uma camada em `dashboard2027:calendario:detalhes:`
+(`calendario-detalhes*.ts`), com versões; nunca apagam fontes, sessões, inscrições ou
+lembretes, nem cancelam no Zoom. Retirar uma sessão real não faz voltar a previsão, e o
+ajuste segue para a cópia que os outros TPs veem noutra fonte (`equivalentes`). Só as
+previsões da Sara e os eventos online/de um dia da equipa mudam de data aqui; sessões, Zoom,
+fórum e encontros de vários dias mudam na origem. Editar ou repor fica no sino, sem pop-up.
+Reuniões privadas de acompanhamento não aparecem no admin. Correr calendario-detalhes e
+calendario-dashboard com `--db` e `node --import tsx scripts/testes-calendario-admin-navegador.mjs`.
+
 Por indicação de 31/12/2026, aplicar `docs/Ordens_Onboarding_Tropa_de_Elite_2027.docx`
 sem alterar a estrutura simples de tarefas da Missão 15K do TP. A ficha do mentor em
 “Tenho um novo TP, e agora?” é uma página única com cinco reuniões recolhíveis

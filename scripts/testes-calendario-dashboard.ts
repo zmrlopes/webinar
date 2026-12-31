@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { db, fecharDb } from "../src/lib/db";
 import { diaEmPortugal, mudarMes, type AcontecimentoCalendario } from "../src/lib/calendario-consultor";
 import { acontecimentoPorTerminar, estadoInscricao, ficheiroCalendario, proximosCompromissos } from "../src/lib/calendario-dashboard";
-import { comIntervaloCompleto, obterProximosCompromissos } from "../src/lib/calendario-consultor-servidor";
+import { comIntervaloCompleto, obterCalendarioAdmin, obterProximosCompromissos } from "../src/lib/calendario-consultor-servidor";
 import { eventosEquipa2027, eventosPresenciais2027 } from "../src/lib/eventos-equipa-2027";
 import { POST } from "../app/api/consultor/nova-area/calendario/route";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "../src/lib/demo";
@@ -53,6 +53,7 @@ async function main() {
   const mes = diaEmPortugal().slice(0, 7), seguinte = mudarMes(mes, 1);
   const dataSessao = new Date(`${seguinte}-02T20:00:00Z`);
   const forum = atividade("forum-icligo-1", `${seguinte}-03T20:00:00Z`, { categoria: "icligo", url: "https://forum.icligo.com/c/eventos-online/teste", lingua: "pt" });
+  const ajustes: object[] = []; let emAdmin = false;
   let falhar = false, fontesZoom = false, referenciaZoom = true;
   const sessoesZoom = [
     { id: "patrick", titulo: "A tua oportunidade de negócio no turismo", tipo: "sincronizado", publico_para_leads: true, sessao_externa_em: new Date("2027-01-17T21:20:00Z"), duracao_minutos: 60, inscrito: false, tem_acesso_zoom: true },
@@ -63,14 +64,14 @@ async function main() {
     consultas.push({ sql, args });
     if (sql.startsWith("with configuracao as")) return { rows: [] };
     if (sql.includes("from equipa_afiliados")) return { rows: args[0] === fora ? [] : [{ email: args[0], nome: "TP" }] };
-    if (sql.includes("chave = any($1::text[])")) return { rows: [] };
+    if (sql.includes("not like '%:versao:%'")) return { rows: ajustes.map(valor => ({ valor })) };
     if (args[0] === CHAVE_SESSOES_INICIAIS_ZOOM) return { rows: referenciaZoom ? [{ valor: { sessoes: ["sessao-manual"] } }] : [] };
     if (sql.startsWith("select valor from dashboard_config")) return { rows: [{ valor: { mes, atualizadoEm: new Date().toISOString(), formacoes: [] } }] };
     if (sql.includes("valor->'formacoes'")) return { rows: [{ formacoes: [forum] }] };
     if (sql.includes("from webinars w")) {
       if (falhar) throw Error("Indisponível");
       if (sql.includes("w.cancelada_em is not null")) return { rows: [] };
-      assert(sql.includes("w.cancelada_em is null")); assert(sql.includes("destinatarios_emails"));
+      assert(sql.includes("w.cancelada_em is null")); assert.equal(sql.includes("w.destinatarios_emails is null"), !emAdmin, "Só a gestão do admin lê sessões de todos os destinatários");
       if (fontesZoom) return { rows: sessoesZoom };
       return { rows: [{ id: "w1", titulo: "Curso", tipo: "formacao", publico_para_leads: false, sessao_externa_em: dataSessao, duracao_minutos: 60, inscrito: args.includes(outro) }] };
     }
@@ -96,7 +97,7 @@ async function main() {
     assert(proximos.some(a => a.webinarId === "w1" && !a.inscrito), "Inclui atividades sem inscrição de meses seguintes");
     assert(proximos.some(a => a.id === forum.id));
     assert(!proximos.some(a => a.id === "icligo-f1"), "A mesma formação não duplica entre fórum e registo manual");
-    sqlFuturo = consultas.find(c => c.sql.includes("from webinars w") && c.sql.includes("limit 8"))!.sql;
+    sqlFuturo = consultas.find(c => c.sql.includes("from webinars w") && c.sql.includes("limit 40"))!.sql;
     const cache = consultas.find(c => c.sql.includes("valor->'formacoes'"))!;
     assert.equal(cache.args[1], true, "Mantém as últimas formações importadas perante falhas de sincronização");
     sqlMensal = consultas.find(c => c.sql.includes("from webinars w") && c.sql.includes("$3 = any"))!.sql;
@@ -118,6 +119,21 @@ async function main() {
     assert.equal(noticiasCalendario.find(a => a.id === "sessao-manual")!.popup, false);
     assert.equal(noticiasCalendario.find(a => a.id === "sessao-manual")!.visivel, false, "A formação inicial mantém-se no calendário mas sai do sino");
     assert.equal(noticiasCalendario.find(a => a.id === "sessao-nova-sara")!.popup, true, "A fonte real distingue os IDs iniciais da nova sessão Zoom");
+    // Ajustes do admin: retiradas e datas mudadas valem no mês, nos próximos e para os outros TPs.
+    const mesDe = async (conta: string, m: string) => (await (await POST(pedido(conta, false, m))).json()).acontecimentos as AcontecimentoCalendario[];
+    const ajuste = (id: string, extra: object) => ({ id, descricao: "", responsavel: "", local: "", formato: "", revisao: 1, atualizadoEm: "2026-12-31T12:00:00Z", idPedido: "", ...extra });
+    ajustes.push(ajuste("sessao-patrick", { retirada: true }), ajuste("encontro-2027-01-15", { dia: "2027-02-16", hora: "20:00", original: { comecaEm: "2027-01-15T21:00:00.000Z" } }));
+    for (const conta of [demo, outro]) {
+      const jan = await mesDe(conta, "2027-01"), fev = await mesDe(conta, "2027-02");
+      assert(!jan.some(a => a.webinarId === "patrick" || a.titulo === "Kick-Off Elite 2027")); assert(jan.some(a => a.webinarId === "manual"));
+      assert.equal(fev.find(a => a.titulo === "Kick-Off Elite 2027")!.comecaEm, "2027-02-16T20:00:00.000Z"); assert.equal(fev.filter(a => a.titulo === "Kick-Off Elite 2027").length, 1);
+    }
+    assert(!(await mesDe(demo, "2027-01")).some(a => a.id === "sara-2027-webinar-2027-01-17"), "Retirar a sessão real não faz voltar a previsão");
+    const ajustados = await obterProximosCompromissos(demo, [], new Date("2027-01-10T00:00:00Z"), true);
+    assert(!ajustados.some(a => a.webinarId === "patrick")); assert.equal(ajustados.find(a => a.titulo === "Kick-Off Elite 2027")!.comecaEm, "2027-02-16T20:00:00.000Z");
+    emAdmin = true; const gestao = await obterCalendarioAdmin([], new Date("2027-01-10T00:00:00Z")); emAdmin = false;
+    assert(!gestao.atividades.some(a => a.webinarId === "patrick")); assert(gestao.atividades.some(a => a.webinarId === "manual")); assert(!JSON.stringify(gestao).includes("zoomReuniaoId"));
+    ajustes.length = 0;
     referenciaZoom = false;
     await assert.rejects(informacoesCalendario(demo), /sessões iniciais/, "Sem confirmar a referência não se publicam novidades com regras inventadas");
     referenciaZoom = true;
