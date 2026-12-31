@@ -29,3 +29,6 @@
 .adiada button { margin: 0; padding: 9px 14px; border: 1px solid #c2a866; border-radius: 8px; background: #fffefa; color: #6c5725; font: inherit; font-weight: 650; cursor: pointer; }
 .dialogo button:focus-visible, .dialogo a:focus-visible, .dialogo summary:focus-visible, .dialogo input:focus-visible { outline: 3px solid #b88a35; outline-offset: 3px; }
 @media (max-width: 600px) { .dialogo { padding: 22px 18px; } .descricao { font-size: 13px; } }
+/* O diálogo do sino vive no cabeçalho, que alinha à direita e põe os destaques em bloco. */
+.dialogo { text-align: left; }
+.dialogo p strong { display: inline; }

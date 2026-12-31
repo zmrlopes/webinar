@@ -7,7 +7,7 @@ import { CALENDARIO_CRIATIVO_SARA, DIAS_CRIATIVOS_SARA, TOTAL_CRIATIVO_SARA, fil
 import { consultarCriativoSara, chaveCriativoSara } from "../src/lib/calendario-criativo-sara-servidor";
 import { atividadesCalendarioSara2027, complementarCalendarioSara, instanteLisboaSara } from "../src/lib/calendario-sara-2027";
 import { retiradasCalendarioSara } from "../src/lib/calendario-sara-servidor";
-import { diaDoAcontecimento, logoDoAcontecimento, type AcontecimentoCalendario } from "../src/lib/calendario-consultor";
+import { diaDoAcontecimento, logoDoAcontecimento, logoNoDetalhe, type AcontecimentoCalendario } from "../src/lib/calendario-consultor";
 import { acontecimentosSessoes } from "../src/lib/calendario-consultor-servidor";
 import { eventosEquipa2027 } from "../src/lib/eventos-equipa-2027";
 import { ficheiroCalendario } from "../src/lib/calendario-dashboard";
@@ -92,6 +92,8 @@ assert.equal(logoDoAcontecimento({ categoria: "webinar", zoomProprio: true }), "
 assert.equal(logoDoAcontecimento({ categoria: "formacao", criadaPeloAdmin: true }), "/tropa-elite-logo.png");
 assert.equal(logoDoAcontecimento({ categoria: "formacao", criadaPeloAdmin: false }), null, "Sincronizações de outras contas não recebem o nosso logótipo");
 assert.equal(logoDoAcontecimento({ categoria: "icligo" }), "/icligo-logo.png");
+for (const f of [{ zoomProprio: true, criadaPeloAdmin: false }, { criadaPeloAdmin: true }, atividadesCalendarioSara2027().find(a => a.categoria === "formacao")!]) assert.equal(logoNoDetalhe({ categoria: "formacao", ...f }), "/tropa-elite-logo.png", "Pop-up das formações da equipa");
+assert.equal(logoNoDetalhe({ categoria: "formacao", criadaPeloAdmin: false }), null); assert.equal(logoNoDetalhe({ categoria: "icligo" }), "/icligo-logo.png"); assert.equal(logoNoDetalhe({ categoria: "evento" }), null);
 assert.equal(agenda.find(a => a.id === "sara-2027-webinar-2027-01-24")!.lingua, "gb", "O calendário inglês tem uma bandeira válida ao abrir janeiro");
 for (const url of ["https://zoom.us.example.test/j/123", "https://zoom.us/", "javascript:alert(1)", "https://forum.icligo.com/c/eventos-online/exemplo"]) {
   assert.equal(complementarCalendarioSara(demo, [{ ...zoomDireto, url }], { mes: "2027-01" }).filter(a => diaDoAcontecimento(a) === "2027-01-04").length, 3, "Um link genérico não é um acesso Zoom");

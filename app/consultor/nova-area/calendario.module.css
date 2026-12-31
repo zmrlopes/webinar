@@ -70,6 +70,7 @@
 .dialogo a { margin-top: 12px; }
 .fechar { display: block; margin-left: auto !important; padding: 0 7px; background: transparent; color: #6b6a63; border: none; font-size: 26px; cursor: pointer; }
 .tipoDetalhes { display: flex; align-items: center; gap: 8px; color: var(--cor-evento); font-size: 12px; font-weight: 650; }
+.tipoDetalhes .logoCategoria[src="/tropa-elite-logo.png"] { width: 60px; height: 60px; }
 .acoes { display: grid; gap: 12px; margin-top: 20px; }
 .acoes .botaoAcao { width: 100%; justify-content: center; margin: 0; text-align: center; }
 .acoes[data-categoria=icligo] .botaoAcao { background: #f0603f; border-color: #f0603f; color: #fff; }

@@ -238,6 +238,8 @@ try {
     assert(await avaliar("document.querySelector('dialog[aria-labelledby=\"titulo-notificacao\"][open]').matches(':modal')"));
     assert.equal(await avaliar("document.querySelector('dialog[open] input[type=checkbox]').checked"), false);
     await esperar(() => avaliar("!!document.querySelector('dialog[open] [data-zoom-proprio=true] img[src=\"/tropa-elite-logo.png\"]')"), "O pop-up da nova formação deve mostrar o detalhe e o logótipo.");
+    assert.equal(await avaliar("Math.round(document.querySelector('dialog[open] [data-zoom-proprio=true] img').getBoundingClientRect().width)"), 60, "O logótipo aparece em destaque no pop-up");
+    await writeFile(join(tmpdir(), "popup-formacao-logotipo.png"), Buffer.from((await cdp("Page.captureScreenshot")).data, "base64"));
     assert.equal(await avaliar("document.querySelectorAll('dialog[open]').length"), 1, "A novidade não deve abrir um calendário completo por trás");
     assert.equal(avisoNovo.lidoEm, null); assert.equal(informativas[2].lidoEm, null);
     await confirmarLeitura();

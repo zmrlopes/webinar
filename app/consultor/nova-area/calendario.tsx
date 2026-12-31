@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { diaDoAcontecimento, diaEmPortugal, diasDoMes, logoDoAcontecimento, mudarMes, NOMES_CATEGORIAS, type AcontecimentoCalendario, type CategoriaAcontecimento } from "@/lib/calendario-consultor";
+import { diaDoAcontecimento, diaEmPortugal, diasDoMes, logoDoAcontecimento, logoNoDetalhe, mudarMes, NOMES_CATEGORIAS, type AcontecimentoCalendario, type CategoriaAcontecimento } from "@/lib/calendario-consultor";
 import estilos from "./nova-area.module.css";
 import s from "./calendario.module.css";
 import { EventoForm } from "../evento-form";
@@ -13,8 +13,8 @@ import { temDashboard2027 } from "@/lib/dashboard-tp-2027";
 
 const CATEGORIAS = Object.keys(NOMES_CATEGORIAS) as CategoriaAcontecimento[];
 const DIAS_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
-function MarcaAcontecimento(a: Pick<AcontecimentoCalendario, "categoria" | "criadaPeloAdmin" | "zoomProprio">) {
-  const logo = logoDoAcontecimento(a);
+function MarcaAcontecimento({ noDetalhe, ...a }: Pick<AcontecimentoCalendario, "categoria" | "criadaPeloAdmin" | "zoomProprio"> & { noDetalhe?: boolean }) {
+  const logo = noDetalhe ? logoNoDetalhe(a) : logoDoAcontecimento(a);
   return <span className={s.marcaEvento}>
     {logo ? <img className={s.logoCategoria} src={logo} alt="" width={32} height={32} /> : <span className={s.ponto} aria-hidden="true" />}
   </span>;
@@ -224,7 +224,7 @@ export function CalendarioConsultor({ email, nome, compacto = false, simplificad
   function detalhes() {
     return selecionado && <div>
       {!apenasDetalhes && <button type="button" className={s.fechar} onClick={() => setSelecionado(null)} aria-label="Fechar detalhes">×</button>}
-      <span className={s.tipoDetalhes} data-categoria={selecionado.categoria} data-criado-pelo-admin={selecionado.criadaPeloAdmin} data-zoom-proprio={selecionado.zoomProprio}><MarcaAcontecimento categoria={selecionado.categoria} criadaPeloAdmin={selecionado.criadaPeloAdmin} zoomProprio={selecionado.zoomProprio} />{NOMES_CATEGORIAS[selecionado.categoria]}</span>
+      <span className={s.tipoDetalhes} data-categoria={selecionado.categoria} data-criado-pelo-admin={selecionado.criadaPeloAdmin} data-zoom-proprio={selecionado.zoomProprio}><MarcaAcontecimento noDetalhe categoria={selecionado.categoria} criadaPeloAdmin={selecionado.criadaPeloAdmin} zoomProprio={selecionado.zoomProprio} />{NOMES_CATEGORIAS[selecionado.categoria]}</span>
       {!apenasDetalhes && <h2 id={compacto ? "titulo-acontecimento-inicio" : "titulo-acontecimento"}>{selecionado.titulo}</h2>}
       <p>{selecionado.diaFim ? intervalo(selecionado) : dataLonga(diaDoAcontecimento(selecionado))}</p>
       <p><strong>{horario(selecionado)}</strong>{!selecionado.diaInteiro && " · Hora de Portugal"}</p>

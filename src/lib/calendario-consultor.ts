@@ -48,6 +48,11 @@ export function logoDoAcontecimento(a: Pick<AcontecimentoCalendario, "categoria"
   return null;
 }
 
+/** No pop-up, todas as formações da equipa levam o nosso logótipo. Só as sessões sincronizadas trazem `criadaPeloAdmin` a falso. */
+export function logoNoDetalhe(a: Pick<AcontecimentoCalendario, "categoria" | "criadaPeloAdmin" | "zoomProprio">): string | null {
+  return logoDoAcontecimento(a) ?? (a.categoria === "formacao" && a.criadaPeloAdmin === undefined ? "/tropa-elite-logo.png" : null);
+}
+
 export function temAcessoZoomCalendario(a: AcontecimentoCalendario): boolean {
   if (a.temAcessoZoom === true) return true;
   try {

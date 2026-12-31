@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 31/12/2026, o pop-up/detalhe de uma formação da equipa mostra sempre o
+logótipo da Tropa de Elite, em destaque: Zoom próprio, criadas no admin e formações internas
+do calendário (`logoNoDetalhe`). Sessões sincronizadas do Patrick e iCliGo não mudam.
+
 Por indicação de 31/12/2026, `/admin/calendario` mostra o calendário da equipa em grelha
 mensal; clicar numa atividade permite retirá-la (só essa data ou também as seguintes com o
 mesmo nome) ou editá-la, com Anular e lista “Retiradas” para repor. Por confirmação do
