@@ -18,11 +18,16 @@ const VAZIO = {
 
 export async function CoreRankPainel({ vista, ano }: { vista?: string; ano?: number }): Promise<React.JSX.Element> {
   const [dados, grupo] = await Promise.all([lerConfig<DadosCoreRank>(ano ? chaveArquivoAno(ano, "core_rank") : "core_rank"), lerConfig<DadosCoreDiretos>("core_rank_grupo")]);
+  if (dados?.emPausa) return <div style={VAZIO}>
+    O Core Rank com as regras de 2026 terminou. Os resultados continuam no ano 2026, em cima.{" "}
+    <Link href="/admin/core-rank-acompanhamento" style={{ color: "#4b5320", fontWeight: 600 }}>Acompanhamento do novo Core Rank →</Link>
+  </div>;
+  const parAno = ano ? `&ano=${ano}` : "";
   const mostrarGrupo = vista === "grupo" || (vista !== "diretos" && !!grupo);
   return <>
     <nav aria-label="Vista do Core Rank" style={{ display: "flex", gap: 20, flexWrap: "wrap", marginBottom: "1.25rem" }}>
-      <Link href="/admin/dashboard-negocio?aba=core-rank&vista=grupo" aria-current={mostrarGrupo ? "page" : undefined} style={{ color: "#4b5320", fontWeight: mostrarGrupo ? 700 : 400 }}>Grupo Core Rank</Link>
-      <Link href="/admin/dashboard-negocio?aba=core-rank&vista=diretos" aria-current={!mostrarGrupo ? "page" : undefined} style={{ color: "#4b5320", fontWeight: !mostrarGrupo ? 700 : 400 }}>Os nossos diretos</Link>
+      <Link href={`/admin/dashboard-negocio?aba=core-rank&vista=grupo${parAno}`} aria-current={mostrarGrupo ? "page" : undefined} style={{ color: "#4b5320", fontWeight: mostrarGrupo ? 700 : 400 }}>Grupo Core Rank</Link>
+      <Link href={`/admin/dashboard-negocio?aba=core-rank&vista=diretos${parAno}`} aria-current={!mostrarGrupo ? "page" : undefined} style={{ color: "#4b5320", fontWeight: !mostrarGrupo ? 700 : 400 }}>Os nossos diretos</Link>
     </nav>
     {mostrarGrupo ? grupo ? <CoreRankDiretosCliente key="grupo" dados={grupo} /> : <p className="dn-nota">Ainda não há uma lista de membros do grupo confirmada.</p> : <CoreRankDiretosPainel />}
     <details open={!!ano} style={{ marginTop: "2rem" }}>

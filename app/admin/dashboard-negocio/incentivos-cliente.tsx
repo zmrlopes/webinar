@@ -5,6 +5,8 @@ import { anoDoTexto } from "@/lib/dashboard-ano";
 import { DashboardEstilos } from "./estilos";
 
 export interface DadosIncentivos {
+  /** Ano aberto sem incentivos definidos: não se calcula nem se mostra corrida. */
+  emPausa?: boolean;
   escaloes: Record<string, [number, number]>;
   junior: number;
   ate: string;

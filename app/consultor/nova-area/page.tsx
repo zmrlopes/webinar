@@ -27,7 +27,8 @@ import { ComunicadosSeccao } from "./comunicados";
 import { TestemunhosNovaArea } from "./testemunhos";
 import { AssistenteEquipa } from "./assistente";
 import { CalculadorasNovaArea } from "./calculadoras";
-import { CoreRankNovaArea } from "./core-rank";
+import { CoreRankNovaArea, CoreRankTerminado } from "./core-rank";
+import { coreAntigoTerminado } from "@/lib/core-rank";
 import { ReservasNovaArea } from "./reservas";
 import { DestinoDiaNovaArea } from "./destino-dia";
 import type { DadosReserva } from "@/lib/reservas";
@@ -400,7 +401,7 @@ export default function NovaAreaConsultor() {
                 </GrupoMenu>
                 <GrupoMenu titulo="Gestão do negócio" ativo={seccao === "core-rank" || seccao === "calculadoras" || seccao === "negocio"}>
                   <button type="button" className={seccao === "negocio" ? estilos.navAtivo : estilos.navItem} onClick={() => {setVistaNegocio("mapas"); setPedidoNegocio(n => n + 1); abrirSeccao("negocio");}} aria-current={seccao === "negocio" ? "page" : undefined} aria-controls="conteudo-nova-area">Estatísticas e projeções</button>
-                  <button type="button" className={seccao === "core-rank" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("core-rank")} aria-current={seccao === "core-rank" ? "page" : undefined} aria-controls="conteudo-nova-area">Core Rank</button>
+                  {!coreAntigoTerminado() && <button type="button" className={seccao === "core-rank" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("core-rank")} aria-current={seccao === "core-rank" ? "page" : undefined} aria-controls="conteudo-nova-area">Core Rank</button>}
                   <button type="button" className={seccao === "calculadoras" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("calculadoras")} aria-current={seccao === "calculadoras" ? "page" : undefined} aria-controls="conteudo-nova-area">Calculadoras</button>
                 </GrupoMenu>
               </GrupoMenu>
@@ -450,7 +451,7 @@ export default function NovaAreaConsultor() {
             {seccao === "operadores" && <OperadoresNovaArea key={ehContaTeste ? pedidoPesquisa : undefined} email={email} consultaInicial={ehContaTeste ? destinoPesquisa?.consulta : undefined} />}
             {seccao === "orcamentos" && <PedidosOrcamentoNovaArea email={email} />}
             {seccao === "propostas" && <PropostaNovaArea email={email} abrirPlanner={() => abrirSeccao("travel-planner")} />}
-            {coreAberto && <div hidden={seccao !== "core-rank"}>{ehContaTeste ? <CoreRankDia key={`core-dia:${email}`} email={email} abrir={abrirSeccao} abrirArquivo={abrirRelatoriosCore} historico2026={<CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} somenteLeitura />} /> : <CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} />}</div>}
+            {coreAberto && <div hidden={seccao !== "core-rank"}>{ehContaTeste ? <CoreRankDia key={`core-dia:${email}`} email={email} abrir={abrirSeccao} abrirArquivo={abrirRelatoriosCore} historico2026={<CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} somenteLeitura />} /> : coreAntigoTerminado() ? <CoreRankTerminado email={email} nome={dados.nome} /> : <CoreRankNovaArea email={email} nome={dados.nome} abrirRelatorios={abrirRelatoriosCore} />}</div>}
             {ehContaTeste && seccao === "core-rank" && <EquipaCoreRank key={`equipa:${email}`} email={email} />}
             {seccao === "mentor-checklist" && <><IntegracoesMentor key={email} email={email} />{!ehContaTeste && <ChecklistMentor email={email} excluirPiloto />}</>}
             {!ehContaTeste && informacoes?.acessoCore && (seccao === "mentor-checklist" || seccao === "core-rank") && <details className={dashboard2027.acompanhamentoAscendente}><summary>Acompanhar Core Rank · conta de teste</summary><AcompanhamentoCoreRank key={email} email={email} /></details>}

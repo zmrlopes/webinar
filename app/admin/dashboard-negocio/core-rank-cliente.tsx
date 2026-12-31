@@ -11,6 +11,8 @@ import { DashboardEstilos } from "./estilos";
  * aqui em trimestres; nunca vivem no código, porque o repositório é público.
  */
 export interface DadosCoreRank {
+  /** As regras de 2026 terminaram: o ano novo já não se calcula por elas. */
+  emPausa?: boolean;
   ate: string;
   meses: string[];
   /** true se o último mês ainda está a decorrer. */

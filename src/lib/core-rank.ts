@@ -42,6 +42,8 @@ export function semanaCore(data: string): string {
 export function diasEntre(inicio: string, fim: string): string[] {
   const dias: string[] = []; for (let d = inicio; d <= fim; d = somarDias(d, 1)) dias.push(d); return dias;
 }
+/** O desafio de 2026 sai da área dos TPs depois do dia de tolerância para registar 31/12. */
+export const coreAntigoTerminado = (hoje = dataLisboa()): boolean => hoje > "2027-01-01";
 export const DIAS_CORE = diasEntre(INICIO_CORE, FIM_CORE);
 /** A semana só fecha depois da tolerância do seu último dia do desafio. */
 export function semanasFechadasCore(hoje = dataLisboa()): string[] {

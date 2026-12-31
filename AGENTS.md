@@ -15,7 +15,12 @@ completo, arquiva Mapas, Linha direta, Incentivos e Core-rank em `ano_<ano>_<sep
 depois abre o ano, numa única transação. Recolha incompleta mantém o ano anterior. O histórico
 mensal nunca se apaga; os anos arquivados abrem com `?ano=`. As projeções partem do último ano
 completo e usam o objetivo por omissão. Não voltar a escrever anos fixos nestes separadores.
-Os incentivos do ano novo mantêm as metas anuais; prémios e escalões mensais começam vazios.
+Por indicação seguinte, os incentivos e o Core Rank com as regras de 2026 não continuam:
+o ano novo abre-os em pausa (`emPausa`), só com o arquivo, até haver incentivos novos. Na área
+dos TPs, o Core Rank antigo sai do menu a 02/01/2027 (`coreAntigoTerminado`; dia 1 ainda aceita
+o registo de 31/12) e a ligação direta mostra só o histórico próprio, em leitura. Substitui-o o
+Core Rank da Sara, que ainda guarda só a conta de teste e exige dados e permissões por TP
+antes de abrir. Não apagar registos nem relatórios.
 Correr `npx tsx scripts/testes-dashboard-ano.ts`.
 
 Por indicação de 31/12/2026, o pop-up/detalhe de uma formação da equipa mostra sempre o

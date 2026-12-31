@@ -65,8 +65,8 @@ assert.equal(m.metrics.faturacao!.ytd_atual, 9); assert.equal(m.metrics.faturaca
 assert.deepEqual(m.metrics.faturacao!.monthly_recent["2024"], doze(5), "O histórico mensal mantém-se");
 assert.equal(m.pat_linhas[0]!.p, 1000 + (240 - 227) + 9); assert.equal(m.pat_linhas[0]!.aAnterior, 240); assert.equal(m.pat_ate, "3 de Janeiro de 2027");
 assert.deepEqual(r.novos.linha_direta!.anos.map((a) => a.ano), [2025, 2026, 2027]); assert(r.novos.linha_direta!.hist.every((h) => h.v.length === 3));
-assert.deepEqual(r.novos.incentivos!.linhas, []); assert.equal(r.novos.incentivos!.metaFat, 250); assert.equal(anoDoTexto(r.novos.incentivos!.ate), 2027);
-assert.deepEqual(r.novos.core_rank!.consultores.find((c) => c.u === "ana")!.v, [30]);
+assert.deepEqual(r.novos.incentivos!.linhas, []); assert(r.novos.incentivos!.emPausa); assert(!fechado.incentivos!.emPausa); assert.equal(anoDoTexto(fechado.incentivos!.ate), 2026);
+assert(r.novos.core_rank!.emPausa); assert(!fechado.core_rank!.emPausa); assert.deepEqual(r.novos.core_rank!.consultores, []);
 
 for (const estragar of [(b: typeof bruto) => { delete b["movimentos-mes-2026-12:p0"]; }, (b: typeof bruto) => { b.falhas = { corpo: ["Movimentos mes-2026-12: erro"] }; }, (b: typeof bruto) => { delete b["equipa-mes-2027-01:p0"]; }]) {
   const b = structuredClone(bruto); estragar(b);

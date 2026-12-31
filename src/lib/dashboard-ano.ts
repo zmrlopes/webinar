@@ -68,11 +68,11 @@ export function abrirAno(fechado: EstadoAnual, ano: number): EstadoAnual {
     linha.anos.push({ ano, diretos: 0, geral: 0, eq: 0, pessoais: 0, parcial: true });
     for (const h of linha.hist) h.v = linha.anos.map((_, i) => h.v[i] ?? 0);
   }
-  // As metas mantêm-se; prémios e escalões mensais do ano fechado ficam no arquivo.
-  if (incentivos) Object.assign(incentivos, { linhas: [], escaloes: {}, anualFat: [], anualDir: [] });
+  // Os incentivos e o Core Rank de 2026 não continuam (31/12/2026): ficam no arquivo
+  // e o ano novo abre em pausa, até haver regras novas.
+  if (incentivos) Object.assign(incentivos, { emPausa: true, linhas: [], escaloes: {}, anualFat: [], anualDir: [] });
   if (core) {
-    core.meses = [];
-    for (const c of core.consultores) { c.v = []; c.novos = []; }
+    Object.assign(core, { emPausa: true, meses: [], consultores: [] });
   }
   return { mapas, linha_direta: linha, incentivos, core_rank: core };
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock } from "node:test";
 import ExcelJS from "exceljs";
 import { PDFDocument } from "pdf-lib";
-import { CAMPOS_CORE, DIAS_CORE, TAREFAS_CORE, classificarCore, dataLisboa, diaFechadoCore, diaTesteCore, diasMesCore, formularioVazio, metricasDasTarefas, podeGuardarDia, resumirCore, semanaCore, semanasFechadasCore, validarFormularioCore, type DadosCore, type DiaCore } from "../src/lib/core-rank";
+import { coreAntigoTerminado, CAMPOS_CORE, DIAS_CORE, TAREFAS_CORE, classificarCore, dataLisboa, diaFechadoCore, diaTesteCore, diasMesCore, formularioVazio, metricasDasTarefas, podeGuardarDia, resumirCore, semanaCore, semanasFechadasCore, validarFormularioCore, type DadosCore, type DiaCore } from "../src/lib/core-rank";
 import { FOCO_CORE } from "../src/lib/core-rank-foco";
 import { ErroCore, guardarDiaCore, listarDiasCore, validarTextoRelatorio } from "../src/lib/core-rank-registos";
 import { db, fecharDb } from "../src/lib/db";
@@ -173,4 +173,6 @@ try {
   await assert.rejects(() => guardarDiaCore(emailTeste, dia.nome, "2026-10-11", formularioVazio()), (erro: unknown) => erro instanceof ErroCore && erro.status === 400);
   assert.equal(gravados.size,0); // O prazo é verificado depois de adquirir o bloqueio.
 } finally { mock.timers.reset(); poolGravacao.connect = connectOriginal; await fecharDb(); }
+assert.deepEqual(["2026-12-31", "2027-01-01", "2027-01-02"].map(d => coreAntigoTerminado(d)), [false, false, true]);
+assert(podeGuardarDia("2026-12-31", [], "2027-01-01"), "31/12 ainda se regista no dia seguinte");
 console.log("Core Rank: gravação repetida de progresso, fecho com os últimos dados, proteção de dias fechados e antigos, tarefas semanais, tolerância na hora de Lisboa, calendário, balanço, classificação, relatórios e exportações verificados.");

@@ -254,7 +254,8 @@ export function calcularSeparadores(
   // ------------------------------------------------------------ Incentivos
   const incentivos = atual.incentivos;
   let novosIncentivos: DadosIncentivos | null = null;
-  if (incentivos && equipaCompleta) {
+  if (incentivos?.emPausa) novosIncentivos = incentivos;
+  else if (incentivos && equipaCompleta) {
     const novo: DadosIncentivos = structuredClone(incentivos);
     const nFat = Math.max(incentivos.anualFat.length, 12);
     novo.anualFat = [...doAno.values()]
@@ -292,7 +293,8 @@ export function calcularSeparadores(
   // ------------------------------------------------------------- Core-rank
   const core = atual.core_rank;
   let novoCore: DadosCoreRank | null = null;
-  if (core && equipaCompleta) {
+  if (core?.emPausa) novoCore = core;
+  else if (core && equipaCompleta) {
     const novo: DadosCoreRank = structuredClone(core);
     const existentes = new Set(novo.consultores.map((c) => chaveU(c.u)));
     for (const [u, a] of equipa) {

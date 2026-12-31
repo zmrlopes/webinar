@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CAMPOS_CORE, DIAS_CORE, FIM_CORE, GRUPOS_CORE, INICIO_CORE, META_TPS, META_VENDAS, TAREFAS_CORE, dataLisboa, diaFechadoCore, diaTesteCore, diasCoreConta, diasMesCore, formularioVazio, metricasDasTarefas, podeGuardarDia, resumirCore, semanaCore, somarDias, type DadosCore, type EstadoTarefa, type FormularioCore, type GrupoCore, type MarcaCore } from "@/lib/core-rank";
+import { coreAntigoTerminado, CAMPOS_CORE, DIAS_CORE, FIM_CORE, GRUPOS_CORE, INICIO_CORE, META_TPS, META_VENDAS, TAREFAS_CORE, dataLisboa, diaFechadoCore, diaTesteCore, diasCoreConta, diasMesCore, formularioVazio, metricasDasTarefas, podeGuardarDia, resumirCore, semanaCore, somarDias, type DadosCore, type EstadoTarefa, type FormularioCore, type GrupoCore, type MarcaCore } from "@/lib/core-rank";
 import { FOCO_CORE } from "@/lib/core-rank-foco";
 import css from "./core-rank.module.css";
 
@@ -21,10 +21,20 @@ export function AvisoRelatorioCore({email, aoAbrir}: {email: string; aoAbrir: ()
     return () => {ativo = false;};
   }, [email]);
   const novos = dados?.relatorios.filter(r => !r.lidoEm) ?? [];
-  if (!novos.length) return null;
+  if (!novos.length || coreAntigoTerminado()) return null;
   return <button type="button" className={css.aviso} onClick={aoAbrir}>
     <span aria-hidden="true">▤</span><div><strong>O teu relatório Core Rank está disponível</strong><small>{novos.length === 1 ? "Vê o que fizeste bem, o que podes melhorar e as prioridades da próxima semana." : `Tens ${novos.length} relatórios por ler. Consulta a tua análise semanal.`}</small></div><span aria-hidden="true">→</span>
   </button>;
+}
+
+/** Depois do fim do desafio, só o histórico da própria conta, a pedido. */
+export function CoreRankTerminado({email, nome}: {email: string; nome: string}) {
+  const [aberto, setAberto] = useState(false);
+  return <section aria-label="Core Rank">
+    <h1>Core Rank</h1>
+    <p>O desafio de 2026 terminou. O novo Core Rank está a ser preparado e vai aparecer aqui.</p>
+    <details onToggle={e => setAberto(e.currentTarget.open)}><summary>Ver o meu histórico de 2026</summary>{aberto && <CoreRankNovaArea email={email} nome={nome} somenteLeitura />}</details>
+  </section>;
 }
 
 export function CoreRankNovaArea({email, nome, abrirRelatorios = 0, somenteLeitura = false}: {email: string; nome: string; abrirRelatorios?: number; somenteLeitura?: boolean}) {
