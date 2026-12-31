@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { calcularDashboard } from "@/lib/dashboard-calcular";
 import { gravarConfig, lerConfig } from "@/lib/dashboard-negocio";
+import { anoDosMapas, referenciasAno } from "@/lib/dashboard-ano";
 import { CAMPANHA_BF, periodoBF } from "@/lib/blackfriday";
 import { configuracaoBF } from "@/lib/blackfriday-servidor";
 import type { DadosCoreDiretos } from "@/lib/core-rank-diretos";
@@ -35,12 +36,15 @@ export const maxDuration = 300;
  */
 async function plano(): Promise<{ hoje: string; periodos: Periodo[]; anosReservas: number[] }> {
   const hoje = hojeLisboa();
-  const mapas = await lerConfig<{ ytd_through_idx?: number }>("mapas");
+  const mapas = await lerConfig<{ ytd_through_idx?: number; years_recent: number[] }>("mapas");
   // O último mês que o dashboard já tem pode ter ficado a meio: volta a pedir-se.
   const primeiroMes = (mapas?.ytd_through_idx ?? Number(hoje.slice(5, 7)) - 1) + 1;
+  // Num ano novo pede-se também o que falta para fechar o anterior.
+  const referencias = referenciasAno(mapas ? anoDosMapas(mapas) : null, hoje);
   const reservas = await lerConfig<DadosReservasMedias>("reservas_medias");
   const anosReservas = anosReservasAPedir(reservas, Number(hoje.slice(0, 4)));
-  const periodos = periodosAPedir(hoje, primeiroMes);
+  for (const r of referencias.slice(0, -1)) if (!anosReservas.includes(Number(r.slice(0, 4)))) anosReservas.push(Number(r.slice(0, 4)));
+  const periodos = referencias.flatMap((r, i) => periodosAPedir(r, i === 0 ? primeiroMes : 1));
   periodos.push(...await periodosRecolhaPercursoCore(hoje));
   const grupo = await lerConfig<DadosCoreDiretos>("core_rank_grupo");
   if (grupo?.grupo && grupo.desde <= hoje) periodos.push({ chave: "core-rank-grupo", inicio: grupo.desde, fim: grupo.ate < hoje ? grupo.ate : hoje });

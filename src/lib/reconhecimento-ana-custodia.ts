@@ -5,8 +5,8 @@ export async function reconhecimentoAnaCustodia() {
   const email = "apensarnaproxima@gmail.com";
   const [perfil, configs, reservas, equipa] = await Promise.all([
     db().query("select nome,nivel,data_registo,atualizado_em from equipa_afiliados where lower(trim(email))=$1", [email]),
-    db().query("select valor,atualizado_em from dashboard_config where chave='mapas'"),
-    db().query("select corpo,recebido_em from dashboard_bruto where chave='reservas-2026'"),
+    db().query("select valor,atualizado_em from dashboard_config where chave in ('ano_2026_mapas','mapas') order by chave limit 1"),
+    db().query("select corpo from (select 1 as ordem, valor as corpo from dashboard_config where chave='ano_2026_reservas_arvore' union all select 2, corpo from dashboard_bruto where chave='reservas-2026') r order by ordem limit 1"),
     db().query(`with recursive arvore as (
       select email from equipa_afiliados where lower(trim(email))=$1
       union

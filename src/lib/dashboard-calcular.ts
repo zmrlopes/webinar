@@ -1,3 +1,5 @@
+import { abrirAno, anoDosMapas, chaveArquivoAno, normalizarMapas, referenciasAno, SEPARADORES_ANUAIS, type EstadoAnual } from "./dashboard-ano";
+import { db } from "./db";
 import { ehContaPropria, gravarConfig, lerConfig } from "./dashboard-negocio";
 import { lerBruto, type Periodo } from "./dashboard-sincronizar";
 import { calcularAno, juntarAnos, type AnoReservas, type ArvoreReservas, type DadosReservasMedias } from "./reservas-medias";
@@ -87,11 +89,20 @@ function dataPorExtenso(iso: string): string {
   return `${d} de ${MESES_LONGOS[m - 1]} de ${a}`;
 }
 
-export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
-  const bruto = await lerBruto();
-  const plano = bruto["plano"]?.corpo as { hoje: string; periodos: Periodo[] } | undefined;
-  if (!plano) throw new Error("não há dados recolhidos — carrega primeiro no favorito no MyOffice");
-  const { hoje } = plano;
+/** Uma lista só serve se chegaram todas as pessoas que o MyOffice anunciou. */
+function listaCompleta(bruto: Bruto, nome: string, n: number, avisos: string[]): boolean {
+  const esperado = (paginas(bruto, nome)[0] as { list?: { totalElements?: number } } | undefined)?.list?.totalElements;
+  if (esperado !== undefined && n < esperado) avisos.push(`${nome}: chegaram ${n} de ${esperado} pessoas`);
+  return esperado === undefined || n >= esperado;
+}
+
+/**
+ * Recalcula os separadores de um ano até `hoje` (ou até 31 de dezembro, quando
+ * se fecha o ano anterior). Um separador a null fica como estava.
+ */
+export function calcularSeparadores(
+  bruto: Bruto, periodos: Periodo[], atual: EstadoAnual, hoje: string, fecho: boolean,
+): { novos: EstadoAnual; avisos: string[]; resumo: Record<string, unknown>; equipaCompleta: boolean } {
   const [ano, mes, dia] = hoje.split("-").map(Number) as [number, number, number];
   const idx = mes - 1;
   const avisos: string[] = [];
@@ -99,23 +110,20 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
 
   const equipa = afiliados(bruto, "equipa");
   const doAno = afiliados(bruto, `equipa-ano-${ano}`);
-  const meses = plano.periodos.filter((p) => p.chave.startsWith("mes-"));
+  const meses = periodos.filter((p) => p.chave.startsWith(`mes-${ano}-`));
   const porMes = new Map(meses.map((p) => [Number(p.chave.slice(-2)) - 1, afiliados(bruto, `equipa-${p.chave}`)]));
-  const completo = (nome: string, n: number) => {
-    const esperado = (paginas(bruto, nome)[0] as { list?: { totalElements?: number } } | undefined)?.list?.totalElements;
-    if (esperado !== undefined && n < esperado) avisos.push(`${nome}: chegaram ${n} de ${esperado} pessoas`);
-    return esperado === undefined || n >= esperado;
-  };
-  const equipaCompleta = completo("equipa", equipa.size) && completo(`equipa-ano-${ano}`, doAno.size)
-    && meses.every((p) => completo(`equipa-${p.chave}`, porMes.get(Number(p.chave.slice(-2)) - 1)!.size));
+  const equipaCompleta = listaCompleta(bruto, "equipa", equipa.size, avisos)
+    && listaCompleta(bruto, `equipa-ano-${ano}`, doAno.size, avisos)
+    && meses.every((p) => listaCompleta(bruto, `equipa-${p.chave}`, porMes.get(Number(p.chave.slice(-2)) - 1)!.size, avisos));
+  // A lista geral traz as vendas de sempre. Ao fechar um ano contam só as desse ano.
+  const vendasNovo = (a: Afiliado) => fecho ? doAno.get(chaveU(a.user.username))?.stats.sales ?? 0 : a.stats.sales;
 
   // ---------------------------------------------------------------- Mapas
-  const mapas = await lerConfig<DadosMapas>("mapas");
+  const mapas = atual.mapas;
   let novoMapas: DadosMapas | null = null;
   if (!mapas) avisos.push("Mapas: ainda não há snapshot");
-  else if (mapas.years_recent[mapas.years_recent.length - 1] !== ano || !("ytd_2026" in (mapas.metrics.pontos ?? {})) || ano !== 2026) {
-    avisos.push(`Mapas: é preciso fazer a passagem para ${ano} com o Claude`);
-  } else {
+  else if (anoDosMapas(mapas) !== ano) avisos.push(`Mapas: os dados guardados são de ${anoDosMapas(mapas)} e não de ${ano}`);
+  else {
     const anterior = `parcial-${ano - 1}-${String(mes).padStart(2, "0")}`;
     const valores: Record<string, { mes: Map<number, number>; parcial: number } | null> = {};
     let fatOk = true;
@@ -129,7 +137,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
       if (!t || c === null) { avisos.push(`Mapas: faltam os dados de ${MESES[i]}`); fatOk = false; continue; }
       fat.set(i, r2(t.sales)); pts.set(i, r2(t.points)); cons.set(i, t.subscriptions); com.set(i, c);
     }
-    const controlo = plano.periodos.find((p) => p.chave.startsWith("controlo-"));
+    const controlo = periodos.find((p) => p.chave.startsWith(`controlo-${ano}-`));
     if (controlo) {
       const i = Number(controlo.chave.slice(-2)) - 1;
       const t = totais(bruto, `equipa-${controlo.chave}`);
@@ -152,7 +160,6 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
       valores.consultores = { mes: cons, parcial: tp.subscriptions };
       valores.comissoes = { mes: com, parcial: cp };
       const novo: DadosMapas = structuredClone(mapas);
-      const deltas: number[] = [];
       for (const [chave, m] of Object.entries(novo.metrics)) {
         const v = valores[chave];
         if (!v) continue;
@@ -160,25 +167,20 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
         const passado = m.monthly_recent[String(ano - 1)] ?? Array(12).fill(0);
         for (const [i, valor] of v.mes) atual[i] = valor;
         for (let i = idx + 1; i < 12; i++) atual[i] = 0;
-        m.last_month_2026 = atual[idx]!;
-        m.last_month_2025 = v.parcial;
-        m.ytd_2026 = r2(soma(atual.slice(0, idx + 1)));
-        m.ytd_2025 = r2(soma(passado.slice(0, idx)) + v.parcial);
-        m.delta_pct = m.ytd_2025 > 0 ? r2((m.ytd_2026 / m.ytd_2025 - 1) * 100) : null;
-        if (m.delta_pct !== null) deltas.push(m.delta_pct);
-      }
-      const fator = r2(1 + soma(deltas) / deltas.length / 100);
-      for (const m of Object.values(novo.metrics)) {
-        m.projection_values = novo.projection_years.map((_, i) => r2(m.ytd_2026 * fator ** i));
+        m.mes_atual = atual[idx]!;
+        m.mes_anterior = v.parcial;
+        m.ytd_atual = r2(soma(atual.slice(0, idx + 1)));
+        m.ytd_anterior = r2(soma(passado.slice(0, idx)) + v.parcial);
+        m.delta_pct = m.ytd_anterior > 0 ? r2((m.ytd_atual / m.ytd_anterior - 1) * 100) : null;
       }
       novo.ytd_through_idx = idx;
       novo.ytd_partial_day = dia;
-      novo.pat_meses_2026 = idx + dia / ultimoDia(ano, mes);
+      novo.pat_meses = idx + dia / ultimoDia(ano, mes);
       novo.pat_ate = dataPorExtenso(hoje);
       // Próximo patamar: os pontos de carreira sobem tanto quanto os pontos do ano.
       if (equipaCompleta) {
         for (const l of novo.pat_linhas) {
-          const a = l.eu ? novo.metrics.pontos!.ytd_2026 : doAno.get(chaveU(l.u)) ? r2(doAno.get(chaveU(l.u))!.stats.points) : null;
+          const a = l.eu ? novo.metrics.pontos!.ytd_atual : doAno.get(chaveU(l.u)) ? r2(doAno.get(chaveU(l.u))!.stats.points) : null;
           if (a === null) { avisos.push(`Próximo patamar: ${l.u} não veio do MyOffice`); continue; }
           l.p = r2(l.p + a - l.a);
           l.a = a;
@@ -188,11 +190,10 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
       }
       novoMapas = novo;
       resumo.mapas = Object.fromEntries(Object.entries(novo.metrics).map(([k, m]) => [k, {
-        mes: `${mapas.metrics[k]?.last_month_2026} → ${m.last_month_2026}`,
-        ano: `${mapas.metrics[k]?.ytd_2026} → ${m.ytd_2026}`,
+        mes: `${mapas.metrics[k]?.mes_atual} → ${m.mes_atual}`,
+        ano: `${mapas.metrics[k]?.ytd_atual} → ${m.ytd_atual}`,
         variacao: `${mapas.metrics[k]?.delta_pct}% → ${m.delta_pct}%`,
       }]));
-      resumo.fator = `${r2(1 + soma(Object.values(mapas.metrics).map((m) => m.delta_pct ?? 0)) / 4 / 100)} → ${fator}`;
     }
   }
 
@@ -201,7 +202,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
   // Quem está «por cima» de cada grupo da Linha direta (v, s) deduz-se das
   // linhas que já lá estão. São contas próprias: nunca entram como diretos
   // nem como consultores (senão os pontos contavam a dobrar).
-  const linha = await lerConfig<DadosLinhaDireta>("linha_direta");
+  const linha = atual.linha_direta;
   const raizes = new Map<string, string>();
   for (const l of linha?.linhas ?? []) {
     const up = chaveU(equipa.get(chaveU(l.u))?.upline?.username);
@@ -219,22 +220,25 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
       const temPontos = [...porMes.values()].some((m) => (m.get(u)?.stats.points ?? 0) > 0);
       if (temPontos) novo.linhas.push({ u: a.user.username, n: a.user.name, c, m: [] });
     }
+    const iAno = novo.anos.findIndex((a) => a.ano === ano);
     novo.meses = MESES.slice(0, idx + 1);
     novo.geral = Array.from({ length: idx + 1 }, (_, i) => novoMapas!.metrics.pontos!.monthly_recent[String(ano)]![i]!);
     for (const l of novo.linhas) {
       l.m = Array.from({ length: idx + 1 }, (_, i) => l.m[i] ?? 0);
       for (const [i, m] of porMes) l.m[i] = r2(m.get(chaveU(l.u))?.stats.points ?? 0);
       const h = novo.hist.find((x) => chaveU(x.u) === chaveU(l.u));
-      if (h) h.v[4] = r2(soma(l.m));
-      else novo.hist.push({ u: l.u, n: l.n, v: [0, 0, 0, 0, r2(soma(l.m))] });
+      const total = r2(soma(l.m));
+      if (h) h.v[iAno] = total;
+      else novo.hist.push({ u: l.u, n: l.n, v: novo.anos.map((_, i) => (i === iAno ? total : 0)) });
     }
     const anoAtual = novo.anos.find((a) => a.ano === ano);
     if (anoAtual) {
-      anoAtual.geral = novoMapas.metrics.pontos!.ytd_2026;
+      anoAtual.geral = novoMapas.metrics.pontos!.ytd_atual;
       anoAtual.eq = r2(soma(novo.linhas.map((l) => soma(l.m))));
       anoAtual.pessoais = r2(anoAtual.geral - anoAtual.eq);
-      anoAtual.parcial = true;
-      anoAtual.diretos = [...equipa.values()].filter((a) => raizes.has(chaveU(a.upline?.username)) && !propria(a)).length;
+      anoAtual.parcial = !fecho;
+      anoAtual.diretos = [...equipa.values()].filter((a) => raizes.has(chaveU(a.upline?.username)) && !propria(a)
+        && (a.user.creationDate ?? "").slice(0, 10) <= hoje).length;
     }
     novo.ate = dataPorExtenso(hoje);
     novaLinha = novo;
@@ -248,7 +252,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
   }
 
   // ------------------------------------------------------------ Incentivos
-  const incentivos = await lerConfig<DadosIncentivos>("incentivos");
+  const incentivos = atual.incentivos;
   let novosIncentivos: DadosIncentivos | null = null;
   if (incentivos && equipaCompleta) {
     const novo: DadosIncentivos = structuredClone(incentivos);
@@ -266,7 +270,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
       if (!quem) continue;
       const r = recrutas.get(up) ?? { d: 0, a: 0, n: quem.user.name, u: quem.user.username };
       r.d++;
-      if (a.stats.sales >= 1000 && a.subscriptionInfo?.subscriptionStatus !== "CANCELED") r.a++;
+      if (vendasNovo(a) >= 1000 && a.subscriptionInfo?.subscriptionStatus !== "CANCELED") r.a++;
       recrutas.set(up, r);
     }
     const nDir = Math.max(incentivos.anualDir.length, 11);
@@ -286,7 +290,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
   }
 
   // ------------------------------------------------------------- Core-rank
-  const core = await lerConfig<DadosCoreRank>("core_rank");
+  const core = atual.core_rank;
   let novoCore: DadosCoreRank | null = null;
   if (core && equipaCompleta) {
     const novo: DadosCoreRank = structuredClone(core);
@@ -301,7 +305,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
       for (const [i, m] of porMes) c.v[i] = r2(m.get(chaveU(c.u))?.stats.sales ?? 0);
       c.novos = [...equipa.values()]
         .filter((a) => chaveU(a.upline?.username) === chaveU(c.u) && a.user.creationDate?.startsWith(String(ano)))
-        .map((a) => ({ u: a.user.username, n: a.user.name, mes: Number(a.user.creationDate.slice(5, 7)) - 1, s: r2(a.stats.sales) }));
+        .map((a) => ({ u: a.user.username, n: a.user.name, mes: Number(a.user.creationDate.slice(5, 7)) - 1, s: r2(vendasNovo(a)) }));
     }
     novo.meses = MESES.slice(0, idx + 1);
     novo.parcial = dia < ultimoDia(ano, mes);
@@ -309,6 +313,74 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
     novoCore = novo;
     resumo.coreRank = { consultores: `${core.consultores.length} → ${novo.consultores.length}` };
   }
+
+  return { novos: { mapas: novoMapas, linha_direta: novaLinha, incentivos: novosIncentivos, core_rank: novoCore }, avisos, resumo, equipaCompleta };
+}
+
+/** Só há passagem de ano com tudo confirmado; senão mantém-se o ano guardado. */
+const tudoCalculado = (atual: EstadoAnual, novos: EstadoAnual) => SEPARADORES_ANUAIS.every((k) => !atual[k] || novos[k]);
+
+/** Fecha e arquiva os anos por fechar e calcula o ano de `hoje`. Sem leituras nem gravações. */
+export function calcularAnos(bruto: Bruto, periodos: Periodo[], guardado: EstadoAnual, hoje: string) {
+  const falhas = Array.isArray(bruto["falhas"]?.corpo) ? (bruto["falhas"].corpo as unknown[]).filter((f): f is string => typeof f === "string") : [];
+  const referencias = referenciasAno(guardado.mapas ? anoDosMapas(guardado.mapas) : null, hoje);
+  const passagem = referencias.length > 1;
+  const arquivos: [number, EstadoAnual][] = [];
+  const avisos: string[] = [];
+  let atual = guardado;
+  for (const referencia of referencias) {
+    const fecho = referencia !== hoje, ano = Number(referencia.slice(0, 4));
+    const r = calcularSeparadores(bruto, periodos, atual, referencia, fecho);
+    avisos.push(...r.avisos);
+    const falhou = falhas.some((f) => new RegExp(`^(Equipa|Movimentos) (mes|ano|parcial)-`).test(f));
+    if (passagem && (!tudoCalculado(atual, r.novos) || falhou)) {
+      avisos.push(`Passagem de ano: a recolha de ${ano} veio incompleta. Mantêm-se os dados de ${referencias[0]!.slice(0, 4)}; volta a atualizar.`);
+      const vazio: EstadoAnual = { mapas: null, linha_direta: null, incentivos: null, core_rank: null };
+      return { novos: vazio, arquivos: [], avisos, resumo: r.resumo, equipaCompleta: r.equipaCompleta };
+    }
+    if (!fecho) return { novos: r.novos, arquivos, avisos, resumo: r.resumo, equipaCompleta: r.equipaCompleta };
+    arquivos.push([ano, r.novos]);
+    atual = abrirAno(r.novos, ano + 1);
+  }
+  throw new Error("não foi possível determinar o ano a calcular");
+}
+
+/** Grava tudo ou nada: um ano nunca fica aberto num separador e por fechar noutro. */
+async function gravarSnapshots(gravacoes: [string, unknown][], arquivos: [string, unknown][]): Promise<void> {
+  const client = await db().connect();
+  try {
+    await client.query("begin");
+    for (const [chave, valor] of arquivos) {
+      await client.query("insert into dashboard_config (chave, valor, atualizado_em) values ($1, $2, now()) on conflict (chave) do nothing", [chave, JSON.stringify(valor)]);
+    }
+    for (const [chave, valor] of gravacoes) {
+      await client.query(`insert into dashboard_config (chave, valor, atualizado_em)
+        select 'anterior_' || chave, valor, now() from dashboard_config where chave = $1
+        on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()`, [chave]);
+      await client.query(`insert into dashboard_config (chave, valor, atualizado_em) values ($1, $2, now())
+        on conflict (chave) do update set valor = excluded.valor, atualizado_em = now()`, [chave, JSON.stringify(valor)]);
+    }
+    await client.query("commit");
+  } catch (erro) {
+    await client.query("rollback");
+    throw erro;
+  } finally { client.release(); }
+}
+
+export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
+  const bruto = await lerBruto();
+  const plano = bruto["plano"]?.corpo as { hoje: string; periodos: Periodo[] } | undefined;
+  if (!plano) throw new Error("não há dados recolhidos — carrega primeiro no favorito no MyOffice");
+  const { hoje } = plano;
+  const guardado: EstadoAnual = {
+    mapas: normalizarMapas(await lerConfig("mapas")),
+    linha_direta: await lerConfig<DadosLinhaDireta>("linha_direta"),
+    incentivos: await lerConfig<DadosIncentivos>("incentivos"),
+    core_rank: await lerConfig<DadosCoreRank>("core_rank"),
+  };
+  const { novos, arquivos, avisos, resumo, equipaCompleta } = calcularAnos(bruto, plano.periodos, guardado, hoje);
+  if (arquivos.length) resumo.anosFechados = arquivos.map(([ano]) => ano);
+  const equipa = afiliados(bruto, "equipa");
 
   const grupoCore = await lerConfig<DadosCoreDiretos>("core_rank_grupo");
   let atualizacaoGrupo = null;
@@ -370,18 +442,12 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
   else if (hoje >= configBF.inicio) avisos.push("Top 10 Black Friday: recolha incompleta; mantém-se o último ranking confirmado.");
 
   if (gravar) {
-    const gravacoes: [string, unknown, unknown][] = [
-      ["mapas", mapas, novoMapas],
-      ["linha_direta", linha, novaLinha],
-      ["incentivos", incentivos, novosIncentivos],
-      ["core_rank", core, novoCore],
-      ["reservas_medias", reservas, novasReservas],
-    ];
-    for (const [chave, antes, depois] of gravacoes) {
-      if (!depois) continue;
-      await gravarConfig(`anterior_${chave}`, antes);
-      await gravarConfig(chave, depois);
-    }
+    const gravacoes: [string, unknown][] = SEPARADORES_ANUAIS.flatMap((k): [string, unknown][] => novos[k] ? [[k, novos[k]]] : []);
+    if (novasReservas) gravacoes.push(["reservas_medias", novasReservas]);
+    await gravarSnapshots(gravacoes, arquivos.flatMap(([ano, estado]): [string, unknown][] => [
+      ...SEPARADORES_ANUAIS.map((k): [string, unknown] => [chaveArquivoAno(ano, k), estado[k]]),
+      [chaveArquivoAno(ano, "reservas_arvore"), bruto[`reservas-${ano}`]?.corpo ?? null],
+    ].filter(([, v]) => v) as [string, unknown][]));
     if (equipaCompleta && linhasEquipa.length) await importarLinhasEquipa(linhasEquipa);
     if (atualizacaoGrupo && grupoCore && !await guardarAtualizacaoCoreGrupo(grupoCore, atualizacaoGrupo.dados, atualizacaoGrupo.membros)) {
       avisos.push("Grupo Core Rank: a lista mudou durante a atualização. As associações foram preservadas; volta a atualizar os dados.");

@@ -1,3 +1,4 @@
+import { chaveArquivoAno } from "@/lib/dashboard-ano";
 import { lerConfig } from "@/lib/dashboard-negocio";
 import { type DadosLinhaDireta, LinhaDiretaCliente } from "./linha-direta-cliente";
 
@@ -11,8 +12,8 @@ const VAZIO = {
   fontSize: "0.9rem",
 };
 
-export async function LinhaDiretaPainel(): Promise<React.JSX.Element> {
-  const dados = await lerConfig<DadosLinhaDireta>("linha_direta");
+export async function LinhaDiretaPainel({ ano }: { ano?: number }): Promise<React.JSX.Element> {
+  const dados = await lerConfig<DadosLinhaDireta>(ano ? chaveArquivoAno(ano, "linha_direta") : "linha_direta");
   if (!dados) return <div style={VAZIO}>Ainda não há dados da linha direta carregados na base de dados.</div>;
   return <LinhaDiretaCliente dados={dados} />;
 }

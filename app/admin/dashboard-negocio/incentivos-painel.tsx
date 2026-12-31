@@ -1,3 +1,4 @@
+import { chaveArquivoAno } from "@/lib/dashboard-ano";
 import { lerConfig } from "@/lib/dashboard-negocio";
 import { type DadosIncentivos, IncentivosCliente } from "./incentivos-cliente";
 
@@ -11,8 +12,8 @@ const VAZIO = {
   fontSize: "0.9rem",
 };
 
-export async function IncentivosPainel(): Promise<React.JSX.Element> {
-  const dados = await lerConfig<DadosIncentivos>("incentivos");
+export async function IncentivosPainel({ ano }: { ano?: number }): Promise<React.JSX.Element> {
+  const dados = await lerConfig<DadosIncentivos>(ano ? chaveArquivoAno(ano, "incentivos") : "incentivos");
   if (!dados) return <div style={VAZIO}>Ainda não há dados dos incentivos carregados na base de dados.</div>;
   return <IncentivosCliente dados={dados} />;
 }

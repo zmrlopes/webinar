@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { lerConfig } from "@/lib/dashboard-negocio";
+import { anoDosMapas, normalizarMapas, SEPARADORES_ANUAIS, type ObjetivosNegocio } from "@/lib/dashboard-ano";
+import { hojeLisboa } from "@/lib/dashboard-sincronizar";
 import { db } from "@/lib/db";
 import type { DadosEventos, MembroEventos } from "@/lib/eventos-dashboard";
 import { CoreRankPainel } from "./core-rank-painel";
@@ -7,7 +9,6 @@ import { EventosPainel } from "./eventos-painel";
 import { IncentivosPainel } from "./incentivos-painel";
 import { LinhaDiretaPainel } from "./linha-direta-painel";
 import { MapasPainel } from "./mapas-painel";
-import { type DadosMapas } from "./mapas-cliente";
 import { MediasPainel } from "./medias-painel";
 import { ObjetivosCliente } from "./objetivos-cliente";
 import { TrofeusPainel } from "./trofeus-painel";
@@ -35,7 +36,8 @@ async function EventosAuditados(): Promise<React.JSX.Element> {
 }
 
 async function ObjetivosPainel(): Promise<React.JSX.Element> {
-  const dados = await lerConfig<DadosMapas>("mapas");
+  const [valor, objetivos] = await Promise.all([lerConfig("mapas"), lerConfig<ObjetivosNegocio>("objetivos_negocio")]);
+  const dados = normalizarMapas(valor);
   if (!dados)
     return (
       <div
@@ -52,7 +54,37 @@ async function ObjetivosPainel(): Promise<React.JSX.Element> {
         Ainda não há snapshot carregado. Os objetivos usam os mesmos dados dos Mapas.
       </div>
     );
-  return <ObjetivosCliente dados={dados} />;
+  return <ObjetivosCliente dados={dados} objetivos={objetivos ?? {}} anoInicial={Number(hojeLisboa().slice(0, 4))} />;
+}
+
+const CHAVE_ABA: Record<string, (typeof SEPARADORES_ANUAIS)[number]> = {
+  mapas: "mapas", "linha-direta": "linha_direta", incentivos: "incentivos", "core-rank": "core_rank",
+};
+
+/** Aviso de ano por abrir e acesso aos anos já fechados. */
+async function BarraAnos({ aba, ano, anos }: { aba: string; ano?: number; anos: number[] }): Promise<React.JSX.Element | null> {
+  const mapas = await lerConfig<{ years_recent: number[] }>("mapas");
+  const guardado = mapas ? anoDosMapas(mapas) : null, hoje = Number(hojeLisboa().slice(0, 4));
+  const porAbrir = guardado !== null && guardado < hoje;
+  if (!porAbrir && !anos.length) return null;
+  const estilo = (ativo: boolean) => ({ color: "#4b5320", fontWeight: ativo ? 700 : 400, textDecoration: ativo ? "none" : "underline" });
+  return <>
+    {porAbrir && <p role="status" style={{ background: "#f7f8f2", border: "1px solid #d9d9c8", borderRadius: 12, padding: "0.8rem 1rem", color: "#333333", fontSize: "0.9rem" }}>
+      Ainda estás a ver {guardado}. A primeira atualização fecha dezembro de {guardado} com o mês completo, guarda o ano e abre {hoje}. Demora mais do que o habitual.{" "}
+      <Link href="/admin/dashboard-negocio/atualizar" style={{ color: "#4b5320", fontWeight: 600 }}>Atualizar dados →</Link>
+    </p>}
+    {anos.length > 0 && guardado !== null && <nav aria-label="Ano" style={{ display: "flex", gap: 16, marginBottom: "1rem", fontSize: "0.9rem" }}>
+      {anos.map((a) => <Link key={a} href={`/admin/dashboard-negocio?aba=${aba}&ano=${a}`} aria-current={ano === a ? "page" : undefined} style={estilo(ano === a)}>{a}</Link>)}
+      <Link href={`/admin/dashboard-negocio?aba=${aba}`} aria-current={!ano ? "page" : undefined} style={estilo(!ano)}>{guardado}</Link>
+    </nav>}
+  </>;
+}
+
+async function anosArquivados(aba: string | undefined): Promise<number[]> {
+  const chave = CHAVE_ABA[aba ?? ""];
+  if (!chave) return [];
+  const { rows } = await db().query<{ chave: string }>("select chave from dashboard_config where chave ~ $1 order by chave", [`^ano_[0-9]{4}_${chave}$`]);
+  return rows.map((r) => Number(r.chave.slice(4, 8)));
 }
 
 /**
@@ -62,10 +94,12 @@ async function ObjetivosPainel(): Promise<React.JSX.Element> {
 export default async function DashboardNegocio({
   searchParams,
 }: {
-  searchParams: Promise<{ aba?: string; vista?: string }>;
+  searchParams: Promise<{ aba?: string; vista?: string; ano?: string }>;
 }): Promise<React.JSX.Element> {
-  const { aba, vista } = await searchParams;
+  const { aba, vista, ano: anoPedido } = await searchParams;
   const ativa = ABAS.some((a) => a.id === aba) ? aba : "mapas";
+  const anos = await anosArquivados(ativa);
+  const ano = anos.find((a) => String(a) === anoPedido);
 
   return (
     <main className="dn-pagina">
@@ -231,6 +265,7 @@ export default async function DashboardNegocio({
         ))}
       </div>
 
+      <BarraAnos aba={ativa!} ano={ano} anos={anos} />
       {ativa === "trofeus" ? (
         <TrofeusPainel />
       ) : ativa === "eventos" ? (
@@ -238,15 +273,15 @@ export default async function DashboardNegocio({
       ) : ativa === "objetivos" ? (
         <ObjetivosPainel />
       ) : ativa === "linha-direta" ? (
-        <LinhaDiretaPainel />
+        <LinhaDiretaPainel ano={ano} />
       ) : ativa === "incentivos" ? (
-        <IncentivosPainel />
+        <IncentivosPainel ano={ano} />
       ) : ativa === "medias" ? (
         <MediasPainel />
       ) : ativa === "core-rank" ? (
-        <CoreRankPainel vista={vista} />
+        <CoreRankPainel vista={vista} ano={ano} />
       ) : (
-        <MapasPainel />
+        <MapasPainel ano={ano} />
       )}
     </main>
   );

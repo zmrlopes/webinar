@@ -17,12 +17,11 @@ interface Metrica {
   unit: Unidade;
   decimals: number;
   monthly_recent: Record<string, number[]>;
-  ytd_2026: number;
-  ytd_2025: number;
+  ytd_atual: number;
+  ytd_anterior: number;
   delta_pct: number | null;
-  last_month_2026: number;
-  last_month_2025: number;
-  projection_values: number[];
+  mes_atual: number;
+  mes_anterior: number;
 }
 
 export interface DadosMapas {
@@ -35,9 +34,9 @@ export interface DadosMapas {
   com_hist: { a: number; m: (number | null)[]; p: number }[];
   com_outras: Record<string, number[]>;
   pat_escaloes: { n: string; p: number; c: number }[];
-  pat_linhas: { u: string; n: string; lvl: string; p: number; a: number; prox?: string; proxP?: number; eu?: boolean }[];
+  pat_linhas: { u: string; n: string; lvl: string; p: number; a: number; aAnterior?: number; prox?: string; proxP?: number; eu?: boolean }[];
   pat_ate: string;
-  pat_meses_2026: number;
+  pat_meses: number;
 }
 
 /** Anos antigos (mês a mês, null = ainda não havia) dos mapas da folha MAPAS, por métrica. */
@@ -51,7 +50,9 @@ const ICONS: Record<string, string> = {
   consultores:
     '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
 };
-const YEAR_COLOR: Record<number, string> = { 2024: "var(--year-2024)", 2025: "var(--year-2025)", 2026: "var(--year-2026)" };
+/** Da mais clara (ano mais antigo) à mais escura (ano atual). */
+const corDoAno = (anos: number[], ano: number): string => ["var(--ano-atual)", "var(--ano-anterior)"][anos.length - 1 - anos.indexOf(ano)] ?? "var(--ano-antigo)";
+const anoAtualDe = (dados: DadosMapas): number => dados.years_recent[dados.years_recent.length - 1]!;
 const MES_LONGO = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
 function fmt(v: number | null, unit: Unidade, decimals: number): string {
@@ -73,11 +74,16 @@ const r2 = (v: number): number => Math.round(v * 100) / 100;
 
 /** Meses decorridos no snapshot, incluindo a fração do mês em curso. */
 function mesesDecorridos(dados: DadosMapas): number {
-  const diasMes = new Date(2026, dados.ytd_through_idx + 1, 0).getDate();
+  const diasMes = new Date(anoAtualDe(dados), dados.ytd_through_idx + 1, 0).getDate();
   return dados.ytd_through_idx + (dados.ytd_partial_day ? Math.min(dados.ytd_partial_day, diasMes) / diasMes : 1);
 }
 
-export function MapasCliente({ dados, historico }: { dados: DadosMapas; historico: HistoricoMapas }): React.JSX.Element {
+/** As projeções partem do total do último ano completo (ou do ano a terminar). */
+function baseProjecao(dados: DadosMapas, m: Metrica): number {
+  return r2((m.monthly_recent[dados.projection_years[0]!] ?? []).reduce((a, b) => a + b, 0));
+}
+
+export function MapasCliente({ dados, historico, objetivo }: { dados: DadosMapas; historico: HistoricoMapas; objetivo?: number }): React.JSX.Element {
   const LS = "icligo.comissoes.outras.v2";
   const [comMan, setComMan] = useState<Record<string, number>>({});
   const [tooltip, setTooltip] = useState<{ x: number; y: number; html: string } | null>(null);
@@ -104,13 +110,17 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
   const through = dados.ytd_through_idx;
   const mesAtual = meses[through] ?? "";
   const ateDia = dados.ytd_partial_day ? ` (até dia ${dados.ytd_partial_day})` : "";
-  const periodoCurto = `Jan–${mesAtual} 26`;
-  const periodoLongo = `Jan–${mesAtual} 2026`;
+  const ano = anoAtualDe(dados), anoAnt = ano - 1;
+  const intervalo = through === 0 ? mesAtual : `Jan–${mesAtual}`;
+  const periodoCurto = `${intervalo} ${String(ano).slice(2)}`;
+  const periodoLongo = `${intervalo} ${ano}`;
+  const mesAMeio = !!dados.ytd_partial_day && dados.ytd_partial_day < new Date(ano, through + 1, 0).getDate();
 
   const defaultFator = useMemo(() => {
+    if (objetivo) return objetivo;
     const avg = ORDEM.reduce((s, k) => s + (dados.metrics[k]?.delta_pct ?? 0), 0) / ORDEM.length;
     return Math.round((1 + avg / 100) * 100) / 100;
-  }, [dados]);
+  }, [dados, objetivo]);
   const [fatorTexto, setFatorTexto] = useState<string>("");
   useEffect(() => {
     setFatorTexto(String(defaultFator));
@@ -134,27 +144,25 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
     const c = m.comissoes!;
     const base = dados.metrics.comissoes!;
     const adj = (ano: string) => (base.monthly_recent[ano] ?? []).map((v, i) => r2(v + comValor(ano, i)));
-    c.monthly_recent = { ...base.monthly_recent, "2025": adj("2025"), "2026": adj("2026") };
-    const r26 = c.monthly_recent["2026"]!;
-    const r25 = c.monthly_recent["2025"]!;
-    // Outras contas de 2025 no mês em curso: só a parte dos dias já decorridos.
-    const fracMes = dados.ytd_partial_day ? Math.min(1, dados.ytd_partial_day / new Date(2025, through + 1, 0).getDate()) : 1;
-    const parcial25 = r2(base.last_month_2025 + comValor("2025", through) * fracMes);
-    const ytd26 = r2(r26.slice(0, through + 1).reduce((a, b) => a + b, 0));
-    const ytd25 = r2(r25.slice(0, through).reduce((a, b) => a + b, 0) + parcial25);
-    c.ytd_2026 = ytd26;
-    c.ytd_2025 = ytd25;
-    c.delta_pct = ytd25 ? Math.round((ytd26 / ytd25 - 1) * 10000) / 100 : null;
-    c.last_month_2026 = r26[through] ?? 0;
-    c.last_month_2025 = parcial25;
-    c.projection_values = [...base.projection_values];
-    c.projection_values[0] = ytd26;
+    c.monthly_recent = { ...base.monthly_recent, ...Object.fromEntries(Object.keys(base.monthly_recent).filter((a) => a in dados.com_outras).map((a) => [a, adj(a)])) };
+    const rAtual = c.monthly_recent[ano]!;
+    const rAnt = c.monthly_recent[anoAnt]!;
+    // Outras contas do ano anterior no mês em curso: só a parte dos dias já decorridos.
+    const fracMes = dados.ytd_partial_day ? Math.min(1, dados.ytd_partial_day / new Date(anoAnt, through + 1, 0).getDate()) : 1;
+    const parcialAnt = r2(base.mes_anterior + comValor(String(anoAnt), through) * fracMes);
+    const ytdAtual = r2(rAtual.slice(0, through + 1).reduce((a, b) => a + b, 0));
+    const ytdAnt = r2(rAnt.slice(0, through).reduce((a, b) => a + b, 0) + parcialAnt);
+    c.ytd_atual = ytdAtual;
+    c.ytd_anterior = ytdAnt;
+    c.delta_pct = ytdAnt ? Math.round((ytdAtual / ytdAnt - 1) * 10000) / 100 : null;
+    c.mes_atual = rAtual[through] ?? 0;
+    c.mes_anterior = parcialAnt;
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dados, comMan]);
 
   const proj = (key: string, f: number): number[] => {
-    const base = metricas[key]!.projection_values[0] ?? 0;
+    const base = baseProjecao(dados, metricas[key]!);
     const n = dados.projection_years.length;
     const vals = [base];
     for (let i = 1; i < n; i++) vals.push(base * Math.pow(f, i));
@@ -185,14 +193,14 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
               <div className="kpi-label">
                 {m.label} · acumulado {periodoCurto}
               </div>
-              <div className="kpi-value">{fmt(m.ytd_2026, m.unit, m.decimals)}</div>
+              <div className="kpi-value">{fmt(m.ytd_atual, m.unit, m.decimals)}</div>
               <div className={`kpi-delta ${up ? "up" : ""}`}>
-                {m.delta_pct === null ? "—" : `${up ? "▲" : "▼"} ${Math.abs(m.delta_pct)}% vs período homólogo 2025`}
+                {m.delta_pct === null ? "—" : `${up ? "▲" : "▼"} ${Math.abs(m.delta_pct)}% vs período homólogo ${anoAnt}`}
               </div>
               <div className="kpi-sub">
                 {mesAtual}
-                {ateDia}: {fmt(m.last_month_2026, m.unit, m.decimals)} (vs {fmt(m.last_month_2025, m.unit, m.decimals)} nos mesmos
-                dias de 2025)
+                {ateDia}: {fmt(m.mes_atual, m.unit, m.decimals)} (vs {fmt(m.mes_anterior, m.unit, m.decimals)} nos mesmos
+                dias de {anoAnt})
               </div>
             </div>
           );
@@ -203,7 +211,7 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
         <div className="grp">
           {dados.years_recent.map((y) => (
             <span key={y} className="legend-item">
-              <span className="legend-swatch" style={{ background: YEAR_COLOR[y] }} />
+              <span className="legend-swatch" style={{ background: corDoAno(dados.years_recent, y) }} />
               {y}
               {y === dados.years_recent[dados.years_recent.length - 1] ? " (atual)" : ""}
             </span>
@@ -216,9 +224,9 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
       </div>
 
       <div className="section-note" style={{ marginTop: "-6px" }}>
-        <b>{mesAtual} está a meio.</b> A barra do mês em curso mostra só o que já entrou, por isso é normal parecer mais
-        baixa — não é uma queda. O acumulado dos cartões vai de <b>Janeiro a {mesAtual}</b> e é comparado com <b>exatamente
-        os mesmos dias de 2025</b>. Na barra de {mesAtual}, a linha tracejada marca esse mesmo período (dia 1 a{" "}
+        {mesAMeio && <b>{mesAtual} está a meio. </b>}A barra do mês em curso mostra só o que já entrou, por isso é normal parecer mais
+        baixa — não é uma queda. O acumulado dos cartões vai de <b>{through === 0 ? MES_LONGO[0] : `Janeiro a ${mesAtual}`}</b> e é comparado com <b>exatamente
+        os mesmos dias de {anoAnt}</b>. Na barra de {mesAtual}, a linha tracejada marca esse mesmo período (dia 1 a{" "}
         {dados.ytd_partial_day}) no ano anterior — compara diretamente com a barra a decorrer.
       </div>
 
@@ -231,19 +239,19 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
               <div>
                 <h2>{m.label}</h2>
                 <div className="metric-sub">
-                  Média mensal desde 1 de janeiro: <b>{fmtFull(m.ytd_2026 / mesesDecorridos(dados), m.unit, Math.max(2, m.decimals))}</b>
-                  {" "}· até {dados.ytd_partial_day || new Date(2026, through + 1, 0).getDate()}/{through + 1}/2026 (última atualização)
+                  Média mensal desde 1 de janeiro: <b>{fmtFull(m.ytd_atual / mesesDecorridos(dados), m.unit, Math.max(2, m.decimals))}</b>
+                  {" "}· até {dados.ytd_partial_day || new Date(ano, through + 1, 0).getDate()}/{through + 1}/{ano} (última atualização)
                 </div>
                 <div className="metric-sub">
-                  Acumulado {periodoLongo}: {fmtFull(m.ytd_2026, m.unit, m.decimals)} · exatamente o mesmo período em 2025:{" "}
-                  {fmtFull(m.ytd_2025, m.unit, m.decimals)}
+                  Acumulado {periodoLongo}: {fmtFull(m.ytd_atual, m.unit, m.decimals)} · exatamente o mesmo período em {anoAnt}:{" "}
+                  {fmtFull(m.ytd_anterior, m.unit, m.decimals)}
                 </div>
               </div>
               <div className={`growth-chip ${up ? "" : "down"}`}>
                 <span className="gv">
                   {m.delta_pct === null ? "—" : `${up ? "▲" : "▼"} ${Math.abs(m.delta_pct)}%`}
                 </span>
-                <span className="gl">YTD vs 2025</span>
+                <span className="gl">YTD vs {anoAnt}</span>
               </div>
             </div>
             <div className="chart-title">Por mês — {dados.years_recent.join(" / ")}</div>
@@ -256,7 +264,9 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
         Projeções — 5 anos ({dados.projection_years[1]}–{dados.projection_years[dados.projection_years.length - 1]})
       </div>
       <div className="section-note">
-        Por omissão o fator é a <b>média do crescimento das 4 métricas em 2026</b> (vs o mesmo período de 2025). Muda o
+        {objetivo
+          ? <>Partem do total de {dados.projection_years[0]} e, por omissão, usam o <b>objetivo de {dados.projection_years[1]}: crescer {Math.round((objetivo - 1) * 100)}%</b> ao ano.</>
+          : <>Por omissão o fator é a <b>média do crescimento das 4 métricas em {ano}</b> (vs o mesmo período de {anoAnt}).</>}{" "}Muda o
         número para simular outro cenário — os gráficos e os mapas acompanham.
       </div>
       <div className="proj-section">
@@ -270,16 +280,16 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
             value={fatorTexto}
             onChange={(e) => setFatorTexto(e.target.value)}
           />
-          <span className="proj-sim-hint">1 = mantém, 2 = duplica, 3 = triplica… por omissão é a média atual</span>
+          <span className="proj-sim-hint">1 = mantém, 2 = duplica, 3 = triplica… por omissão é {objetivo ? "o objetivo do ano" : "a média atual"}</span>
           <button type="button" onClick={() => setFatorTexto(String(defaultFator))}>
-            Repor média atual
+            {objetivo ? "Repor objetivo" : "Repor média atual"}
           </button>
         </div>
         <div className="legend-row">
           <div className="grp">
             <span className="legend-item">
               <span className="legend-line" />
-              {dados.projection_years[0]} (real, parcial)
+              {dados.projection_years[0]} (real)
             </span>
             <span className="legend-item">
               <span className="legend-line dashed" />
@@ -302,7 +312,7 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
                 </div>
                 <div className={`proj-rate ${fatorPorOmissao ? "" : "sim"}`}>
                   {fatorPorOmissao
-                    ? `≈ ${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%/ano — média do crescimento atual (2026 vs 2025)`
+                    ? `≈ ${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%/ano — ${objetivo ? "objetivo" : `média do crescimento atual (${ano} vs ${anoAnt})`}`
                     : `cenário simulado: ×${fator} ao ano (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%/ano)`}
                 </div>
               </div>
@@ -314,7 +324,7 @@ export function MapasCliente({ dados, historico }: { dados: DadosMapas; historic
       <div className="section-label" style={{ marginTop: 26 }}>
         Próximo patamar — quando lá chegas
       </div>
-      <ProximoPatamar dados={dados} fator={fator} fatorPorOmissao={fatorPorOmissao} />
+      <ProximoPatamar dados={dados} fator={fator} fatorPorOmissao={fatorPorOmissao} rotuloFator={objetivo ? "objetivo do ano" : "crescimento atual"} />
 
       <div className="section-label" style={{ marginTop: 26 }}>
         Mapa de comissões
@@ -360,7 +370,7 @@ function GraficoBarras({
   const years = dados.years_recent;
   const through = dados.ytd_through_idx;
   const comparoAno = (years[years.length - 1] ?? 0) - 1;
-  const comparoValor = m.last_month_2025;
+  const comparoValor = m.mes_anterior;
   let maxV = 0;
   years.forEach((y) => (m.monthly_recent[y] ?? []).forEach((v) => (v > maxV ? (maxV = v) : null)));
   if (comparoValor > maxV) maxV = comparoValor;
@@ -401,7 +411,7 @@ function GraficoBarras({
                     width={barW}
                     height={v > 0 ? Math.max(bh, 1.5) : 1.5}
                     rx={2}
-                    fill={YEAR_COLOR[y]}
+                    fill={corDoAno(years, y)}
                     stroke="rgba(75,83,32,0.30)"
                     strokeWidth={1}
                     opacity={v > 0 ? 1 : 0.25}
@@ -509,7 +519,7 @@ function GraficoProjecao({
             opacity={isReal ? 1 : 0.75}
             style={{ cursor: "pointer" }}
             onMouseMove={(e) =>
-              onHover(e, `<b>${years[i]}</b> (${isReal ? "real, parcial" : "projeção"})<br>${m.label}: ${fmtFull(vals[i] ?? 0, m.unit, m.decimals)}`)
+              onHover(e, `<b>${years[i]}</b> (${isReal ? "real" : "projeção"})<br>${m.label}: ${fmtFull(vals[i] ?? 0, m.unit, m.decimals)}`)
             }
             onMouseLeave={onLeave}
           />
@@ -549,10 +559,12 @@ function ProximoPatamar({
   dados,
   fator,
   fatorPorOmissao,
+  rotuloFator,
 }: {
   dados: DadosMapas;
   fator: number;
   fatorPorOmissao: boolean;
+  rotuloFator: string;
 }): React.JSX.Element {
   const nf = (v: number, d: number) => v.toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = dados.pat_escaloes;
@@ -572,7 +584,9 @@ function ProximoPatamar({
     if (porNome >= 0) iAtual = porNome;
     const prox = l.prox ? { n: l.prox, p: l.proxP ?? 0 } : esc[iAtual + 1] ?? null;
     const base = esc[iAtual] && esc[iAtual]!.p <= l.p ? esc[iAtual]!.p : 0;
-    const ritmo = dados.pat_meses_2026 > 0 ? l.a / dados.pat_meses_2026 : 0;
+    // Com o ano no início, completa com o ano anterior: sempre os últimos 12 meses, sem saltos em janeiro.
+    const ritmo = l.aAnterior !== undefined ? (l.a + l.aAnterior * Math.max(0, 1 - dados.pat_meses / 12)) / 12
+      : dados.pat_meses > 0 ? l.a / dados.pat_meses : 0;
     const falta = prox ? Math.max(0, prox.p - l.p) : 0;
     const meses = prox ? mesesAteMeta(falta, ritmo, fator) : null;
     const mesesLinear = prox && ritmo > 0 ? falta / ritmo : null;
@@ -613,7 +627,7 @@ function ProximoPatamar({
                       {c.quando}
                       <span>
                         ao ritmo de {nf(c.ritmo, 1)} pontos por mês, a crescer {textoFator}
-                        {fatorPorOmissao ? " (crescimento atual)" : " (cenário simulado)"}
+                        {fatorPorOmissao ? ` (${rotuloFator})` : " (cenário simulado)"}
                       </span>
                       {c.quandoLinear && c.quandoLinear !== c.quando && <span>sem crescimento: {c.quandoLinear}</span>}
                     </div>
@@ -645,7 +659,7 @@ function ProximoPatamar({
 
       <div className="events-card">
         <h3>
-          Os consultores ativos com mais pontos <span style={{ fontSize: "11.5px", fontWeight: 500, color: "var(--text-muted)" }}>quanto falta a cada um e quando lá chega, ao ritmo de 2026 a crescer {textoFator}</span>
+          Os consultores ativos com mais pontos <span style={{ fontSize: "11.5px", fontWeight: 500, color: "var(--text-muted)" }}>quanto falta a cada um e quando lá chega, ao ritmo dos últimos 12 meses a crescer {textoFator}</span>
         </h3>
         <div style={{ overflowX: "auto" }}>
           <table className="events-table">
@@ -656,7 +670,7 @@ function ProximoPatamar({
                 <th style={{ textAlign: "right" }}>Pontos</th>
                 <th>Próximo</th>
                 <th style={{ textAlign: "right" }}>Faltam</th>
-                <th style={{ textAlign: "right" }} title="Média mensal de 2026">
+                <th style={{ textAlign: "right" }} title="Média mensal dos últimos 12 meses">
                   Ritmo/mês
                 </th>
                 <th>Previsão</th>
@@ -690,8 +704,8 @@ function ProximoPatamar({
           </table>
         </div>
         <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: "10px 0 0" }}>
-          Escada oficial do plano de carreira. O ritmo é a média mensal de 2026 e cresce mês a mês ao fator de crescimento
-          das projeções ({fatorPorOmissao ? "por omissão, o crescimento atual do negócio" : "cenário simulado"}: ×{fator} ao
+          Escada oficial do plano de carreira. O ritmo é a média mensal dos últimos 12 meses e cresce mês a mês ao fator de crescimento
+          das projeções ({fatorPorOmissao ? `por omissão, ${rotuloFator}` : "cenário simulado"}: ×{fator} ao
           ano); a previsão é quando, a esse ritmo, os pontos em falta ficam feitos. É uma projeção, não uma promessa.
         </p>
       </div>
@@ -716,6 +730,7 @@ function MapaComissoes({
   const nx = (v: number | null) => (v === null || !isFinite(v) ? "—" : v.toLocaleString("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   const pct = (v: number | null) => (v === null || !isFinite(v) ? "—" : Math.round(v * 100) + "%");
 
+  const ano = anoAtualDe(dados), anoAnt = ano - 1;
   const euroPonto = (ano: string): number | null => {
     const c = metricas.comissoes!.monthly_recent[ano];
     const p = dados.metrics.pontos!.monthly_recent[ano];
@@ -729,26 +744,30 @@ function MapaComissoes({
   const viva = (ano: string) => (dados.metrics.comissoes!.monthly_recent[ano] ?? []).map((v, i) => r2(v + comValor(ano, i)));
   const reais: Ano[] = [
     ...dados.com_hist.map((h) => ({ a: h.a, m: h.m as (number | null)[], p: h.p as number | null })),
-    { a: 2025, m: viva("2025"), p: euroPonto("2025") },
-    { a: 2026, m: viva("2026"), p: euroPonto("2026"), curso: true },
+    ...Object.keys(dados.metrics.comissoes!.monthly_recent).map(Number)
+      .filter((a) => !dados.com_hist.some((h) => h.a === a)).sort((a, b) => a - b)
+      .map((a): Ano => ({
+        a, p: euroPonto(String(a)), curso: a === ano,
+        m: viva(String(a)).map((v, i) => (a === ano && i > dados.ytd_through_idx ? null : v)),
+      })),
   ];
 
-  const p25 = dados.metrics.pontos!.monthly_recent["2025"] ?? [];
+  const p25 = dados.metrics.pontos!.monthly_recent[anoAnt] ?? [];
   const t25 = p25.reduce((a, b) => a + b, 0);
   const peso = t25 ? p25.map((v) => v / t25) : p25.map(() => 1 / 12);
   const pontosProj = (() => {
-    const base = metricas.pontos!.projection_values[0] ?? 0;
+    const base = baseProjecao(dados, metricas.pontos!);
     const n = dados.projection_years.length;
     const vals = [base];
     for (let i = 1; i < n; i++) vals.push(base * Math.pow(fator, i));
     return vals;
   })();
   const futuros: Ano[] = [];
-  let epAnterior = euroPonto("2026");
-  dados.projection_years.slice(1).forEach((ano, k) => {
+  let epAnterior = euroPonto(String(dados.projection_years[0]));
+  dados.projection_years.slice(1).forEach((anoProj, k) => {
     const ptsAno = pontosProj[k + 1] ?? 0;
     const mm = peso.map((w) => r2(ptsAno * w * (epAnterior ?? 0)));
-    futuros.push({ a: ano, m: mm, p: epAnterior, pts: ptsAno, proj: true });
+    if (anoProj > ano) futuros.push({ a: anoProj, m: mm, p: epAnterior, pts: ptsAno, proj: true });
     const totalAno = mm.reduce((a, b) => a + (b ?? 0), 0);
     epAnterior = ptsAno ? totalAno / ptsAno : epAnterior;
   });
@@ -756,11 +775,11 @@ function MapaComissoes({
 
   const total = (a: Ano) => a.m.reduce<number>((s, v) => s + (v || 0), 0);
   const cheios = (a: Ano) => a.m.filter((v) => v !== null).length;
-  const media = (a: Ano) => a.a === 2026 ? total(a) / mesesDecorridos(dados) : (cheios(a) ? total(a) / cheios(a) : 0);
+  const media = (a: Ano) => a.curso ? total(a) / mesesDecorridos(dados) : (cheios(a) ? total(a) / cheios(a) : 0);
   const liq = (v: number) => v * (1 - IRS);
-  const ref = anos.filter((a) => a.a >= 2020 && a.a <= 2025);
+  const ref = anos.filter((a) => a.a >= 2020 && a.a <= anoAnt);
   const mediaMes = meses.map((_, i) => ref.reduce<number>((s, a) => s + (a.m[i] || 0), 0) / (ref.length || 1));
-  const mediaAnual = anos.filter((a) => a.a >= 2019 && a.a <= 2024).reduce((s, a) => s + total(a), 0) / 6;
+  const mediaAnual = anos.filter((a) => a.a >= 2019 && a.a < anoAnt).reduce((s, a, _, l) => s + total(a) / l.length, 0);
   const cres = (a: Ano, i: number): number | null => {
     const k = anos.indexOf(a);
     if (k <= 0) return null;
@@ -771,6 +790,8 @@ function MapaComissoes({
   const cresTot = (a: Ano): number | null => {
     const k = anos.indexOf(a);
     if (k <= 0) return null;
+    // Uma projeção não se compara com um ano que ainda vai a meio.
+    if (a.proj && anos[k - 1]!.curso && dados.projection_years[0] !== anos[k - 1]!.a) return null;
     const ant = total(anos[k - 1]!);
     return ant ? (total(a) - ant) / ant : null;
   };
@@ -782,11 +803,11 @@ function MapaComissoes({
     return { b: acB, l: acL };
   });
 
-  const a26 = anos.find((a) => a.a === 2026)!;
-  const a25 = anos.find((a) => a.a === 2025)!;
+  const aAtual = anos.find((a) => a.a === ano)!;
+  const aAnt = anos.find((a) => a.a === anoAnt)!;
   const through = dados.ytd_through_idx;
-  const feitos = a26.m.slice(0, through + 1).reduce<number>((s, v) => s + (v || 0), 0);
-  const mesmo25 = a25.m.slice(0, through).reduce<number>((s, v) => s + (v || 0), 0) + metricas.comissoes!.last_month_2025;
+  const feitos = aAtual.m.slice(0, through + 1).reduce<number>((s, v) => s + (v || 0), 0);
+  const mesmoPeriodo = aAnt.m.slice(0, through).reduce<number>((s, v) => s + (v || 0), 0) + metricas.comissoes!.mes_anterior;
 
   const linhaTot = (nome: string, fn: (a: Ano) => number | null, forte?: boolean) => (
     <tr key={nome} className={forte ? "cm-forte" : undefined}>
@@ -806,21 +827,21 @@ function MapaComissoes({
       <div className="events-summary">
         <div className="es-stat">
           <div className="es-value">{nf(feitos)}</div>
-          <div className="es-label">bruto em 2026, até {dados.ytd_partial_day} de {MES_LONGO[through]}</div>
+          <div className="es-label">bruto em {ano}, até {dados.ytd_partial_day} de {MES_LONGO[through]}</div>
         </div>
         <div className="es-stat">
           <div className="es-value">{nf(liq(feitos))}</div>
           <div className="es-label">líquido, depois dos 25%</div>
         </div>
         <div className="es-stat">
-          <div className="es-value" style={{ color: "var(--good)" }}>
-            +{Math.round((feitos / mesmo25 - 1) * 100)}%
+          <div className="es-value" style={{ color: feitos >= mesmoPeriodo ? "var(--good)" : "var(--bad)" }}>
+            {mesmoPeriodo > 0 ? `${feitos >= mesmoPeriodo ? "+" : ""}${Math.round((feitos / mesmoPeriodo - 1) * 100)}%` : "—"}
           </div>
-          <div className="es-label">face aos mesmos dias de 2025 ({nf(mesmo25)})</div>
+          <div className="es-label">face aos mesmos dias de {anoAnt} ({nf(mesmoPeriodo)})</div>
         </div>
         <div className="es-stat">
-          <div className="es-value">{nf(total(a25))}</div>
-          <div className="es-label">foi o ano de 2025 inteiro</div>
+          <div className="es-value">{nf(total(aAnt))}</div>
+          <div className="es-label">foi o ano de {anoAnt} inteiro</div>
         </div>
       </div>
       <div className="events-card">
@@ -941,7 +962,7 @@ function MapaMetrica({
   const pct = (v: number | null) => (v === null || !isFinite(v) ? "—" : Math.round(v * 100) + "%");
 
   type Ano = { a: number; m: (number | null)[]; curso?: boolean; proj?: boolean };
-  const vivos = dados.years_recent.filter((y) => m.monthly_recent[y]);
+  const vivos = Object.keys(m.monthly_recent).map(Number);
   const reais: Ano[] = [
     ...hist.filter((h) => !vivos.includes(h.a)).map((h) => ({ a: h.a, m: h.m })),
     ...vivos.map((y) => ({
@@ -955,16 +976,16 @@ function MapaMetrica({
   const pesoBase = meses.map((_, i) => ultimoCompleto?.m[i] ?? 0);
   const totBase = pesoBase.reduce((a, b) => a + b, 0);
   const peso = pesoBase.map((v) => (totBase ? v / totBase : 1 / 12));
-  const base = m.projection_values[0] ?? 0;
+  const base = baseProjecao(dados, m);
   const futuros: Ano[] = dados.projection_years.slice(1).map((ano, k) => {
     const totalAno = base * Math.pow(fator, k + 1);
     return { a: ano, m: peso.map((w) => r2(totalAno * w)), proj: true };
-  });
+  }).filter((a) => a.a > anoAtual);
   const anos: Ano[] = reais.concat(futuros);
 
   const total = (a: Ano) => a.m.reduce<number>((s, v) => s + (v || 0), 0);
   const cheios = (a: Ano) => a.m.filter((v) => v !== null).length;
-  const media = (a: Ano) => a.a === 2026 ? total(a) / mesesDecorridos(dados) : (cheios(a) ? total(a) / cheios(a) : 0);
+  const media = (a: Ano) => a.curso ? total(a) / mesesDecorridos(dados) : (cheios(a) ? total(a) / cheios(a) : 0);
   const completos = reais.filter((a) => !a.curso && cheios(a) === 12);
   const mediaMes = meses.map((_, i) => completos.reduce<number>((s, a) => s + (a.m[i] || 0), 0) / (completos.length || 1));
   const mediaAnual = completos.reduce((s, a) => s + total(a), 0) / (completos.length || 1);
@@ -977,6 +998,8 @@ function MapaMetrica({
   const cresTot = (a: Ano): number | null => {
     const k = anos.indexOf(a);
     if (k <= 0) return null;
+    // Uma projeção não se compara com um ano que ainda vai a meio.
+    if (a.proj && anos[k - 1]!.curso && dados.projection_years[0] !== anos[k - 1]!.a) return null;
     const ant = total(anos[k - 1]!);
     return ant ? (total(a) - ant) / ant : null;
   };
@@ -1001,7 +1024,7 @@ function MapaMetrica({
     <>
       <div className="events-summary">
         <div className="es-stat">
-          <div className="es-value">{nf(m.ytd_2026)}</div>
+          <div className="es-value">{nf(m.ytd_atual)}</div>
           <div className="es-label">
             em {anoAtual}, até {dados.ytd_partial_day} de {MES_LONGO[dados.ytd_through_idx]}
           </div>
@@ -1013,7 +1036,7 @@ function MapaMetrica({
               {Math.round(m.delta_pct)}%
             </div>
             <div className="es-label">
-              face aos mesmos dias de {anoAtual - 1} ({nf(m.ytd_2025)})
+              face aos mesmos dias de {anoAtual - 1} ({nf(m.ytd_anterior)})
             </div>
           </div>
         )}
@@ -1130,7 +1153,7 @@ function OutrasContas({
   setComMan: (v: Record<string, number>) => void;
 }): React.JSX.Element {
   const meses = dados.months;
-  const anos = ["2025", "2026"];
+  const anos = [anoAtualDe(dados) - 1, anoAtualDe(dados)].map(String);
   const nf = (v: number) => v.toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const base = (ano: string, i: number) => dados.metrics.comissoes!.monthly_recent[ano]?.[i] ?? 0;
   const tot = (ano: string) => meses.reduce((s, _, i) => s + comValor(ano, i), 0);
@@ -1246,7 +1269,7 @@ function MapasEstilos(): React.JSX.Element {
         --text-primary:#111111; --text-secondary:#6b6f61; --text-muted:#8a8d80;
         --grid:#eeeeee; --axis:#dcded4; --border:rgba(75,83,32,0.22); --border-soft:rgba(75,83,32,0.14);
         --shadow:0 6px 18px rgba(75,83,32,0.14),0 1px 3px rgba(11,11,11,0.06);
-        --year-2024:#bfc7a0; --year-2025:#8e9963; --year-2026:#4b5320; --swatch-ring:rgba(75,83,32,0.35);
+        --ano-antigo:#bfc7a0; --ano-anterior:#8e9963; --ano-atual:#4b5320; --swatch-ring:rgba(75,83,32,0.35);
         --tooltip-bg:#2b2f18; --tooltip-text:#ffffff;
         color:var(--text-primary); font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
       }

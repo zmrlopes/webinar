@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { DashboardEstilos } from "./estilos";
+import type { ObjetivosNegocio } from "@/lib/dashboard-ano";
 import type { DadosMapas } from "./mapas-cliente";
 
 const ORDEM = ["faturacao", "comissoes", "pontos", "consultores"];
@@ -21,50 +22,62 @@ function fmtFull(v: number, unit: "eur" | "num", decimals: number): string {
 }
 
 /**
- * Objetivos: objetivo mensal = real do mesmo mês em 2025 × fator. Cada mês fica
+ * Objetivos: objetivo mensal = real do mesmo mês do ano anterior × crescimento
+ * pretendido. O crescimento de cada ano vem de dashboard_config. Cada mês fica
  * verde se cumpriu, vermelho se ficou abaixo, neutro se ainda não aconteceu.
- * Portado do artefacto, sobre o mesmo snapshot dos Mapas.
  */
-export function ObjetivosCliente({ dados }: { dados: DadosMapas }): React.JSX.Element {
-  const [texto, setTexto] = useState("3");
-  const mult = (() => {
-    const v = parseFloat((texto || "").replace(",", "."));
-    return Number.isFinite(v) && v >= 0 ? v : 3;
-  })();
+export function ObjetivosCliente({ dados, objetivos, anoInicial }: { dados: DadosMapas; objetivos: ObjetivosNegocio; anoInicial: number }): React.JSX.Element {
+  const anoDados = dados.years_recent.at(-1)!;
+  const comBase = (a: number) => !!dados.metrics.faturacao!.monthly_recent[a - 1];
+  const anos = [...new Set([...Object.keys(objetivos).map(Number), anoDados])].filter((a) => comBase(a) && a <= anoDados + 1).sort((a, b) => a - b);
+  const [ano, setAno] = useState(anos.includes(anoInicial) ? anoInicial : anoDados);
+  const [textos, setTextos] = useState<Record<number, string>>({});
+  const definido = Math.round(((objetivos[ano] ?? 1) - 1) * 1000) / 10;
+  const texto = textos[ano] ?? String(definido);
+  const digitado = parseFloat(texto.replace(",", "."));
+  const pctObjetivo = Number.isFinite(digitado) && digitado >= -100 ? digitado : definido;
+  const mult = 1 + pctObjetivo / 100;
+  const anoAnt = ano - 1;
 
-  const through = dados.ytd_through_idx;
-  const lastIdx = dados.ytd_partial_day ? through - 1 : through; // último mês fechado
-  const curIdx = through;
+  // Último mês fechado (-1 = nenhum) e mês em curso do ano escolhido.
+  const through = ano < anoDados ? 11 : ano > anoDados ? -1 : dados.ytd_through_idx;
+  const aMeio = ano === anoDados && dados.ytd_partial_day < new Date(ano, through + 1, 0).getDate();
+  const lastIdx = aMeio ? through - 1 : through;
+  const curIdx = aMeio ? through : -1;
 
   return (
     <div className="viz-root">
       <DashboardEstilos />
-      <div className="section-label">Objetivo do ano</div>
+      <div className="section-label">Objetivo de {ano}: crescer {pctObjetivo.toLocaleString("pt-PT")}%</div>
       <div className="section-note">
-        Define quanto queres crescer face a 2025 (ex.: 3 = triplicar) e o objetivo é repartido por mês seguindo a mesma
-        sazonalidade de 2025 (objetivo do mês = real desse mês em 2025 × fator). Cada mês fica a{" "}
-        <b style={{ color: "var(--good)" }}>verde</b> se atingiste o objetivo, ou a <b style={{ color: "var(--bad)" }}>vermelho</b>{" "}
-        se ficaste abaixo.
+        O objetivo é repartido por mês com a sazonalidade de {anoAnt} (objetivo do mês = real desse mês em {anoAnt} +{" "}
+        {pctObjetivo.toLocaleString("pt-PT")}%). Cada mês fica a <b style={{ color: "var(--good)" }}>verde</b> se atingiste o objetivo, ou a{" "}
+        <b style={{ color: "var(--bad)" }}>vermelho</b> se ficaste abaixo.
       </div>
       <div className="proj-sim">
-        <label htmlFor="dnm-goal">Objetivo de crescimento vs 2025</label>
-        <input id="dnm-goal" type="number" step="0.1" min="0" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <span className="proj-sim-hint">3 = triplicar face a 2025, 2 = duplicar, 1.5 = crescer 50%…</span>
-        <button type="button" onClick={() => setTexto("3")}>
-          Repor 3x
+        {anos.length > 1 && anos.map((a) => (
+          <button key={a} type="button" aria-pressed={a === ano} onClick={() => setAno(a)} style={a === ano ? { background: "var(--brand-700)", color: "#fff" } : undefined}>
+            {a}
+          </button>
+        ))}
+        <label htmlFor="dnm-goal">Crescimento face a {anoAnt} (%)</label>
+        <input id="dnm-goal" type="number" step="5" min="-100" value={texto} onChange={(e) => setTextos({ ...textos, [ano]: e.target.value })} />
+        <span className="proj-sim-hint">muda o número para simular; o objetivo definido mantém-se</span>
+        <button type="button" onClick={() => setTextos({ ...textos, [ano]: String(definido) })}>
+          Repor {definido.toLocaleString("pt-PT")}%
         </button>
       </div>
 
       {ORDEM.map((key) => {
         const m = dados.metrics[key]!;
-        const real2025 = m.monthly_recent["2025"] ?? [];
-        const real2026 = m.monthly_recent["2026"] ?? [];
-        const target = real2025.map((v) => v * mult);
+        const realAnt = m.monthly_recent[anoAnt] ?? [];
+        const realAno = m.monthly_recent[ano] ?? [];
+        const target = realAnt.map((v) => v * mult);
         let ytdTarget = 0,
           ytdReal = 0;
         for (let i = 0; i <= lastIdx; i++) {
           ytdTarget += target[i] ?? 0;
-          ytdReal += real2026[i] ?? 0;
+          ytdReal += realAno[i] ?? 0;
         }
         const ytdPct = ytdTarget > 0 ? (ytdReal / ytdTarget) * 100 : 0;
         const onTrack = ytdReal >= ytdTarget;
@@ -81,18 +94,18 @@ export function ObjetivosCliente({ dados }: { dados: DadosMapas }): React.JSX.El
               <div>
                 <h3>{m.label}</h3>
                 <div className="goal-sub">
-                  Objetivo anual: {fmtFull(annualTarget, m.unit, m.decimals)} (×{mult} vs 2025:{" "}
-                  {fmtFull(real2025.reduce((a, b) => a + b, 0), m.unit, m.decimals)})
+                  Objetivo anual: {fmtFull(annualTarget, m.unit, m.decimals)} ({pctObjetivo >= 0 ? "+" : ""}{pctObjetivo.toLocaleString("pt-PT")}% face a {anoAnt}:{" "}
+                  {fmtFull(realAnt.reduce((a, b) => a + b, 0), m.unit, m.decimals)})
                 </div>
               </div>
-              <div className={`goal-badge ${onTrack ? "good" : "bad"}`}>
+              {lastIdx >= 0 && <div className={`goal-badge ${onTrack ? "good" : "bad"}`}>
                 <span className="gv">
                   {onTrack ? "▲" : "▼"} {ytdPct.toFixed(0)}%
                 </span>
-                <span className="gl">do objetivo cumprido Jan–{dados.months[lastIdx]}</span>
-              </div>
+                <span className="gl">do objetivo cumprido {lastIdx === 0 ? "em" : "Jan–"}{lastIdx === 0 ? " " : ""}{dados.months[lastIdx]}</span>
+              </div>}
             </div>
-            <div className="goal-pace">
+            {lastIdx < 0 ? <p className="goal-sub">Ainda não há meses fechados em {ano}. O ritmo aparece quando janeiro terminar.</p> : <div className="goal-pace">
               <div className="goal-pace-row">
                 <span className="gp-label">
                   Ritmo do objetivo anual, a {dados.months[lastIdx]} ({monthsElapsed} de 12 meses)
@@ -111,16 +124,16 @@ export function ObjetivosCliente({ dados }: { dados: DadosMapas }): React.JSX.El
                   <span className="gp-marker-label">hoje</span>
                 </div>
               </div>
-            </div>
+            </div>}
             <div className="goal-caption">
-              Por mês: real ÷ objetivo desse mês (objetivo = real de 2025 no mesmo mês × {mult}). 100% = cumpriu; abaixo
+              Por mês: real ÷ objetivo desse mês (objetivo = real de {anoAnt} no mesmo mês {pctObjetivo >= 0 ? "+" : ""}{pctObjetivo.toLocaleString("pt-PT")}%). 100% = cumpriu; abaixo
               disso fica vermelho. O mês em curso aparece com <b>*</b> e fica neutro.
             </div>
             <div className="goal-cells">
               {dados.months.map((mo, i) => {
                 const tgt = target[i] ?? 0;
-                const real = real2026[i] ?? 0;
-                const emCurso = i === curIdx && curIdx > lastIdx && dados.ytd_partial_day !== undefined;
+                const real = realAno[i] ?? 0;
+                const emCurso = i === curIdx;
                 const isPending = i > lastIdx && !emCurso;
                 const pct = tgt > 0 ? (real / tgt) * 100 : 0;
                 const status = isPending || emCurso ? "pending" : real >= tgt ? "good" : "bad";

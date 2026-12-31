@@ -79,7 +79,7 @@ export function calcularAno(ano: number, arvore: ArvoreReservas, hoje: string): 
   const fim = `${ano}-12-31`;
   return {
     ano,
-    parcial: hoje < fim,
+    parcial: hoje <= fim,
     ate: hoje < fim ? hoje : fim,
     volume: r2(arvore.raiz.v),
     reservas: nReservas(arvore.raiz.v, arvore.raiz.a),

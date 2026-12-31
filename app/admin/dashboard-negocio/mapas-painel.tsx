@@ -1,5 +1,6 @@
 import { lerConfig } from "@/lib/dashboard-negocio";
-import { type DadosMapas, type HistoricoMapas, MapasCliente } from "./mapas-cliente";
+import { chaveArquivoAno, normalizarMapas, type ObjetivosNegocio } from "@/lib/dashboard-ano";
+import { type HistoricoMapas, MapasCliente } from "./mapas-cliente";
 
 /**
  * Servidor: lê o snapshot dos Mapas de dashboard_config (os totais próprios do
@@ -9,11 +10,13 @@ import { type DadosMapas, type HistoricoMapas, MapasCliente } from "./mapas-clie
  * parte, em mapas_historico, para a atualização do dashboard não lhes tocar.
  * Nada de números no código — chegam da base de dados privada.
  */
-export async function MapasPainel(): Promise<React.JSX.Element> {
-  const [dados, historico] = await Promise.all([
-    lerConfig<DadosMapas>("mapas"),
+export async function MapasPainel({ ano }: { ano?: number }): Promise<React.JSX.Element> {
+  const [valor, historico, objetivos] = await Promise.all([
+    lerConfig(ano ? chaveArquivoAno(ano, "mapas") : "mapas"),
     lerConfig<HistoricoMapas>("mapas_historico"),
+    lerConfig<ObjetivosNegocio>("objetivos_negocio"),
   ]);
+  const dados = normalizarMapas(valor);
 
   if (!dados) {
     return (
@@ -34,5 +37,5 @@ export async function MapasPainel(): Promise<React.JSX.Element> {
     );
   }
 
-  return <MapasCliente dados={dados} historico={historico ?? {}} />;
+  return <MapasCliente dados={dados} historico={historico ?? {}} objetivo={objetivos?.[dados.projection_years[1]!]} />;
 }

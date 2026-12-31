@@ -8,6 +8,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 31/12/2026, o Dashboard Negócio do admin passa de ano sozinho e o objetivo
+de 2027 é crescer 70% face a 2026 (`dashboard_config.objetivos_negocio`, por ano; 1.7 = +70%).
+Na primeira atualização de um ano novo (`src/lib/dashboard-ano.ts`), fecha dezembro com o mês
+completo, arquiva Mapas, Linha direta, Incentivos e Core-rank em `ano_<ano>_<separador>` e só
+depois abre o ano, numa única transação. Recolha incompleta mantém o ano anterior. O histórico
+mensal nunca se apaga; os anos arquivados abrem com `?ano=`. As projeções partem do último ano
+completo e usam o objetivo por omissão. Não voltar a escrever anos fixos nestes separadores.
+Os incentivos do ano novo mantêm as metas anuais; prémios e escalões mensais começam vazios.
+Correr `npx tsx scripts/testes-dashboard-ano.ts`.
+
 Por indicação de 31/12/2026, o pop-up/detalhe de uma formação da equipa mostra sempre o
 logótipo da Tropa de Elite, em destaque: Zoom próprio, criadas no admin e formações internas
 do calendário (`logoNoDetalhe`). Sessões sincronizadas do Patrick e iCliGo não mudam.

@@ -80,9 +80,10 @@ export function LinhaDiretaCliente({ dados }: { dados: DadosLinhaDireta }): Reac
   const maxG = Math.max(...dados.anos.map((a) => a.geral));
   const anosOrd = dados.anos.map((a) => a.ano);
 
+  const iUlt = anosOrd.length - 1, anoAtual = anosOrd[iUlt] ?? 0;
   const histRows = dados.hist.map((h) => {
-    const ult = h.v[4] ?? 0,
-      pen = h.v[3] ?? 0;
+    const ult = h.v[iUlt] ?? 0,
+      pen = h.v[iUlt - 1] ?? 0;
     const seta =
       ult > 0 && pen > 0 ? (
         ult > pen ? (
@@ -103,7 +104,7 @@ export function LinhaDiretaCliente({ dados }: { dados: DadosLinhaDireta }): Reac
         </td>
         {h.v.map((v, i) =>
           v > 0 ? (
-            <td key={i} className="ev-num" style={i === 4 ? { color: "var(--brand-700)" } : undefined}>
+            <td key={i} className="ev-num" style={i === iUlt ? { color: "var(--brand-700)" } : undefined}>
               {nf(v, 1)}
             </td>
           ) : (
@@ -152,7 +153,7 @@ export function LinhaDiretaCliente({ dados }: { dados: DadosLinhaDireta }): Reac
 
       <div className="events-card">
         <h3>
-          Pontos por mês <span className="events-card-date">2026 · desliza para o lado; o último mês vai até {dados.ate}</span>
+          Pontos por mês <span className="events-card-date">{anoAtual} · desliza para o lado; o último mês vai até {dados.ate}</span>
         </h3>
         <div className="events-table-wrap">
           <table className="events-table stick0">
@@ -228,7 +229,7 @@ export function LinhaDiretaCliente({ dados }: { dados: DadosLinhaDireta }): Reac
 
       <div className="events-card">
         <h3>
-          Cada consultor, em todos os anos <span className="events-card-date">2022–2026 · quem cresceu, quem parou</span>
+          Cada consultor, em todos os anos <span className="events-card-date">{anosOrd[0]}–{anoAtual} · quem cresceu, quem parou</span>
         </h3>
         <div className="events-table-wrap">
           <table className="events-table stick0">
@@ -238,10 +239,10 @@ export function LinhaDiretaCliente({ dados }: { dados: DadosLinhaDireta }): Reac
                 {anosOrd.map((a) => (
                   <th key={a} style={{ textAlign: "right" }}>
                     {a}
-                    {a === 2026 ? "*" : ""}
+                    {a === anoAtual ? "*" : ""}
                   </th>
                 ))}
-                <th style={{ textAlign: "right" }}>26 vs 25</th>
+                <th style={{ textAlign: "right" }}>{String(anoAtual).slice(2)} vs {String(anoAtual - 1).slice(2)}</th>
               </tr>
             </thead>
             <tbody>
