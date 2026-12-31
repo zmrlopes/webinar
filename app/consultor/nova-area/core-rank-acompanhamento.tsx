@@ -13,7 +13,7 @@ const data = (v: string) => new Date(v.length === 10 ? `${v}T12:00:00Z` : v).toL
 const vazio = (): CheckinPercursoCore => ({ dia: dataLisboa(), atividade: atividadeVaziaCore(), tarefas: {}, duvidas: "", bloqueios: "", proximosPassos: "", pedirApoio: false });
 export interface ApresentacaoCoreRank {
   dados: DadosPercursoCore; erro: string; aGuardar: boolean; mensagem: string;
-  carregar: () => Promise<void>; iniciar: () => Promise<boolean>; painel: ReactNode;
+  carregar: () => Promise<unknown>; iniciar: () => Promise<boolean>; painel: ReactNode;
 }
 
 export function AcompanhamentoCoreRank({ email, admin = false, historico2026, abrirArquivo = 0, apresentar }: { email?: string; admin?: boolean; historico2026?: ReactNode; abrirArquivo?: number; apresentar?: (estado: ApresentacaoCoreRank) => ReactNode }) {

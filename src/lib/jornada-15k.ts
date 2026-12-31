@@ -68,7 +68,7 @@ function estadoTarefa(s: EstadoIntegracao, t: ModeloTarefaJornada) {
   const confirmada = !!iguais.length && iguais.length === t.equivale!.length && iguais.every(v => ["validada", "na"].includes(v.estado));
   const pelaFonte = t.tipo === "compromisso" ? !!s.orientacao?.compromisso?.confirmado
     // O TP não fica parado à espera do mentor: conta quando já fez a sua parte.
-    : t.tipo === "reuniao" ? !!agenda && (agenda.estado === "disponibilidade" ? agenda.autor === agenda.participantes[0] : ["proposta", "confirmada"].includes(agenda.estado)) || !!s.reunioes["reuniao-1"] : false;
+    : t.tipo === "reuniao" ? !!agenda && (agenda.estado === "disponibilidade" ? agenda.autor === agenda.participantes[0] : ["proposta", "confirmada"].includes(agenda.estado)) || !!s.reunioes["reuniao-1"] || !!s.guioes15k?.["1"]?.concluidaEm : false;
   return { ...t, feita: !corrigir && (confirmada || pelaFonte || !!s.jornada?.[t.id]), marcada: !!s.jornada?.[t.id], confirmada, correcao: corrigir?.motivo ?? null };
 }
 /** Ausência de vendas importadas é desconhecida, nunca zero. Só o MyOffice conclui os marcos em euros. */

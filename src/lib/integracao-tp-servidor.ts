@@ -1,3 +1,4 @@
+import { ACOES_GUIOES, partilhaGuioes, resumoAcompanhamento } from "./guioes-reunioes";
 import { contaInicialDemo, SQL_DEMO_NOVO_TP, type SimulacaoNovoTP } from "./demo-novo-tp";
 import type { PoolClient } from "pg";
 import { isDeepStrictEqual } from "node:util";
@@ -62,7 +63,7 @@ async function legado(q: Q, tp: string, mentor: string | null, ator: AtorOnboard
   return { ...progresso, progressoTP: { ...progresso.progressoTP, atualizadoEm: v2?.atualizado_em ? new Date(v2.atualizado_em).toISOString() : null }, atualizadoEm: manual?.atualizado_em ? new Date(manual.atualizado_em).toISOString() : null };
 }
 function historicoAnterior(conta: ContaIntegracao, estado: EstadoIntegracao, antigo: { feitos: string[] }) {
-  return !estado.inicio && (antigo.feitos.length > 0 || !!conta.data_registo && conta.data_registo < somarDias(dataLisboa(), -60));
+  return !estado.inicio && !estado.guioes15k && (antigo.feitos.length > 0 || !!conta.data_registo && conta.data_registo < somarDias(dataLisboa(), -60));
 }
 export async function consultarIntegracao(ator: AtorOnboarding, tp: string, comPercursos = true) {
   const q = await db().connect();
@@ -76,19 +77,22 @@ export async function consultarIntegracao(ator: AtorOnboarding, tp: string, comP
     const responsavel = !!ator.admin || emailAtor(ator) === tp || emailAtor(ator) === c.mentor;
     const orientacao = orientacaoDoEstado(estado);
     const opcao = orientacao.escolha?.opcao ?? (c.individual?.entrada?.construirEquipa ? "ambos" : "vendas");
-    const jornada = jornadaMissao(estado, faturacaoOnboarding(c.conta.vendas));
+    const vendas = faturacaoOnboarding(c.conta.vendas), jornada = jornadaMissao(estado, vendas), acompanhamento = resumoAcompanhamento(estado, vendas, historico);
+    // Checklist, observações e rascunhos das reuniões são só do mentor responsável e da administração.
+    const guioesAutorizados = responsavel && c.autor.papel !== "tp";
+    if (!responsavel) delete estado.guioes15k; else if (!guioesAutorizados && estado.guioes15k) estado.guioes15k = partilhaGuioes(estado.guioes15k);
     if (!responsavel) delete estado.orientacao;
     else if (estado.orientacao) estado.orientacao.guioes = Object.fromEntries(Object.entries(orientacao.guioes).flatMap(([id, g]) => {
       if (ator.admin || g.autor === emailAtor(ator)) return [[id, g]];
       return g.concluidoEm ? [[id, { ...g, preparacao: "", blocos: {}, checks: [] }]] : [];
     }));
     estado.notas = estado.notas.filter(n => !n.privada || !!ator.admin || n.autor === emailAtor(ator));
-    const visiveis = eventos.filter(e => (!ACOES_ORIENTADAS.includes(e.pedido.acao) || responsavel) && (!e.privada || !!ator.admin || e.autor.email === emailAtor(ator)));
+    const visiveis = eventos.filter(e => (!ACOES_ORIENTADAS.includes(e.pedido.acao) || responsavel) && (!ACOES_GUIOES.includes(e.pedido.acao) || guioesAutorizados && ["reuniao-concluir", "reuniao-reabrir"].includes(e.pedido.acao)) && (!e.privada || !!ator.admin || e.autor.email === emailAtor(ator)));
     await q.query("commit");
     q.release(); libertado = true;
     const percursos = tp === demo && comPercursos ? await consultarIndividual(ator) : null;
     const acoes = acoesIntervencao(estado, hoje, { questionarioRevisao: c.individual?.revisaoEntrada, primeiroTP: c.primeiroDireto ? "primeiro-direto" : null, missaoConcluida: percursos?.missao?.concluida });
-    return { conta: { email: tp, nome: c.conta.nome, dataRegisto: c.conta.data_registo }, papel: c.autor.papel, mentor: c.mentor, hoje, estado, jornada, resumo: resumoIntegracao(estado, hoje, historico), historicoAnterior: historico,
+    return { conta: { email: tp, nome: c.conta.nome, dataRegisto: c.conta.data_registo }, papel: c.autor.papel, mentor: c.mentor, hoje, estado, jornada, guioesAutorizados, acompanhamento: guioesAutorizados ? acompanhamento : null, proximaReuniao: responsavel ? acompanhamento.proximaReuniao : null, resumo: resumoIntegracao(estado, hoje, historico), historicoAnterior: historico,
       legado: antigo, eventos: visiveis, orientacaoAutorizada: responsavel, opcaoPlano: responsavel ? opcao : undefined, proximasAcoes: responsavel ? proximasAcoesIntegracao(estado, c.autor.papel, opcao) : [],
       acoesIntervencao: responsavel && c.autor.papel !== "tp" ? acoes : [], entradaPlano: responsavel ? c.individual?.entrada ?? null : null,
       acessoOnboardingAnterior: !!ator.admin || emailAtor(ator) === tp || emailAtor(ator) === c.conta.upline_email,
@@ -104,7 +108,7 @@ export async function guardarIntegracao(ator: AtorOnboarding, tp: string, valor:
     if (tp === demo) await q.query("select pg_advisory_xact_lock(hashtext($1))", [PREFIXO_INDIVIDUAL]);
     await q.query("select pg_advisory_xact_lock(hashtext($1))", [prefixo(tp)]);
     const c = await contexto(ator, tp, q, true);
-    if (ACOES_ORIENTADAS.includes(pedido.acao) && !ator.admin && c.autor.papel !== "tp" && emailAtor(ator) !== c.mentor) throw new ErroIntegracao("Só o mentor responsável atual atua neste plano partilhado.", 403);
+    if ([...ACOES_ORIENTADAS, ...ACOES_GUIOES].includes(pedido.acao) && !ator.admin && c.autor.papel !== "tp" && emailAtor(ator) !== c.mentor) throw new ErroIntegracao("Só o mentor responsável atual atua neste plano partilhado.", 403);
     if (pedido.acao === "tarefa" && /^(social-|lideranca-|guiao:)/.test(String(pedido.dados.id)) && !ator.admin && c.autor.papel === "mentor" && emailAtor(ator) !== c.mentor) throw new ErroIntegracao("Só o mentor responsável atual revê estas ações.", 403);
     if (c.estado.inicio) c.estado = sincronizarTarefasIntegracao(c.estado, await legado(q, tp, c.mentor, ator));
     const anterior = (await q.query<{ valor: EventoIntegracao }>("select valor from dashboard_config where chave = $1", [prefixo(tp) + "evento:" + pedido.idPedido])).rows[0]?.valor;
@@ -179,9 +183,10 @@ export async function listarIntegracoes(ator: AtorOnboarding) {
       try { await contexto(ator, conta.email, db()); } catch (e) { if (e instanceof ErroIntegracao && e.status === 403) continue; throw e; }
       if (conta.email === email) continue;
     }
-    const estado = sincronizarJornada(conta.valor ?? estadoInicialIntegracao()), historico = !estado.inicio && (conta.legado || !!conta.data_registo && conta.data_registo < somarDias(dataLisboa(), -60));
+    const estado = sincronizarJornada(conta.valor ?? estadoInicialIntegracao()), historico = !estado.inicio && !estado.guioes15k && (conta.legado || !!conta.data_registo && conta.data_registo < somarDias(dataLisboa(), -60));
     const resumo = resumoIntegracao(estado, dataLisboa(), historico);
-    membros.push({ email: conta.email, nome: conta.nome, dataRegisto: conta.data_registo, mentor: estado.mentorAtribuido ?? conta.upline_email,
+    const responsavelAtual = !!ator.admin || email === (estado.mentorAtribuido ?? conta.upline_email);
+    membros.push({ acompanhamento: responsavelAtual ? resumoAcompanhamento(estado, faturacaoOnboarding(conta.vendas), historico) : null, email: conta.email, nome: conta.nome, dataRegisto: conta.data_registo, mentor: estado.mentorAtribuido ?? conta.upline_email,
       intervencoes: ator.admin || email === (estado.mentorAtribuido ?? conta.upline_email) ? acoesIntervencao(estado, dataLisboa(), { novo: !!conta.data_registo && conta.data_registo >= somarDias(dataLisboa(), -2) }) : [],
       atualizadoEm: estado.atualizadoEm, resumo, ativo: conta.estado === "ACTIVE", historico, missaoAtiva: false, coreAtivo: false, etapaMissao: jornadaMissao(estado, faturacaoOnboarding(conta.vendas)).atual?.titulo ?? "Missão 15K concluída",
       missaoValor: faturacaoOnboarding(conta.vendas), missaoAtualizadaEm: conta.atualizado_em ? new Date(conta.atualizado_em).toISOString() : null });
@@ -192,6 +197,7 @@ export async function listarIntegracoes(ator: AtorOnboarding) {
   if (alvo) {
     try { const ficha = await consultarIndividual(ator, false); alvo.mentor = ficha.mentor; alvo.missaoAtiva = !!ficha.missao?.inicio && !ficha.missao.concluida; alvo.coreAtivo = !!ficha.core.inicio && !ficha.core.concluido; alvo.missaoValor = ficha.missao?.vendas ?? null; alvo.missaoAtualizadaEm = ficha.missao?.atualizadoEm ?? null;
       const estadoAlvo = sincronizarJornada(rows.find(r => r.email === demo)?.valor ?? estadoInicialIntegracao());
+      alvo.acompanhamento = ator.admin || email === ficha.mentor ? resumoAcompanhamento(estadoAlvo, alvo.missaoValor, alvo.historico) : null;
       alvo.intervencoes = ator.admin || email === ficha.mentor ? acoesIntervencao(estadoAlvo, dataLisboa(), { questionarioRevisao: ficha.revisaoEntrada, missaoConcluida: ficha.missao?.concluida }) : [];
     }
     catch (e) {

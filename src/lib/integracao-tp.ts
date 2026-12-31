@@ -1,3 +1,4 @@
+import { ACOES_GUIOES, aplicarGuiao, type RegistoReuniao } from "./guioes-reunioes";
 import { dataLisboa, somarDias } from "./core-rank";
 import { uuidOnboarding } from "./onboarding-tp";
 import { ACOES_ORIENTADAS, aplicarOrientacao, tarefaOrientada, type OrientacaoIntegracao } from "./integracao-orientada";
@@ -99,6 +100,8 @@ export interface EstadoIntegracao {
   orientacao?: OrientacaoIntegracao;
   /** Marcas do percurso Missão 15K, independentes do arranque da integração pelo mentor. */
   jornada?: Record<string, { em: string; autor: string }>;
+  /** Cinco reuniões do mentor (1–5), independentes das etapas do modelo anterior. */
+  guioes15k?: Record<string, RegistoReuniao>;
   modelo: 1; revisao: number; inicio: string | null; concluidaEm: string | null; pausada: { motivo: string; revisaoEm: string } | null;
   mentorAtribuido: string | null; alertas: boolean; tarefas: TarefaIntegracao[]; etapas: Record<string, { concluidaEm: string | null; autor: string | null }>;
   reunioes: Record<string, ReuniaoIntegracao>; competencias: Record<string, CompetenciaIntegracao>; bloqueios: BloqueioIntegracao[];
@@ -115,7 +118,7 @@ export function validarPedidoIntegracao(v: unknown): PedidoIntegracao {
   if (!v || typeof v !== "object" || Array.isArray(v)) throw new ErroIntegracao("Pedido inválido.");
   const p = v as PedidoIntegracao;
   if (!uuidOnboarding(p.idPedido) || !Number.isSafeInteger(p.revisao) || p.revisao < 0 || !p.dados || typeof p.dados !== "object" || Array.isArray(p.dados)
-    || ![...ACOES_ORIENTADAS, "iniciar", "tarefa", "adicionar-tarefa", "reuniao", "rever-acao", "concluir-etapa", "reabrir-etapa", "competencia", "bloqueio", "nota", "pausar", "retomar", "concluir", "reativar", "configurar", "jornada"].includes(p.acao)) throw new ErroIntegracao("Atualiza a ficha e escolhe uma ação válida.");
+    || ![...ACOES_ORIENTADAS, ...ACOES_GUIOES, "iniciar", "tarefa", "adicionar-tarefa", "reuniao", "rever-acao", "concluir-etapa", "reabrir-etapa", "competencia", "bloqueio", "nota", "pausar", "retomar", "concluir", "reativar", "configurar", "jornada"].includes(p.acao)) throw new ErroIntegracao("Atualiza a ficha e escolhe uma ação válida.");
   if (Object.keys(p).some(k => !["idPedido", "revisao", "acao", "dados"].includes(k))) throw new ErroIntegracao("Campos de pedido inválidos.");
   if (JSON.stringify(p).length > 18000) throw new ErroIntegracao("O registo é demasiado longo.");
   return p;
@@ -132,6 +135,11 @@ export function aplicarPedidoIntegracao(anterior: EstadoIntegracao, p: PedidoInt
   const s = structuredClone(anterior), d = p.dados, em = agora.toISOString(), hoje = dataLisboa(agora), gestor = autor.papel !== "tp";
   if (ACOES_ORIENTADAS.includes(p.acao)) {
     const alteracao = aplicarOrientacao(s, p, autor, contexto ?? { tp: autor.email, mentor: gestor ? autor.email : null }, agora);
+    s.revisao++; s.atualizadoEm = em;
+    return { estado: s, evento: { id: p.idPedido, em, autor, pedido: p, ...alteracao } satisfies EventoIntegracao };
+  }
+  if (ACOES_GUIOES.includes(p.acao)) {
+    const alteracao = aplicarGuiao(s, p, autor, agora);
     s.revisao++; s.atualizadoEm = em;
     return { estado: s, evento: { id: p.idPedido, em, autor, pedido: p, ...alteracao } satisfies EventoIntegracao };
   }

@@ -6,30 +6,34 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "../src/lib/demo.ts";
-import { aplicarPedidoIntegracao, COMPETENCIAS_INTEGRACAO, estadoInicialIntegracao, MODELO_INTEGRACAO, resumoIntegracao, sincronizarJornada } from "../src/lib/integracao-tp.ts";
+import { aplicarPedidoIntegracao, estadoInicialIntegracao, resumoIntegracao, sincronizarJornada } from "../src/lib/integracao-tp.ts";
 import { acoesIntervencao, proximasAcoesIntegracao } from "../src/lib/integracao-orientada.ts";
+import { partilhaGuioes, resumoAcompanhamento } from "../src/lib/guioes-reunioes.ts";
 import { ETAPAS_JORNADA, jornadaMissao } from "../src/lib/jornada-15k.ts";
 const testarPublicado = process.argv.includes("--publicado");
 const testarVisibilidade = process.argv.includes("--visibilidade");
 const testarOrientacao = testarVisibilidade || process.argv.includes("--orientado");
-const base = testarPublicado ? "https://webinar.viajareviver.net" : "http://127.0.0.1:3054", depuracao = "http://127.0.0.1:9444", perfil = await mkdtemp(join(tmpdir(), "codex-integracao-"));
+// Cada modo usa as suas portas, para os três poderem correr ao mesmo tempo.
+const desvio = testarVisibilidade ? 20 : testarOrientacao ? 10 : 0, portaApp = 3054 + desvio, portaChrome = 9444 + desvio;
+const base = testarPublicado ? "https://webinar.viajareviver.net" : "http://127.0.0.1:" + portaApp, depuracao = "http://127.0.0.1:" + portaChrome, perfil = await mkdtemp(join(tmpdir(), "codex-integracao-"));
 const hoje = "2026-12-28", autor = { email: demo, nome: "Mentor de teste", papel: "mentor" };
 const contas = new Map([["tp-a@example.test", { nome: "TP A", estado: estadoInicialIntegracao(), eventos: [] }], ["tp-b@example.test", { nome: "TP B", estado: estadoInicialIntegracao(), eventos: [] }], [demo, { nome: "TP próprio", estado: estadoInicialIntegracao(), eventos: [] }]]);
 const vendas = new Map([["tp-a@example.test", 2500], ["tp-b@example.test", null], [demo, 0]]);
-let numero = 0, ws, chrome, servidor; const pendentes = new Map(), erros = [];
+let falharProxima = false, numero = 0, ws, chrome, servidor; const pendentes = new Map(), erros = [];
 function aplicar(email, acao, dados, papel = "mentor", pedido) {
-  const conta = contas.get(email), resultado = aplicarPedidoIntegracao(conta.estado, pedido ?? { acao, dados, revisao: conta.estado.revisao, idPedido: crypto.randomUUID() }, { ...autor, papel }, new Date(hoje + "T12:00:00Z"), { tp: email, mentor: email === demo ? "mentor@example.test" : demo, primeiroTP: "tp-a@example.test" });
+  const conta = contas.get(email), resultado = aplicarPedidoIntegracao(conta.estado, pedido ?? { acao, dados, revisao: conta.estado.revisao, idPedido: crypto.randomUUID() }, { ...autor, papel }, new Date(Math.max(Date.now(), Date.parse(hoje + "T12:00:00Z"))), { tp: email, mentor: email === demo ? "mentor@example.test" : demo, primeiroTP: "tp-a@example.test" });
   conta.estado = resultado.estado; conta.eventos.unshift(resultado.evento);
 }
 for (const email of contas.keys()) if (!testarVisibilidade || email !== demo) aplicar(email, "iniciar", { inicio: hoje });
 if (!testarVisibilidade) aplicar(demo, "nota", { texto: "Nota reservada da administração", privada: true }, "admin");
-const lista = admin => ({ ativo: true, hoje, admin, percursosIndisponiveis: false, membros: [...contas].filter(([email]) => admin || email !== demo).map(([email, c]) => ({ email, nome: c.nome, dataRegisto: hoje, mentor: demo, atualizadoEm: c.estado.atualizadoEm, resumo: resumoIntegracao(sincronizarJornada(c.estado), hoje), intervencoes: acoesIntervencao(sincronizarJornada(c.estado)), etapaMissao: jornadaMissao(c.estado, vendas.get(email)).atual?.titulo ?? "Missão 15K concluída", ativo: true, historico: false, missaoAtiva: email !== demo, coreAtivo: email !== demo, missaoValor: vendas.get(email), missaoAtualizadaEm: null })) });
+const lista = admin => ({ ativo: true, hoje, admin, percursosIndisponiveis: false, membros: [...contas].filter(([email]) => admin || email !== demo).map(([email, c]) => ({ email, nome: c.nome, dataRegisto: hoje, mentor: demo, acompanhamento: resumoAcompanhamento(c.estado, vendas.get(email)), atualizadoEm: c.estado.atualizadoEm, resumo: resumoIntegracao(sincronizarJornada(c.estado), hoje), intervencoes: acoesIntervencao(sincronizarJornada(c.estado)), etapaMissao: jornadaMissao(c.estado, vendas.get(email)).atual?.titulo ?? "Missão 15K concluída", ativo: true, historico: false, missaoAtiva: email !== demo, coreAtivo: email !== demo, missaoValor: vendas.get(email), missaoAtualizadaEm: null })) });
 function ficha(email, admin = false) {
   const c = contas.get(email), papel = admin ? "admin" : email === demo ? "tp" : "mentor", estado = sincronizarJornada(c.estado);
   estado.notas = estado.notas.filter(n => !n.privada || admin);
-  return { conta: { email, nome: c.nome, dataRegisto: hoje }, papel, mentor: demo, hoje, estado, jornada: jornadaMissao(estado, vendas.get(email)), resumo: resumoIntegracao(estado, hoje), historicoAnterior: false, acessoOnboardingAnterior: false,
+  const guioesAutorizados = papel !== "tp", acompanhamento = resumoAcompanhamento(estado, vendas.get(email)); if (!guioesAutorizados && estado.guioes15k) estado.guioes15k = partilhaGuioes(estado.guioes15k);
+  return { guioesAutorizados, acompanhamento: guioesAutorizados ? acompanhamento : null, proximaReuniao: acompanhamento.proximaReuniao, conta: { email, nome: c.nome, dataRegisto: hoje }, papel, mentor: demo, hoje, estado, jornada: jornadaMissao(estado, vendas.get(email)), resumo: resumoIntegracao(estado, hoje), historicoAnterior: false, acessoOnboardingAnterior: false,
     orientacaoAutorizada: testarOrientacao, opcaoPlano: estado.orientacao?.escolha?.opcao ?? "vendas", proximasAcoes: proximasAcoesIntegracao(estado, papel), acoesIntervencao: acoesIntervencao(estado), entradaPlano: { motivacao: "Aprender", objetivo: "Ganhar autonomia", disponibilidade: 5, dificuldades: "Pesquisa", blocos: "Tarde", apoio: "Exercício" },
-    legado: { feitos: [], feitosMentor: [], automaticos: [], atualizadoEm: null, progressoTP: { feitos: [], sessao1Concluida: false, sessao2Concluida: false, atualizadoEm: null } }, eventos: c.eventos.filter(e => !e.privada || admin), percursos: null };
+    legado: { feitos: [], feitosMentor: [], automaticos: [], atualizadoEm: null, progressoTP: { feitos: [], sessao1Concluida: false, sessao2Concluida: false, atualizadoEm: null } }, eventos: c.eventos.filter(e => (!e.privada || admin) && !["reuniao-ponto", "reuniao-campos"].includes(e.pedido.acao)), percursos: null };
 }
 function cdp(method, params = {}) {
   const id = ++numero; return new Promise((resolve, reject) => { const timer = setTimeout(() => { pendentes.delete(id); reject(Error(`Demora em ${method}`)); }, 15000); pendentes.set(id, { resolve, reject, timer }); ws.send(JSON.stringify({ id, method, params })); });
@@ -60,7 +64,8 @@ async function responder({ requestId, request }) {
     else if (caminho.endsWith("/integracao")) {
       if (!corpo.tpEmail) dados = lista(admin);
       else {
-        if (corpo.acao === "guardar") {
+        if (corpo.acao === "guardar" && falharProxima) { falharProxima = false; status = 503; dados = { erro: "Falha simulada." }; }
+        else if (corpo.acao === "guardar") {
           try { aplicar(corpo.tpEmail, "", {}, admin ? "admin" : corpo.tpEmail === demo ? "tp" : "mentor", corpo.pedido); }
           catch (e) { status = e.status ?? 400; dados = { erro: e.message }; }
         }
@@ -113,10 +118,8 @@ async function verificarVisibilidade() {
   await esperar(() => contas.get(demo).estado.orientacao?.agenda["reuniao-1"]?.opcoes.length === 2, "Não enviou os horários.");
   await esperar(async () => (await situacoes())[1] === "atual", "O TP ficou parado à espera do mentor.");
   // O mentor escolhe na sua ficha; o TP confirma no topo da jornada.
-  await navegar("/admin/acompanhamento"); await abrir(demo); await esperar(() => avaliar("!!document.querySelector('[data-resumo-mentor]')"), "A ficha não abre no resumo.");
-  assert(await avaliar("document.querySelector('[data-jornada-mentor]').textContent.includes('Instalar a app')"));
-  await clicar("Reuniões e tarefas"); await esperar(() => avaliar("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Escolher este horário')"), "O mentor não vê as opções.");
-  await clicar("Escolher este horário"); await esperar(() => contas.get(demo).estado.orientacao.agenda["reuniao-1"].estado === "proposta", "Não propôs o horário.");
+  await navegar("/admin/acompanhamento"); await abrir(demo); await esperar(() => avaliar("document.querySelectorAll('[data-horarios=reuniao-1] button').length===2"), "O mentor não vê os horários do TP.");
+  await avaliar("document.querySelector('[data-horarios=reuniao-1] button').click()"); await esperar(() => contas.get(demo).estado.orientacao.agenda["reuniao-1"].estado === "proposta", "Não propôs o horário.");
   aplicar(demo, "iniciar", { inicio: hoje });
   await navegar("/consultor/nova-area?seccao=comeca-aqui");
   await esperar(() => avaliar("!!document.querySelector('[data-proposta-reuniao=reuniao-1]')"), "O TP não recebeu a proposta."); await clicar("Confirmar horário");
@@ -149,15 +152,15 @@ async function verificarVisibilidade() {
   await navegar("/consultor/nova-area?seccao=comeca-aqui"); await esperar(() => avaliar("document.querySelectorAll('[data-etapa-jornada]').length===8"), "Não reabriu."); await captura("jornada-15k-mobile.png", true);
   await navegar("/admin/acompanhamento"); await esperar(() => avaliar(`document.querySelector('button[aria-label="Abrir ficha de TP próprio"]')?.textContent.includes('Requer atenção')`), "O pedido de ajuda não chama a atenção do mentor.");
   await cdp("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false }); await captura("mentor-lista.png", true);
-  await abrir(demo); await esperar(() => avaliar("document.querySelector('[data-resumo-mentor]')?.textContent.includes('Não encontro o meu site')"), "O mentor não vê o bloqueio."); await captura("mentor-ficha.png", true);
+  await abrir(demo); await esperar(() => avaliar("document.querySelector('[data-pedidos-tp]')?.textContent.includes('Não encontro o meu site')"), "O mentor não vê o bloqueio."); await captura("mentor-ficha.png", true);
   assert.deepEqual(erros, []);
   console.log("OK Chrome jornada: oito etapas, só a atual com tarefas, objetivo e reunião no próprio percurso, concluídas consultáveis, reporte/correção com o mentor, ajuda, marcos só pelas vendas, resumo do mentor e telemóvel. APIs simuladas; sem BD ou envios.");
 }
 try {
-  for (const porta of (testarPublicado ? [9444] : [3054, 9444])) await new Promise((resolve, reject) => { const s = createServer(); s.once("error", reject); s.listen(porta, "127.0.0.1", () => s.close(resolve)); });
-  if (!testarPublicado) servidor = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", "3054"], { windowsHide: true, stdio: "ignore", env: { ...process.env, ADMIN_USER: "teste-isolado", ADMIN_PASSWORD: "teste-local-sem-acesso-real" } });
+  for (const porta of (testarPublicado ? [portaChrome] : [portaApp, portaChrome])) await new Promise((resolve, reject) => { const s = createServer(); s.once("error", reject); s.listen(porta, "127.0.0.1", () => s.close(resolve)); });
+  if (!testarPublicado) servidor = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", String(portaApp)], { windowsHide: true, stdio: "ignore", env: { ...process.env, ADMIN_USER: "teste-isolado", ADMIN_PASSWORD: "teste-local-sem-acesso-real" } });
   await esperar(async () => { try { return (await fetch(base + "/consultor/nova-area")).ok; } catch { return false; } }, "O build não arrancou.");
-  chrome = spawn(process.env.CHROME_BIN ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", ["--headless=new", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=9444", `--user-data-dir=${perfil}`, "--no-first-run", "about:blank"], { windowsHide: true, stdio: "ignore" });
+  chrome = spawn(process.env.CHROME_BIN ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", ["--headless=new", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=" + portaChrome, `--user-data-dir=${perfil}`, "--no-first-run", "about:blank"], { windowsHide: true, stdio: "ignore" });
   let paginas; await esperar(async () => { try { paginas = await (await fetch(depuracao + "/json/list")).json(); return paginas.some(p => p.type === "page"); } catch { return false; } }, "Chrome não arrancou.");
   ws = new WebSocket(paginas.find(p => p.type === "page").webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.addEventListener("open", resolve, { once: true }); ws.addEventListener("error", reject, { once: true }); });
@@ -184,8 +187,8 @@ try {
     await formulario("Partilhar disponibilidades"); await campoPlano("opcao1", "2027-01-05T10:00"); await campoPlano("opcao2", "2027-01-06T11:00"); await guardarPlano();
     await esperar(() => contas.get(demo).estado.orientacao?.agenda["reuniao-1"]?.opcoes.length === 2, "Não partilhou duas disponibilidades.");
     const idReuniao = contas.get(demo).estado.orientacao.agenda["reuniao-1"].id;
-    await navegar("/admin/acompanhamento"); await abrir(demo); await clicar("Reuniões e tarefas"); await esperar(() => avaliar("!!document.querySelector('[data-plano-orientado]')"), "A vista admin perdeu o plano.");
-    await formulario("Propor horário à outra parte"); await campoPlano("proposta", "2027-01-05T10:00"); await campoPlano("motivo", "Escolhi o primeiro horário proposto"); await guardarPlano();
+    await navegar("/admin/acompanhamento"); await abrir(demo); await esperar(() => avaliar("document.querySelectorAll('[data-horarios=reuniao-1] button').length===2"), "O mentor não vê os horários do TP.");
+    await avaliar("document.querySelector('[data-horarios=reuniao-1] button').click()");
     await esperar(() => contas.get(demo).estado.orientacao.agenda["reuniao-1"].estado === "proposta", "Não guardou a proposta do mentor.");
     await navegar(propria + "&painel=reunioes"); await esperar(() => avaliar("!![...document.querySelectorAll('button')].find(b=>b.textContent.includes('Concordo com este horário'))"), "O TP não recebeu a proposta.");
     await clicar("Concordo com este horário · confirmar reunião"); await esperar(() => contas.get(demo).estado.orientacao.agenda["reuniao-1"].estado === "confirmada", "Não confirmou pela outra parte.");
@@ -201,50 +204,52 @@ try {
     console.log("OK Chrome orientação: escolha de equipa no Core Rank, disponibilidade e concordância bilateral, ID e início preservados, ações após calendário no telemóvel/junto à Jornada no PC, isolamento entre fichas. APIs fictícias, sem BD ou envios.");
   } else {
   await esperar(() => avaliar("document.querySelectorAll('button[aria-label^=\"Abrir ficha de\"]').length === 2"), "A lista do mentor não apareceu.");
-  await preencher('input[placeholder="Nome ou email"]', "TP"); assert(await avaliar("document.querySelector('button[aria-label=\"Abrir ficha de TP A\"]').textContent.includes('2500 €') || document.querySelector('button[aria-label=\"Abrir ficha de TP A\"]').textContent.includes('2.500 €')")); assert(await avaliar("document.querySelector('button[aria-label=\"Abrir ficha de TP B\"]').textContent.includes('Por atualizar')"), "Sem dados não é zero"); await abrir("tp-a@example.test"); await clicar("Reuniões e tarefas");
-  const raizA = `document.querySelector('[data-ficha-integracao="tp-a@example.test"]')`;
-  await esperar(() => avaliar("document.querySelector('[data-etapa=preparacao]')?.open"), "Não abriu só a primeira etapa.");
-  assert.equal(await avaliar("document.querySelectorAll('[data-etapa][open]').length"), 1);
-  for (let i = 0; i < MODELO_INTEGRACAO[0].tarefas.length; i++) {
-    await avaliar(`document.querySelector('[data-etapa=preparacao] ul').children[${i}].querySelector('input[type=checkbox]').click()`);
-    await esperar(() => avaliar(`document.querySelector('[data-etapa=preparacao] ul').children[${i}].querySelector('input[type=checkbox]').checked && !document.querySelector('[data-etapa=preparacao] ul').children[${i}].querySelector('input[type=checkbox]').disabled`), "Não guardou a tarefa.");
-  }
-  await clicar("Guardar e concluir etapa", "document.querySelector('[data-etapa=preparacao]')");
-  await esperar(() => avaliar("document.querySelector('[data-etapa=\"reuniao-1\"]')?.open && !document.querySelector('[data-etapa=preparacao]')?.open"), "Não recolheu a etapa e abriu a seguinte.");
-  assert.equal(contas.get("tp-a@example.test").estado.etapas.preparacao.concluidaEm !== null, true);
-  assert.equal(contas.get("tp-b@example.test").estado.etapas.preparacao.concluidaEm, null);
-  await clicar("← Voltar aos meus TPs"); await esperar(() => avaliar("!!document.querySelector('input[placeholder=\"Nome ou email\"]')"), "Não voltou à lista.");
-  assert.equal(await avaliar("document.querySelector('input[placeholder=\"Nome ou email\"]').value"), "TP", "Preserva a pesquisa");
-  await abrir("tp-b@example.test"); await clicar("Reuniões e tarefas"); assert.equal(await avaliar("document.querySelectorAll('[data-etapa=preparacao] ul input:checked').length"), 0);
-  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  assert(await avaliar("document.documentElement.scrollWidth <= innerWidth + 1"), "A ficha não cabe no telemóvel");
-  const screenshot = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "integracao-tp-mobile.png"), Buffer.from(screenshot.data, "base64"));
-  await clicar("← Voltar aos meus TPs");
-  // Conclusão persistida no servidor simulado: os percursos ativos são independentes da integração.
-  for (const etapa of MODELO_INTEGRACAO) {
-    for (const tarefa of contas.get("tp-a@example.test").estado.tarefas.filter(t => t.etapa === etapa.id)) if (tarefa.estado !== "validada") aplicar("tp-a@example.test", "tarefa", { id: tarefa.id, estado: "validada", motivo: "Observado" });
-    if (etapa.id !== "preparacao") aplicar("tp-a@example.test", "reuniao", { etapa: etapa.id, prevista: hoje + "T19:30", realizada: hoje, estado: "realizada", resumo: "Exercício", feedback: "Autónomo", bloqueios: "", acao: "Continuar", prazo: hoje, revisaoEm: hoje, observada: true, decisao: etapa.id === "reuniao-4" ? "domina" : "" });
-    if (!contas.get("tp-a@example.test").estado.etapas[etapa.id].concluidaEm) aplicar("tp-a@example.test", "concluir-etapa", { etapa: etapa.id });
-  }
-  for (const [id] of COMPETENCIAS_INTEGRACAO) aplicar("tp-a@example.test", "competencia", { id, nivel: "autonomo", evidencia: "Demonstrado", reforco: "" }); aplicar("tp-a@example.test", "concluir", {});
-  await clicar("Atualizar lista"); await esperar(() => avaliar("!document.querySelector('button[aria-label=\"Abrir ficha de TP A\"]')"), "A integração concluída não saiu de ativos.");
-  await avaliar("[...document.querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value==='percursos')).setAttribute('data-mostrar','')"); await preencher("[data-mostrar]", "percursos"); await esperar(() => avaliar("!!document.querySelector('button[aria-label=\"Abrir ficha de TP A\"]')"), "A conclusão da integração ocultou os percursos ainda ativos.");
-  await preencher("[data-mostrar]", "concluidos"); await abrir("tp-a@example.test"); await clicar("Reuniões e tarefas");
-  assert.equal(await avaliar("document.querySelectorAll('[data-etapa][open]').length"), 0);
-  await avaliar("document.querySelector('[data-etapa=preparacao] summary').click()");
-  await preencher('[data-etapa=preparacao] form textarea[name=motivo]', "Rever acessos com o TP");
-  await avaliar("document.querySelector('[data-etapa=preparacao] form').requestSubmit()");
-  await esperar(() => avaliar("document.querySelector('[data-etapa=preparacao]')?.open && document.querySelector('[data-etapa=preparacao]')?.dataset.concluida === 'false'"), "A reabertura não recalculou a etapa.");
-  assert.equal(resumoIntegracao(contas.get("tp-a@example.test").estado, hoje).concluidas, 6);
-  await navegar("/consultor/nova-area?seccao=mentor-checklist&tp=" + encodeURIComponent(demo));
-  await esperar(() => avaliar("!!document.querySelector('[data-jornada-15k]')&&!document.querySelector('[data-ficha-integracao]')"), "A sessão do próprio TP não abriu o percurso.");
-  assert.equal(await avaliar("document.body.textContent.includes('Nota reservada da administração')"), false);
-  assert.equal(await avaliar("!![...document.querySelectorAll('[data-jornada-15k] button')].find(b=>b.textContent==='Guardar e concluir etapa')"), false, "O TP não valida etapas");
-  await navegar("/admin/acompanhamento"); await abrir(demo);
+  await preencher('input[placeholder="Nome ou email"]', "TP"); assert(await avaliar("document.querySelector('button[aria-label=\"Abrir ficha de TP A\"]').textContent.includes('2500 €') || document.querySelector('button[aria-label=\"Abrir ficha de TP A\"]').textContent.includes('2.500 €')")); assert(await avaliar("document.querySelector('button[aria-label=\"Abrir ficha de TP B\"]').textContent.includes('Por atualizar')"), "Sem dados não é zero"); await abrir("tp-a@example.test");
+  const a = contas.get("tp-a@example.test"), R = n => `document.querySelector('[data-reuniao="${n}"]')`;
+  const guardado = () => esperar(() => avaliar("document.querySelector('[data-gravacao]').textContent.includes('✓ Guardado')"), "Não confirmou a gravação.");
+  const abrirReuniao = async n => { await avaliar(`${R(n)}.querySelector('summary').click()`); await esperar(() => avaliar(`${R(n)}.querySelector('details').open`), "Não abriu a reunião."); };
+  await esperar(() => avaliar("document.querySelectorAll('[data-reuniao]').length===5"), "Faltam reuniões.");
+  assert.equal(await avaliar("document.querySelectorAll('[data-reuniao] > details[open]').length"), 0, "A ficha abre recolhida");
+  assert(await avaliar("(() => {const t=document.querySelector('[data-ficha-integracao]').textContent;return t.includes('2.500 € / 15.000 € · 16,7%')&&t.includes('Por agendar')&&!document.querySelector('[data-ficha-integracao] nav')})()"), "Topo da ficha");
+  await captura("guioes-recolhida.png", true);
+  assert.deepEqual(await avaliar("[...document.querySelectorAll('[data-reuniao]')].map(r=>r.querySelectorAll('[data-ponto]').length)"), [27, 17, 16, 15, 12]);
+  await abrirReuniao(4); await abrirReuniao(1);
+  // Marcações rápidas seguem todas, por ordem; uma falha não aparece como guardada.
+  for (const id of ["sonho", "receios", "meta"]) await avaliar(`${R(1)}.querySelector('[data-ponto="${id}"]').click()`);
+  await esperar(() => ["sonho", "receios", "meta"].every(id => a.estado.guioes15k?.["1"]?.itens[id]?.feito), "Perdeu marcações rápidas."); await guardado();
+  await avaliar(`${R(1)}.querySelector('[data-ponto=receios]').click()`); await esperar(() => a.estado.guioes15k["1"].itens.receios.feito === false, "Não desmarcou."); await guardado();
+  falharProxima = true; await avaliar(`${R(1)}.querySelector('[data-ponto=eventos]').click()`);
+  await esperar(() => avaliar("document.querySelector('[data-gravacao] [role=alert]')?.textContent.includes('Repetir')"), "A falha não ficou visível."); assert.equal(await avaliar("document.querySelector('[data-gravacao]').textContent.includes('✓ Guardado')"), false);
+  await clicar("Repetir"); await esperar(() => a.estado.guioes15k["1"].itens.eventos?.feito, "Repetir não guardou."); await guardado();
+  // Outra pessoa altera a ficha: a marcação seguinte junta-se sem perder nenhuma.
+  aplicar("tp-a@example.test", "reuniao-ponto", { reuniao: 2, ponto: "medos", feito: true }); await avaliar(`${R(1)}.querySelector('[data-ponto=basico]').click()`);
+  await esperar(() => a.estado.guioes15k["1"].itens.basico?.feito, "Uma alteração simultânea bloqueou a gravação."); assert.equal(a.estado.guioes15k["2"].itens.medos.feito, true); await guardado();
+  await avaliar(`[...${R(1)}.querySelectorAll('button')].find(b=>b.textContent==='Concluir reunião').click()`); await new Promise(r => setTimeout(r, 300)); assert.equal(a.estado.guioes15k["1"].concluidaEm, null, "Sem data e feedback não conclui");
+  await preencher('[data-reuniao="1"] [data-campo=bem]', "Ouviu com atenção"); await esperar(() => a.estado.guioes15k["1"].bem === "Ouviu com atenção", "Não guardou automaticamente o texto."); await guardado();
+  await preencher('[data-reuniao="1"] [data-campo=melhorar]', "Perguntar datas"); await preencher('[data-reuniao="1"] [data-campo=acao]', "Falar com três pessoas"); await preencher('[data-reuniao="1"] [data-campo=observacoes]', "Observação do mentor");
+  await preencher('[data-reuniao="1"] [data-campo=realizada]', hoje); await preencher('[data-reuniao="1"] [data-campo=proxima]', "2099-01-18T21:00"); await captura("guioes-aberta.png", true);
+  await avaliar(`[...${R(1)}.querySelectorAll('button')].find(b=>b.textContent==='Concluir reunião').click()`);
+  await esperar(() => avaliar(`${R(1)}.dataset.estado==='concluida'&&!${R(1)}.querySelector('details').open`), "Não concluiu e recolheu.");
+  assert.equal(a.estado.guioes15k["1"].itens["ler-basico"], undefined, "As tarefas pendentes não ficam feitas"); assert(await avaliar(`${R(1)}.textContent.includes('6 tarefas por confirmar')`));
+  assert(await avaliar("document.querySelector('[data-proxima-reuniao]').textContent.includes('18/01/2099 · 21h00')"));
+  await navegar("/consultor/nova-area?seccao=mentor-checklist&tp=tp-a%40example.test&reuniao=reuniao-1"); await esperar(() => avaliar(`${R(1)}?.querySelector('details').open`), "A ligação não abre a reunião.");
+  assert.equal(await avaliar(`${R(1)}.querySelector('[data-campo=bem]').value`), "Ouviu com atenção"); assert(await avaliar(`${R(1)}.querySelector('[data-ponto=sonho]').checked&&!${R(1)}.querySelector('[data-ponto=receios]').checked`), "Persistência");
+  await avaliar(`[...${R(1)}.querySelectorAll('button')].find(b=>b.textContent==='Reabrir reunião').click()`); await esperar(() => avaliar(`${R(1)}.dataset.estado==='em-curso'&&${R(1)}.querySelector('details').open`), "Não reabriu.");
+  assert.equal(a.estado.guioes15k["1"].anteriores.length, 1); await avaliar("document.querySelector('[data-historico]').open=true"); await esperar(() => avaliar("(() => {const t=document.querySelector('[data-historico]').textContent;return t.includes('Reunião concluída · Reunião 1')&&t.includes('Reunião reaberta')})()"), "Histórico incompleto.");
+  await clicar("← Voltar aos meus TPs"); await abrir("tp-b@example.test"); assert.equal(await avaliar("document.querySelectorAll('[data-ponto]:checked').length"), 0, "Fichas independentes");
+  assert(await avaliar("document.querySelector('[data-ficha-integracao]').textContent.includes('Por atualizar')"));
+  vendas.set("tp-a@example.test", 18000); await clicar("← Voltar aos meus TPs"); await abrir("tp-a@example.test");
+  assert(await avaliar("(() => {const p=document.querySelector('[data-ficha-integracao] header progress');return p.value===15000&&document.querySelector('[data-ficha-integracao] header').textContent.includes('18.000 € / 15.000 € · 120%')})()"), "Acima da meta");
+  await cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }); await abrirReuniao(5);
+  assert(await avaliar("document.documentElement.scrollWidth <= innerWidth + 1"), "A ficha não cabe no telemóvel"); await captura("guioes-mobile.png", true);
+  aplicar(demo, "reuniao-concluir", { reuniao: 1, campos: { realizada: hoje, bem: "Boa escuta", melhorar: "Datas", acao: "Preparar proposta", observacoes: "Só do mentor" } }, "admin");
+  await navegar("/consultor/nova-area?seccao=mentor-checklist&painel=reunioes&tp=" + encodeURIComponent(demo));
+  await esperar(() => avaliar("document.querySelector('[data-jornada-15k]')?.textContent.includes('Próxima ação: Preparar proposta')"), "O TP não recebeu o feedback da reunião.");
+  assert.equal(await avaliar("!!document.querySelector('[data-ficha-integracao],[data-ponto]')||/Só do mentor|Nota reservada/.test(document.body.textContent)"), false, "O TP não vê a ficha de mentoria");
+  await navegar("/admin/acompanhamento"); await abrir(demo); await avaliar("document.querySelector('[data-historico]').open=true");
   await esperar(() => avaliar("document.body.textContent.includes('Nota reservada da administração')"), "O admin não consultou a nota restrita.");
-  await clicar("Competências"); assert(await avaliar("[...document.querySelectorAll('button')].some(b=>b.textContent==='Guardar avaliação')"));
   assert.deepEqual(erros, []);
-  console.log("OK Chrome: duas fichas independentes, sete etapas, fecho automático/próxima etapa, pesquisa preservada, conclusão fora de ativos, percursos separados, reabertura e recálculo, sessão TP e admin, notas privadas e telemóvel sem deslocação horizontal. APIs simuladas; sem BD ou envios.");
+  console.log("OK Chrome: cinco reuniões em sequência livre, 87 pontos, gravação automática, falha e repetição, alteração simultânea, conclusão/reabertura, persistência, fichas independentes, Missão acima da meta, telemóvel e reserva perante o TP. APIs simuladas; sem BD ou envios.");
   }
 } finally {
   if (ws?.readyState === WebSocket.OPEN) { try { await cdp("Browser.close"); } catch {} ws.close(); }

@@ -125,6 +125,16 @@ try {
   await guardar(a, "reabrir-etapa", { etapa: "preparacao", motivo: "Rever acessos" }, fichaA.estado.revisao); assert.equal((await ler()).resumo.concluidas, 0);
   await assert.rejects(guardar(a, "nota", { texto: "Outro pedido", privada: false }, versao, { email: demo }, idPedido), /identificador/);
   await assert.rejects(ler(a, { email: outro }), (e: unknown) => e instanceof ErroIntegracao && e.status === 403);
+  // Reuniões: ficha por TP, repetição do mesmo pedido, concorrência e acesso atual.
+  fichaA = await ler(); assert.equal(fichaA.acompanhamento?.seguinte, 1); assert.equal(fichaA.proximaReuniao, null);
+  const ponto = randomUUID(), rev = fichaA.estado.revisao, marca = { reuniao: 1, ponto: "sonho", feito: true };
+  await guardar(a, "reuniao-ponto", marca, rev, { email: demo }, ponto); await guardar(a, "reuniao-ponto", marca, rev, { email: demo }, ponto);
+  await assert.rejects(guardar(a, "reuniao-ponto", { ...marca, feito: false }, rev), (e: unknown) => e instanceof ErroIntegracao && e.status === 409);
+  await assert.rejects(guardar(a, "reuniao-ponto", marca, rev + 1, { email: outro }), (e: unknown) => e instanceof ErroIntegracao && e.status === 403);
+  await guardar(a, "reuniao-concluir", { reuniao: 1, campos: { realizada: hoje, bem: "Escutou", melhorar: "Datas", acao: "Falar com três pessoas", observacoes: "Observação do mentor", proxima: "2099-01-18T21:00" } }, rev + 1);
+  fichaA = await ler(); assert.equal(fichaA.estado.guioes15k?.["1"]?.itens.sonho?.feito, true); assert.equal(fichaA.proximaReuniao, "2099-01-18T21:00"); assert(fichaA.eventos.some(e => e.pedido.acao === "reuniao-concluir")); assert(!fichaA.eventos.some(e => e.pedido.acao === "reuniao-ponto"));
+  assert.equal((await ler(b)).estado.guioes15k, undefined); assert.equal((await ler(a, { admin: true })).acompanhamento?.concluidas, 1);
+  assert.equal((await listarIntegracoes({ email: demo })).membros.find(m => m.email === a)!.acompanhamento?.concluidas, 1);
   await guardar(demo, "jornada", { tarefa: "acessos", concluido: true }, 0, { email: demo });
   await guardar(demo, "iniciar", { inicio: hoje }, 1, { admin: true });
   let propria = await ler(demo, { email: demo });
@@ -158,12 +168,17 @@ try {
   const uplineSemAtribuicao = await ler(demo, { email: outro });
   assert.equal(uplineSemAtribuicao.orientacaoAutorizada, false); assert.equal(uplineSemAtribuicao.estado.orientacao, undefined); assert.equal(uplineSemAtribuicao.entradaPlano, null, "O upline fora da responsabilidade atual não recebe a nova ficha pessoal");
   assert.equal(uplineSemAtribuicao.opcaoPlano, undefined); assert.deepEqual(uplineSemAtribuicao.proximasAcoes, []);
+  assert.equal(uplineSemAtribuicao.guioesAutorizados, false); await assert.rejects(guardar(demo, "reuniao-ponto", { reuniao: 1, ponto: "sonho", feito: true }, planoAtual.estado.revisao, { email: outro }), /responsável/);
+  await assert.rejects(guardar(demo, "reuniao-ponto", { reuniao: 1, ponto: "sonho", feito: true }, planoAtual.estado.revisao, { email: demo }), /mentor/);
   const idCompromisso = randomUUID();
   await guardar(demo, "compromisso", { ...compromisso, horas: 6 }, planoAtual.estado.revisao, { email: direto }, idCompromisso);
   await guardar(demo, "compromisso", { ...compromisso, horas: 6 }, planoAtual.estado.revisao, { email: direto }, idCompromisso);
   assert.equal((await ler(demo, { email: demo })).estado.orientacao?.propostaCompromisso?.horas, 6, "A proposta do mentor sincroniza, sem substituir a confirmação do TP e sem duplicar o pedido");
   assert((await fonteAlertasIntegracao(direto, pool)).itens.length > 0, "O mentor atribuído atual recebe os avisos autorizados");
-  const atual = await ler(demo, { email: direto });
+  let atual = await ler(demo, { email: direto });
+  await guardar(demo, "reuniao-concluir", { reuniao: 1, campos: { realizada: hoje, bem: "Escutou", melhorar: "Datas", acao: "Preparar proposta", observacoes: "Observação reservada" } }, atual.estado.revisao, { email: direto });
+  const doProprio = await ler(demo, { email: demo }); assert.equal(doProprio.estado.guioes15k?.["1"]?.acao, "Preparar proposta"); assert.equal(doProprio.acompanhamento, null); assert(!JSON.stringify(doProprio).includes("Observação reservada"), "As observações não chegam ao TP, nem pelo histórico");
+  assert(!JSON.stringify(await ler(demo, { email: outro })).includes("Observação reservada")); atual = await ler(demo, { email: direto });
   await guardar(demo, "nota", { texto: "Nota privada do mentor atribuído", privada: true }, atual.estado.revisao, { email: direto });
   const novaConfig = { ...eventoConfig, id: randomUUID(), ordem: 2, pedido: { ...eventoConfig.pedido, revisao: 1, configuracao: { ...configuracao, mentor: outro } } };
   await q("insert into dashboard_config (chave,valor) values ($1,$2::jsonb)", [PREFIXO_INDIVIDUAL + "evento:" + novaConfig.id, JSON.stringify(novaConfig)]);

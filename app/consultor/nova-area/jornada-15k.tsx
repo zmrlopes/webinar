@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DadosFichaIntegracao } from "@/lib/integracao-tp-servidor";
 import type { JornadaMissao15K, RecursoJornada } from "@/lib/jornada-15k";
 import type { SeccaoNovaArea } from "@/lib/consultor-navegacao";
+import { GUIOES_REUNIOES } from "@/lib/guioes-reunioes";
 import { MODELO_INTEGRACAO } from "@/lib/integracao-tp";
 import { orientacaoDoEstado } from "@/lib/integracao-orientada";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
@@ -130,8 +131,11 @@ function PropostaReuniao({ dados, enviar, ocupado, etapa }: Props & { etapa: str
 }
 /** Só o que o mentor partilhou: resumos, ações combinadas e notas não privadas. */
 function OrientacoesMentor({ dados }: { dados: DadosFichaIntegracao }) {
+  const fechadas = GUIOES_REUNIOES.flatMap(g => { const r = dados.estado.guioes15k?.[g.numero]; return r?.concluidaEm ? [{ g, r }] : []; });
   const reunioes = Object.values(dados.estado.reunioes).filter(r => r.estado === "realizada"), notas = dados.estado.notas.filter(n => !n.privada);
-  return <>{reunioes.map(r => <article key={r.etapa}><strong>{MODELO_INTEGRACAO.find(e => e.id === r.etapa)?.titulo ?? "Revisão"}</strong><p>{r.resumo}</p>{r.feedback && <p>{r.feedback}</p>}{r.acao && <p>Ficou combinado: {r.acao}</p>}</article>)}
+  return <>{dados.proximaReuniao && <p><strong>Próxima reunião:</strong> {quando(dados.proximaReuniao)}</p>}
+    {fechadas.map(({ g, r }) => <article key={g.numero}><strong>Reunião {g.numero} · {g.titulo}</strong><p>Correu bem: {r.bem}</p><p>A melhorar: {r.melhorar}</p><p>Próxima ação: {r.acao}</p></article>)}
+    {reunioes.map(r => <article key={r.etapa}><strong>{MODELO_INTEGRACAO.find(e => e.id === r.etapa)?.titulo ?? "Revisão"}</strong><p>{r.resumo}</p>{r.feedback && <p>{r.feedback}</p>}{r.acao && <p>Ficou combinado: {r.acao}</p>}</article>)}
     {!!notas.length && <><strong>Notas do mentor</strong>{notas.map(n => <p key={n.id}>{n.texto}</p>)}</>}</>;
 }
 function PedirAjuda({ dados, enviar, ocupado }: Props) {

@@ -2,7 +2,7 @@
 import { useRef, useState, type ReactNode, type FormEvent } from "react";
 import { orientacaoDoEstado, tarefaOrientada, TAREFAS_DUPLICACAO, TAREFAS_LIDERANCA, TAREFAS_SOCIAIS, type AcaoIntervencao } from "@/lib/integracao-orientada";
 import { ESTADOS_TAREFA_INTEGRACAO, MODELO_INTEGRACAO } from "@/lib/integracao-tp";
-import type { DadosFichaIntegracao, DadosListaIntegracao } from "@/lib/integracao-tp-servidor";
+import type { DadosFichaIntegracao } from "@/lib/integracao-tp-servidor";
 import { EMAIL_PAINEL_DEMONSTRACAO as demo } from "@/lib/demo";
 import { usePainelPiloto } from "./use-painel-piloto";
 import { useFichaIntegracao } from "./use-ficha-integracao";
@@ -103,15 +103,6 @@ export function FilaIntervencao({ acoes, dados, enviar, ocupado }: { acoes: Acao
   const hoje = dados.hoje;
   const lista = acoes.filter(a => !["resolvida", "dispensada"].includes(a.estado) && (filtro === "todas" || (filtro === "minhas" ? a.responsabilidade === "mentor" : filtro === "atrasadas" ? a.prazo < hoje : a.tipo === filtro)));
   return <details className={s.bloco} open data-fila-intervencao><summary>Onde precisam de mim? · {lista.length}</summary><label>Filtrar ações<select value={filtro} onChange={e => setFiltro(e.target.value)}>{[["minhas", "Minhas ações"], ["todas", "Todas"], ["atrasadas", "Atrasadas"], ["bloqueios", "Bloqueios"], ["validacoes", "Validações"], ["reunioes", "Reuniões"], ["reconhecimento", "Reconhecimento"], ["duplicacao", "Duplicação"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>{lista.map(a => <article key={a.id} data-urgente={a.urgente}><details><summary><strong>{dados.conta.nome} · {a.titulo}</strong></summary><p>{a.motivo}</p><p>{a.estado} · responsável {a.responsabilidade} · até {a.prazo}</p>{a.tarefaId && <a href={`#tarefa-${encodeURIComponent(a.tarefaId)}`}>Abrir tarefa e validar / pedir correção →</a>}<Form dados={dados} enviar={enviar} ocupado={ocupado} acao="intervencao" construir={f => ({ id: a.id, estado: campo(f, "estado"), resolucao: campo(f, "resolucao"), prazo: campo(f, "prazo") })} titulo="Registar intervenção"><Campo nome="estado" titulo="Decisão"><select name="estado" defaultValue={a.estado}><option value="pendente">Pendente</option><option value="em-curso">Em curso</option><option value="resolvida">Resolvida</option><option value="adiada">Adiar com nova data</option><option value="dispensada">Dispensar com motivo</option></select></Campo><Campo nome="resolucao" titulo="Resolução / motivo" tipo="textarea" /><Campo nome="prazo" titulo="Nova data quando adiada" tipo="date" valor={a.prazo} /></Form></details></article>)}{!lista.length && <p>Sem ações para este filtro.</p>}</details>;
-}
-
-export function CentralIntervencao({ membros, abrir }: { membros: DadosListaIntegracao["membros"]; abrir: (email: string) => void }) {
-  const [filtro, setFiltro] = useState("minhas");
-  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Lisbon" });
-  const acoes = membros.flatMap(m => (m.intervencoes ?? []).filter(a => !["resolvida", "dispensada"].includes(a.estado)).map(a => ({ ...a, tp: m.email, nome: m.nome, mentor: m.mentor })))
-    .filter(a => filtro === "todas" || (filtro === "minhas" ? a.responsabilidade === "mentor" : filtro === "atrasadas" ? a.prazo < hoje : a.tipo === filtro))
-    .sort((a, b) => Number(b.urgente) - Number(a.urgente) || Number(a.prazo >= hoje) - Number(b.prazo >= hoje) || a.prazo.localeCompare(b.prazo) || a.em.localeCompare(b.em));
-  return <details className={`${s.raiz} ${s.bloco}`} data-central-intervencao><summary>Onde precisam de mim? · {acoes.length} ações</summary><label>Filtrar fila<select value={filtro} onChange={e => setFiltro(e.target.value)}>{[["minhas", "Minhas ações"], ["todas", "Todas"], ["atrasadas", "Atrasadas"], ["bloqueios", "Bloqueios"], ["validacoes", "Validações"], ["reunioes", "Reuniões"], ["reconhecimento", "Reconhecimento"], ["duplicacao", "Duplicação"]].map(([id, nome]) => <option value={id} key={id}>{nome}</option>)}</select></label>{acoes.map(a => <article key={`${a.tp}:${a.id}`} data-urgente={a.urgente}><strong>{a.nome} · {a.titulo}</strong><p>{a.motivo}</p><p>Responsabilidade: {a.responsabilidade} · mentor {a.mentor ?? "por atribuir"} · até {a.prazo} · {a.estado}</p><button type="button" onClick={() => abrir(a.tp)}>Resolver na ficha de {a.nome} →</button></article>)}{!acoes.length && <p>Sem ações neste filtro. O histórico mantém-se nas fichas.</p>}</details>;
 }
 
 export function PlanoSocialMarketing({ email }: { email: string }) {

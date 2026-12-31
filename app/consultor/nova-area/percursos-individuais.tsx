@@ -18,7 +18,7 @@ type SemPedido = PedidoIndividual extends infer P ? P extends { idPedido: string
 type Enviar = (p: SemPedido) => Promise<DadosIndividual | null>;
 export interface ApresentacaoIndividual {
   dados: DadosIndividual; erro: string; aGuardar: boolean; mensagem: string; enviar: Enviar;
-  carregar: () => Promise<void>; consultas: ReactNode; plano: ReactNode; gestao: ReactNode;
+  carregar: () => Promise<unknown>; consultas: ReactNode; plano: ReactNode; gestao: ReactNode;
   formularioAtividade: (tipo: TipoFormularioCoreDia, aoGuardar: () => void) => ReactNode;
 }
 

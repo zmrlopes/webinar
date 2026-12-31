@@ -8,6 +8,25 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+Por indicação de 31/12/2026, aplicar `docs/Ordens_Onboarding_Tropa_de_Elite_2027.docx`
+sem alterar a estrutura simples de tarefas da Missão 15K do TP. A ficha do mentor em
+“Tenho um novo TP, e agora?” é uma página única com cinco reuniões recolhíveis
+(`ficha-mentor.tsx`, modelo em `src/lib/guioes-reunioes.ts`), que substituem as sete
+etapas, os separadores e a central de intervenção. Não voltar a criar submenus,
+questionários ou uma segunda checklist. Os 87 pontos têm IDs estáveis e texto integral
+do documento; sequência livre, sem prazos. Tarefas só se marcam com confirmação do
+mentor; correspondências com registos anteriores dão contexto, nunca marcam pontos.
+Concluir exige data realizada e três campos de feedback, não exige pontos; reabrir
+preserva o fecho anterior. Concluir os guiões não conclui a Missão 15K.
+Os dados ficam em `estado.guioes15k` da integração (ações `reuniao-*`), só para o mentor
+responsável atual e a administração; o próprio TP recebe apenas o feedback fechado e a
+próxima data, sem observações nem checklist. Gravação automática em fila, sem indicar
+sucesso antes do servidor. Ficha em branco, preto, rosa #C21865 e #FCE7F3. Registos
+anteriores ficam no Histórico. Pedidos de ajuda e horários do TP aparecem no topo da
+ficha enquanto esperam resposta. Correr `npx tsx scripts/testes-guioes-reunioes.ts`,
+integração com `--db`/`--db-ws` e o navegador de integração nos três modos.
+Ver `docs/onboarding-guioes-mentor-2026-12-31.md`.
+
 Por indicação seguinte de 30/12/2026, separar o Onboarding do novo TP do
 acompanhamento do mentor, só no piloto. O Onboarding é um percurso, não uma
 biblioteca: tudo o que lá estiver contribui para a Missão 15K. A página do TP
