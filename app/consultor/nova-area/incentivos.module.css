@@ -1,4 +1,4 @@
-.raiz { --verde: #1e332b; --oliva: #39452a; --dourado: #b88a35; --borda: #e6dfd1; display: grid; gap: 20px; color: var(--verde); }
+.raiz { --verde: #1e332b; --oliva: #39452a; --dourado: #b88a35; --rosa: #a34d72; --borda: #e6dfd1; display: grid; gap: 20px; color: var(--verde); }
 .topo { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px 20px; }
 .topo h1 { margin: 0; font-size: clamp(27px, 3vw, 36px); line-height: 1.15; letter-spacing: -.02em; }
 .topo p { margin: 6px 0 0; font-size: 15px; }
@@ -23,7 +23,7 @@
 .destaque strong { font-size: 27px; line-height: 1.15; letter-spacing: -.01em; }
 .destaque strong small { font-size: 14px; font-weight: 600; }
 .barra { height: 12px; border-radius: 999px; background: #e9e4d6; overflow: hidden; }
-.barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--oliva), var(--dourado)); transition: width .5s ease; }
+.barra span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--oliva), var(--rosa)); transition: width .5s ease; }
 .extremos { display: flex; justify-content: space-between; margin: -8px 0 0; font-size: 12px; color: #5d6b60; }
 .aviso { margin: 0; padding: 12px 14px; border-radius: 10px; background: #f8f5ec; font-size: 14px; }
 .escaloes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
