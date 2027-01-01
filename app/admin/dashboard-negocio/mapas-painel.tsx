@@ -1,5 +1,5 @@
 import { lerConfig } from "@/lib/dashboard-negocio";
-import { chaveArquivoAno, normalizarMapas, type ObjetivosNegocio } from "@/lib/dashboard-ano";
+import { chaveArquivoAno, normalizarMapas } from "@/lib/dashboard-ano";
 import { type HistoricoMapas, MapasCliente } from "./mapas-cliente";
 
 /**
@@ -11,10 +11,9 @@ import { type HistoricoMapas, MapasCliente } from "./mapas-cliente";
  * Nada de números no código — chegam da base de dados privada.
  */
 export async function MapasPainel({ ano }: { ano?: number }): Promise<React.JSX.Element> {
-  const [valor, historico, objetivos] = await Promise.all([
+  const [valor, historico] = await Promise.all([
     lerConfig(ano ? chaveArquivoAno(ano, "mapas") : "mapas"),
     lerConfig<HistoricoMapas>("mapas_historico"),
-    lerConfig<ObjetivosNegocio>("objetivos_negocio"),
   ]);
   const dados = normalizarMapas(valor);
 
@@ -37,5 +36,5 @@ export async function MapasPainel({ ano }: { ano?: number }): Promise<React.JSX.
     );
   }
 
-  return <MapasCliente dados={dados} historico={historico ?? {}} objetivo={objetivos?.[dados.projection_years[1]!]} />;
+  return <MapasCliente dados={dados} historico={historico ?? {}} />;
 }

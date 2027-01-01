@@ -37,7 +37,8 @@ Na primeira atualização de um ano novo (`src/lib/dashboard-ano.ts`), fecha dez
 completo, arquiva Mapas, Linha direta, Incentivos e Core-rank em `ano_<ano>_<separador>` e só
 depois abre o ano, numa única transação. Recolha incompleta mantém o ano anterior. O histórico
 mensal nunca se apaga; os anos arquivados abrem com `?ano=`. As projeções partem do último ano
-completo e usam o objetivo por omissão. Não voltar a escrever anos fixos nestes separadores.
+completo. Por correção de 01/01/2027, o fator por omissão é o crescimento real de cada atualização
+(`fatorAtual`, só métricas com comparação), nunca o objetivo; este fica no separador Objetivos. Não voltar a escrever anos fixos nestes separadores.
 Por indicação seguinte, os incentivos e o Core Rank com as regras de 2026 não continuam:
 o ano novo abre-os em pausa (`emPausa`), só com o arquivo, até haver incentivos novos. Na área
 dos TPs, o Core Rank antigo sai do menu a 02/01/2027 (`coreAntigoTerminado`; dia 1 ainda aceita

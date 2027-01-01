@@ -77,5 +77,21 @@ export function abrirAno(fechado: EstadoAnual, ano: number): EstadoAnual {
   return { mapas, linha_direta: linha, incentivos, core_rank: core };
 }
 
+/**
+ * Fator de crescimento que está a acontecer: média das métricas com comparação no
+ * mesmo período do ano anterior. Sem nenhuma, usa o crescimento dos dois últimos anos completos.
+ */
+export function fatorAtual(dados: Pick<DadosMapas, "metrics" | "years_recent">): { fator: number; metricas: string[]; anoCompleto: boolean } {
+  const ano = anoDosMapas(dados), lista = Object.values(dados.metrics);
+  const total = (m: DadosMapas["metrics"][string], a: number) => (m.monthly_recent[String(a)] ?? []).reduce((s, v) => s + v, 0);
+  const media = (itens: { label: string; c: number | null }[], anoCompleto: boolean) => {
+    const validos = itens.filter((i): i is { label: string; c: number } => i.c !== null && Number.isFinite(i.c));
+    return validos.length ? { fator: Math.round((1 + validos.reduce((s, i) => s + i.c, 0) / validos.length / 100) * 100) / 100, metricas: validos.map((i) => i.label), anoCompleto } : null;
+  };
+  return media(lista.map((m) => ({ label: m.label, c: m.delta_pct })), false)
+    ?? media(lista.map((m) => ({ label: m.label, c: total(m, ano - 2) > 0 ? (total(m, ano - 1) / total(m, ano - 2) - 1) * 100 : null })), true)
+    ?? { fator: 1, metricas: [], anoCompleto: true };
+}
+
 /** Crescimento pretendido por ano (1.7 = +70%), em dashboard_config.objetivos_negocio. */
 export type ObjetivosNegocio = Record<string, number>;

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { fatorAtual } from "@/lib/dashboard-ano";
 
 /**
  * Porta o separador Mapas do artefacto "Negócio iCligo" para dentro do site,
@@ -83,7 +84,7 @@ function baseProjecao(dados: DadosMapas, m: Metrica): number {
   return r2((m.monthly_recent[dados.projection_years[0]!] ?? []).reduce((a, b) => a + b, 0));
 }
 
-export function MapasCliente({ dados, historico, objetivo }: { dados: DadosMapas; historico: HistoricoMapas; objetivo?: number }): React.JSX.Element {
+export function MapasCliente({ dados, historico }: { dados: DadosMapas; historico: HistoricoMapas }): React.JSX.Element {
   const LS = "icligo.comissoes.outras.v2";
   const [comMan, setComMan] = useState<Record<string, number>>({});
   const [tooltip, setTooltip] = useState<{ x: number; y: number; html: string } | null>(null);
@@ -116,11 +117,10 @@ export function MapasCliente({ dados, historico, objetivo }: { dados: DadosMapas
   const periodoLongo = `${intervalo} ${ano}`;
   const mesAMeio = !!dados.ytd_partial_day && dados.ytd_partial_day < new Date(ano, through + 1, 0).getDate();
 
-  const defaultFator = useMemo(() => {
-    if (objetivo) return objetivo;
-    const avg = ORDEM.reduce((s, k) => s + (dados.metrics[k]?.delta_pct ?? 0), 0) / ORDEM.length;
-    return Math.round((1 + avg / 100) * 100) / 100;
-  }, [dados, objetivo]);
+  // Segue o que está a acontecer em cada atualização; o objetivo fica só no separador Objetivos.
+  const crescimento = useMemo(() => fatorAtual(dados), [dados]);
+  const defaultFator = crescimento.fator;
+  const comparacao = crescimento.anoCompleto ? `${anoAnt} vs ${anoAnt - 1}` : `${ano} vs o mesmo período de ${anoAnt}`;
   const [fatorTexto, setFatorTexto] = useState<string>("");
   useEffect(() => {
     setFatorTexto(String(defaultFator));
@@ -264,9 +264,8 @@ export function MapasCliente({ dados, historico, objetivo }: { dados: DadosMapas
         Projeções — 5 anos ({dados.projection_years[1]}–{dados.projection_years[dados.projection_years.length - 1]})
       </div>
       <div className="section-note">
-        {objetivo
-          ? <>Partem do total de {dados.projection_years[0]} e, por omissão, usam o <b>objetivo de {dados.projection_years[1]}: crescer {Math.round((objetivo - 1) * 100)}%</b> ao ano.</>
-          : <>Por omissão o fator é a <b>média do crescimento das 4 métricas em {ano}</b> (vs o mesmo período de {anoAnt}).</>}{" "}Muda o
+        Partem do total de {dados.projection_years[0]}. Por omissão, o fator é o <b>crescimento que está a acontecer</b> ({comparacao})
+        {crescimento.metricas.length ? <>: média de {crescimento.metricas.join(", ")}</> : null}. Atualiza-se sempre que atualizas o dashboard. Muda o
         número para simular outro cenário — os gráficos e os mapas acompanham.
       </div>
       <div className="proj-section">
@@ -280,9 +279,9 @@ export function MapasCliente({ dados, historico, objetivo }: { dados: DadosMapas
             value={fatorTexto}
             onChange={(e) => setFatorTexto(e.target.value)}
           />
-          <span className="proj-sim-hint">1 = mantém, 2 = duplica, 3 = triplica… por omissão é {objetivo ? "o objetivo do ano" : "a média atual"}</span>
+          <span className="proj-sim-hint">1 = mantém, 2 = duplica, 3 = triplica… por omissão é o crescimento atual</span>
           <button type="button" onClick={() => setFatorTexto(String(defaultFator))}>
-            {objetivo ? "Repor objetivo" : "Repor média atual"}
+            Repor crescimento atual
           </button>
         </div>
         <div className="legend-row">
@@ -312,7 +311,7 @@ export function MapasCliente({ dados, historico, objetivo }: { dados: DadosMapas
                 </div>
                 <div className={`proj-rate ${fatorPorOmissao ? "" : "sim"}`}>
                   {fatorPorOmissao
-                    ? `≈ ${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%/ano — ${objetivo ? "objetivo" : `média do crescimento atual (${ano} vs ${anoAnt})`}`
+                    ? `≈ ${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%/ano — crescimento atual (${comparacao})`
                     : `cenário simulado: ×${fator} ao ano (${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%/ano)`}
                 </div>
               </div>
@@ -324,7 +323,7 @@ export function MapasCliente({ dados, historico, objetivo }: { dados: DadosMapas
       <div className="section-label" style={{ marginTop: 26 }}>
         Próximo patamar — quando lá chegas
       </div>
-      <ProximoPatamar dados={dados} fator={fator} fatorPorOmissao={fatorPorOmissao} rotuloFator={objetivo ? "objetivo do ano" : "crescimento atual"} />
+      <ProximoPatamar dados={dados} fator={fator} fatorPorOmissao={fatorPorOmissao} rotuloFator="crescimento atual" />
 
       <div className="section-label" style={{ marginTop: 26 }}>
         Mapa de comissões

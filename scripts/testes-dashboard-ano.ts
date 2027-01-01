@@ -1,10 +1,17 @@
 /** Passagem de ano do Dashboard Negócio com dados inventados, sem base de dados. */
 import assert from "node:assert/strict";
-import { abrirAno, anoDoTexto, normalizarMapas, referenciasAno, type EstadoAnual } from "../src/lib/dashboard-ano";
+import { abrirAno, anoDoTexto, fatorAtual, normalizarMapas, referenciasAno, type EstadoAnual } from "../src/lib/dashboard-ano";
 import { calcularAnos } from "../src/lib/dashboard-calcular";
 import { periodosAPedir } from "../src/lib/dashboard-sincronizar";
 import { anosReservasAPedir, calcularAno, juntarAnos } from "../src/lib/reservas-medias";
 
+{
+  const metrica = (label: string, delta_pct: number | null, a = 10, b = 15) => ({ label, delta_pct, monthly_recent: { "2025": [a], "2026": [b], "2027": [0] } });
+  const com = (...m: ReturnType<typeof metrica>[]) => fatorAtual({ years_recent: [2025, 2026, 2027], metrics: Object.fromEntries(m.map((x) => [x.label, x])) } as unknown as Parameters<typeof fatorAtual>[0]);
+  assert.deepEqual(com(metrica("A", 30), metrica("B", 90), metrica("C", null)), { fator: 1.6, metricas: ["A", "B"], anoCompleto: false }, "Sem comparação não conta como 0%");
+  assert.equal(com(metrica("A", -20)).fator, 0.8); assert.deepEqual(com(metrica("A", null)), { fator: 1.5, metricas: ["A"], anoCompleto: true });
+  assert.equal(com(metrica("A", null, 0, 0)).fator, 1);
+}
 const doze = (v: number) => Array<number>(12).fill(v);
 const metrica = (label: string) => ({
   label, unit: "num", decimals: 0, monthly_recent: { "2024": doze(5), "2025": doze(10), "2026": [...doze(20).slice(0, 11), 7] },
