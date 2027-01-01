@@ -26,6 +26,9 @@ Resumo semanal só por TP com `pushResumo` ativo, um por destinatário; lembrete
 obrigatórias não existem para a equipa. Abrir não envia nada. Continuam só na conta de teste:
 simulação de novo TP, simulação do BLACKFRIDAY e questionário sem gravação.
 Correr `npx tsx scripts/testes-dashboard-todos.ts --db` (transação sempre desfeita).
+Por indicação de 01/01/2027, abre só quando o utilizador disser “abre”. “Incentivos” (Gestão do
+negócio, só na nova versão) mostra aos TPs apenas `FRASE_INCENTIVOS`, sem prémios, valores ou
+dados de 2026, até haver incentivos novos. No admin, a mesma frase fica acima do arquivo.
 
 Por indicação de 31/12/2026, o Dashboard Negócio do admin passa de ano sozinho e o objetivo
 de 2027 é crescer 70% face a 2026 (`dashboard_config.objetivos_negocio`, por ano; 1.7 = +70%).

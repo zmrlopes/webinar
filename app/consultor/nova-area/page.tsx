@@ -51,7 +51,7 @@ import { MarketingPiloto } from "./marketing";
 import { SinoInformacoes } from "./informacoes";
 import type { EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
 import type { DestinoPesquisa } from "@/lib/pesquisa-global";
-import { avisosAtuaisDashboard, dashboard2027ParaTodos, temDashboard2027 } from "@/lib/dashboard-tp-2027";
+import { FRASE_INCENTIVOS, avisosAtuaisDashboard, dashboard2027ParaTodos, temDashboard2027 } from "@/lib/dashboard-tp-2027";
 import { MenuDashboard2027 } from "./menu-2027";
 import dashboard2027 from "./dashboard-2027.module.css";
 import type { AtualizarAvisoSondagem } from "@/lib/sondagens-eventos";
@@ -444,6 +444,7 @@ export default function NovaAreaConsultor() {
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor key={novaVersao ? pedidoPesquisa : undefined} email={email} nome={dados.nome} entrada={novaVersao ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "calendario-criativo" && <CalendarioCriativo key={novaVersao ? pedidoPesquisa : undefined} email={email} consultaInicial={novaVersao ? destinoPesquisa?.consulta : undefined} />}
+            {novaVersao && seccao === "incentivos" && <p data-incentivos style={{ margin: 0, padding: "3rem 1.5rem", textAlign: "center", fontSize: "1.35rem", fontWeight: 700, lineHeight: 1.4 }}>{FRASE_INCENTIVOS}</p>}
             {seccao === "calculadoras" && <CalculadorasNovaArea key={email} email={email} />}
             {seccao === "negocio" && <NegocioNovaArea key={`${email}:${pedidoNegocio}`} email={email} vistaInicial={vistaNegocio} />}
             {seccao === "destino-dia" && <DestinoDiaNovaArea aoCriarTemplate={criarTemplateComDestinoDia} />}

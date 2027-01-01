@@ -1,5 +1,6 @@
 import { anoDoTexto, chaveArquivoAno } from "@/lib/dashboard-ano";
 import { lerConfig } from "@/lib/dashboard-negocio";
+import { FRASE_INCENTIVOS } from "@/lib/dashboard-tp-2027";
 import { type DadosIncentivos, IncentivosCliente } from "./incentivos-cliente";
 
 const VAZIO = {
@@ -14,7 +15,7 @@ const VAZIO = {
 
 function AvisoNovos({ ano }: { ano: string }): React.JSX.Element {
   return <div style={{ ...VAZIO, marginBottom: "1.5rem" }}>
-    <strong style={{ display: "block", color: "#4b5320", fontSize: "1.1rem", marginBottom: "0.4rem" }}>Os novos incentivos serão anunciados em breve.</strong>
+    <strong style={{ display: "block", color: "#4b5320", fontSize: "1.1rem", marginBottom: "0.4rem" }}>{FRASE_INCENTIVOS}</strong>
     {ano}
   </div>;
 }

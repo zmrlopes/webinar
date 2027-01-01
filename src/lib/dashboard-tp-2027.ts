@@ -36,6 +36,9 @@ export interface ItemMenu2027 {
   itens?: ItemMenu2027[];
 }
 
+/** Até haver incentivos novos, é a única coisa que os TPs veem nessa secção. */
+export const FRASE_INCENTIVOS = "Os novos incentivos serão anunciados em breve.";
+
 /** Apenas ferramentas existentes: as novas regras de acompanhamento chegam noutra fase. */
 export const MENU_DASHBOARD_2027: ItemMenu2027[] = [
   { titulo: "Início", icone: "inicio", destino: "inicio" },
@@ -51,6 +54,7 @@ export const MENU_DASHBOARD_2027: ItemMenu2027[] = [
       { titulo: "Estatísticas e projeções", destino: "negocio", vista: "mapas" },
       { titulo: "Calculadoras", destino: "calculadoras" },
       { titulo: "Via liderança", destino: "negocio", vista: "patamar" },
+      { titulo: "Incentivos", destino: "incentivos" },
     ] },
   ] },
   { titulo: "Core Rank", icone: "alvo", destino: "core-rank" },

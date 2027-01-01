@@ -112,6 +112,10 @@ try {
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=negocio&vista=patamar" });
   await esperar(() => avaliar("document.querySelector('#titulo-detalhe-jornada')?.textContent.includes('Diretor')"), "O acesso direto ao próximo patamar deixou de funcionar.");
   assert.equal(await avaliar("document.querySelector('[aria-label=\"Vista do negócio\"] [aria-pressed=true]').textContent"), "Via liderança");
+  await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=incentivos" });
+  await esperar(() => avaliar("!!document.querySelector('[data-incentivos]')"), "A secção Incentivos não abriu.");
+  assert.equal(await avaliar("document.querySelector('#conteudo-nova-area').innerText.replace(/\\s*Nova área (de consultor|em construção[^]*)$/,'').trim()"), "Os novos incentivos serão anunciados em breve.", "Os TPs só veem a frase");
+  const incentivosPC = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(join(tmpdir(), "incentivos-pc.png"), Buffer.from(incentivosPC.data, "base64"));
   const leiturasAntesCalculadoras = leiturasPlano;
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calculadoras" });
   await esperar(() => avaliar("!!document.querySelector('#calculadora-pontos-virtuais')&&!!document.querySelector('#calculadora-objetivo')"), "As três calculadoras anteriores não foram recuperadas.");
@@ -171,6 +175,7 @@ try {
   assert.deepEqual(await avaliar("[...document.querySelectorAll('[aria-label=\"Vista do negócio\"] button')].map(b=>b.textContent)"), ["Mapas", "Projeções", "Próximo patamar"]);
   await clicar("Projeções"); await esperar(() => avaliar("[...document.querySelectorAll('h3')].some(h=>h.textContent==='Comissões totais')"), "A vista anterior das restantes contas não foi preservada.");
   assert.equal(leiturasPlano, leiturasAntes); assert.equal(JSON.stringify(dadosMapa), snapshot);
+  assert.equal(await avaliar("document.querySelector('#menu-nova-area').textContent.includes('Incentivos')"), false, "A versão atual não muda");
   await cdp("Page.navigate", { url: base + "/consultor/nova-area?seccao=calculadoras" });
   await esperar(() => avaliar("!!document.querySelector('#objetivo-patamar')"), "As calculadoras anteriores das outras contas foram alteradas.");
   }

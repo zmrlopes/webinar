@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { MENU_DASHBOARD_2027, temDashboard2027, type ItemMenu2027 } from "./dashboard-tp-2027";
+import { FRASE_INCENTIVOS, MENU_DASHBOARD_2027, temDashboard2027, type ItemMenu2027 } from "./dashboard-tp-2027";
 import { carregarCategoriasGravadas } from "./formacoes-gravadas-servidor";
 import { listarConhecimentoFormacoes } from "./formacoes-conhecimento";
 import { aulaTemVideo, urlDaAula } from "./formacoes-links";
@@ -21,6 +21,7 @@ const AJUDA: Record<string, string> = {
   negocio: "Mapas do negócio, faturação, comissões, pontos, equipa e projeções.",
   calculadoras: "Calcular comissão de vendas, objetivo de comissões e pontos virtuais.",
   "core-rank": "Percursos de 60 dias, 5.000 € de vendas próprias, 2 novos TPs diretos, check-ins livres e acompanhamento da linha ascendente. Arquivo do desafio 2026.",
+  incentivos: FRASE_INCENTIVOS,
   reservas: "Criar publicações para Instagram, stories e feed com os templates e a marca iCliGo.",
   "calendario-criativo": "Ideias de conteúdo, redes sociais, Instagram e marketing.",
   propostas: "Preparar propostas de viagem para clientes.",
