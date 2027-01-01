@@ -1,4 +1,4 @@
-import { chaveArquivoAno } from "@/lib/dashboard-ano";
+import { anoDoTexto, chaveArquivoAno } from "@/lib/dashboard-ano";
 import { lerConfig } from "@/lib/dashboard-negocio";
 import { type DadosIncentivos, IncentivosCliente } from "./incentivos-cliente";
 
@@ -12,9 +12,23 @@ const VAZIO = {
   fontSize: "0.9rem",
 };
 
+function AvisoNovos({ ano }: { ano: string }): React.JSX.Element {
+  return <div style={{ ...VAZIO, marginBottom: "1.5rem" }}>
+    <strong style={{ display: "block", color: "#4b5320", fontSize: "1.1rem", marginBottom: "0.4rem" }}>Os novos incentivos serão anunciados em breve.</strong>
+    {ano}
+  </div>;
+}
+
 export async function IncentivosPainel({ ano }: { ano?: number }): Promise<React.JSX.Element> {
   const dados = await lerConfig<DadosIncentivos>(ano ? chaveArquivoAno(ano, "incentivos") : "incentivos");
   if (!dados) return <div style={VAZIO}>Ainda não há dados dos incentivos carregados na base de dados.</div>;
-  if (dados.emPausa) return <div style={VAZIO}>Os novos incentivos ainda não estão definidos. Os de 2026, com os prémios e o que falta entregar, continuam no ano 2026, em cima.</div>;
+  if (dados.emPausa) return <AvisoNovos ano="Os de 2026, com os prémios e o que falta entregar, continuam no ano 2026, em cima." />;
+  // Até à primeira atualização do ano novo, os dados guardados ainda são os do ano anterior.
+  const anoDados = ano ? null : anoDoTexto(dados.ate);
+  const anoAtual = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric" }).format(new Date()));
+  if (anoDados && anoDados < anoAtual) return <>
+    <AvisoNovos ano={`Em baixo estão os de ${anoDados}, para consulta.`} />
+    <IncentivosCliente dados={dados} />
+  </>;
   return <IncentivosCliente dados={dados} />;
 }
