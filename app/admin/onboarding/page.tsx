@@ -3,6 +3,9 @@ import { dashboard2027ParaTodos } from "@/lib/dashboard-tp-2027";
 import { EMAIL_PAINEL_DEMONSTRACAO } from "@/lib/demo";
 import { AcompanhamentoOnboarding } from "../../consultor/nova-area/onboarding-acompanhamento";
 
+/** A página tem de mudar à hora da abertura, sem nova publicação. */
+export const dynamic = "force-dynamic";
+
 export default function OnboardingAdmin() {
   // Com toda a equipa, a ficha de cada TP reúne o percurso, as reuniões e estes registos.
   if (dashboard2027ParaTodos()) redirect("/admin/acompanhamento");

@@ -13,6 +13,9 @@ import { dataLisboa } from "../src/lib/core-rank";
 import { diaAtividadeVazio } from "../src/lib/percursos-individuais";
 
 const tpA = "tp-a-aberto@example.test", tpB = "tp-b-aberto@example.test", mentor = "mentor-aberto@example.test", avo = "avo-aberto@example.test", fora = "fora-aberto@example.test";
+process.env.NEXT_PUBLIC_DASHBOARD_2027 = "";
+assert(!dashboard2027ParaTodos(Date.parse("2027-01-01T06:59:59Z")), "Fechado até às 07:00 de Lisboa"); assert(dashboard2027ParaTodos(Date.parse("2027-01-01T07:00:00Z")), "Abre sozinho às 07:00 de Lisboa");
+process.env.NEXT_PUBLIC_DASHBOARD_2027 = "todos";
 assert(dashboard2027ParaTodos() && temDashboard2027(tpA)); assert(!temDashboard2027("sem-arroba"));
 assert.equal(tpDoPedido(undefined, tpA), tpA, "Sem ficha indicada, é sempre a própria conta");
 assert.equal(tpDoPedido(tpB, tpA), tpB); assert.equal(tpDoPedido(undefined, "", true), demo);

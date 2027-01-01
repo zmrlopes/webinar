@@ -9,7 +9,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 <!-- END:nextjs-agent-rules -->
 
 Por indicação de 31/12/2026, tudo o que estava na conta de teste abre a toda a equipa em
-01/01/2027. O interruptor é `DASHBOARD_2027_PUBLICADO` (`src/lib/dashboard-tp-2027.ts`); esta
+01/01/2027. Abre sozinho à hora de `ABERTURA_DASHBOARD_2027` (`src/lib/dashboard-tp-2027.ts`); esta
 autorização substitui as restrições “só no piloto / só na conta de teste” das indicações abaixo
 sobre menu, Início, pesquisa, calendários da Sara, Marketing, plano 2027, comunidades,
 Onboarding/Missão 15K, fichas do mentor, Core Rank novo, ações obrigatórias e Zoom próprio.
@@ -26,7 +26,8 @@ Resumo semanal só por TP com `pushResumo` ativo, um por destinatário; lembrete
 obrigatórias não existem para a equipa. Abrir não envia nada. Continuam só na conta de teste:
 simulação de novo TP, simulação do BLACKFRIDAY e questionário sem gravação.
 Correr `npx tsx scripts/testes-dashboard-todos.ts --db` (transação sempre desfeita).
-Por indicação de 01/01/2027, abre só quando o utilizador disser “abre”. “Incentivos” (Gestão do
+Por indicação de 01/01/2027, a abertura fica agendada para as 07:00 de Lisboa desse dia, avaliada
+em cada pedido, sem nova publicação; para adiar, mudar a hora e publicar. “Incentivos” (Gestão do
 negócio, só na nova versão) mostra aos TPs apenas `FRASE_INCENTIVOS`, sem prémios, valores ou
 dados de 2026, até haver incentivos novos. No admin, a mesma frase fica acima do arquivo.
 

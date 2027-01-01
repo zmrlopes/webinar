@@ -2,10 +2,11 @@ import { EMAIL_PAINEL_DEMONSTRACAO } from "./demo";
 import type { AvisoInicio } from "./consultor-nova-area";
 import type { SeccaoNovaArea } from "./consultor-navegacao";
 
-/** Interruptor da nova versão: `true` abre a todos os TPs o que está na conta de teste. */
-export const DASHBOARD_2027_PUBLICADO = false;
+/** A partir desta hora (07:00 em Lisboa), abre a todos os TPs o que estava na conta de teste. */
+export const ABERTURA_DASHBOARD_2027 = "2027-01-01T07:00:00Z";
 /** A variável só serve para ensaios e testes: "todos" abre e "teste" limita à conta de teste. */
-export const dashboard2027ParaTodos = (): boolean => process.env.NEXT_PUBLIC_DASHBOARD_2027 === "todos" || (DASHBOARD_2027_PUBLICADO && process.env.NEXT_PUBLIC_DASHBOARD_2027 !== "teste");
+export const dashboard2027ParaTodos = (agora = Date.now()): boolean => process.env.NEXT_PUBLIC_DASHBOARD_2027 === "todos"
+  || (process.env.NEXT_PUBLIC_DASHBOARD_2027 !== "teste" && agora >= Date.parse(ABERTURA_DASHBOARD_2027));
 /** Decide só a versão. A pertença à equipa e cada permissão confirmam-se no servidor. */
 export function temDashboard2027(email: string): boolean {
   const conta = email.trim().toLowerCase();
