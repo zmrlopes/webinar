@@ -31,7 +31,7 @@ export function avisosAtuaisDashboard(email: string, avisos: AvisoInicio[], agor
 
 export interface ItemMenu2027 {
   titulo: string;
-  icone?: "inicio" | "pessoa" | "negocio" | "alvo" | "mala" | "marketing" | "academia" | "calendario" | "comunicado" | "assistente";
+  icone?: "inicio" | "pessoa" | "negocio" | "alvo" | "mala" | "marketing" | "academia" | "calendario" | "comunicado" | "assistente" | "trofeu";
   destino?: SeccaoNovaArea;
   vista?: "mapas" | "patamar";
   itens?: ItemMenu2027[];
@@ -82,6 +82,13 @@ export const MENU_DASHBOARD_2027: ItemMenu2027[] = [
   { titulo: "Comunicados", icone: "comunicado", destino: "comunicados" },
   { titulo: "Assistente IA", icone: "assistente", destino: "assistente" },
 ];
+
+/** Quem já vê os incentivos tem-nos num separador próprio, logo depois do Core Rank. */
+export function menuDashboard2027(comIncentivos: boolean): ItemMenu2027[] {
+  if (!comIncentivos) return MENU_DASHBOARD_2027;
+  const semIncentivos = (itens: ItemMenu2027[]): ItemMenu2027[] => itens.filter(i => i.destino !== "incentivos").map(i => i.itens ? { ...i, itens: semIncentivos(i.itens) } : i);
+  return semIncentivos(MENU_DASHBOARD_2027).flatMap(i => i.destino === "core-rank" ? [i, { titulo: "Incentivos", icone: "trofeu" as const, destino: "incentivos" as const }] : [i]);
+}
 
 export const ACESSOS_RAPIDOS_2027 = [
   { titulo: "Pedidos de orçamento", texto: "Prepara o próximo pedido de viagem.", destino: "orcamentos", icone: "mala" },

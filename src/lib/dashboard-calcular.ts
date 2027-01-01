@@ -15,6 +15,7 @@ import type { DadosCoreDiretos } from "./core-rank-diretos";
 import { prepararAtualizacaoCoreGrupo } from "./core-rank-grupo-atualizar";
 import { guardarAtualizacaoCoreGrupo } from "./core-rank-grupo-servidor";
 import { atualizarResultadosPercursoCore } from "./core-rank-acompanhamento-servidor";
+import { atualizarIncentivos } from "./incentivos-2027-servidor";
 
 /**
  * O passo final do botão «Atualizar dashboard»: a partir das respostas do
@@ -461,5 +462,7 @@ export async function calcularDashboard(gravar: boolean): Promise<Resultado> {
 
   try { avisos.push(...await atualizarResultadosPercursoCore(bruto, gravar, hoje)); }
   catch { avisos.push("Core Rank · teste: falha de atualização; os últimos resultados foram preservados."); }
+  try { avisos.push(...await atualizarIncentivos(bruto, gravar, hoje)); }
+  catch { avisos.push("Incentivos: falha de atualização; os últimos valores foram preservados."); }
   return { hoje, avisos, resumo, gravado: gravar };
 }

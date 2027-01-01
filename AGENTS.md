@@ -31,6 +31,19 @@ em cada pedido, sem nova publicação; para adiar, mudar a hora e publicar. “I
 negócio, só na nova versão) mostra aos TPs apenas `FRASE_INCENTIVOS`, sem prémios, valores ou
 dados de 2026, até haver incentivos novos. No admin, a mesma frase fica acima do arquivo.
 
+Por indicação de 01/01/2027, a página “Incentivos” (separador próprio no menu, a seguir ao Core
+Rank) mostra barras de progresso por incentivo, só na conta de teste até o utilizador aprovar;
+abrir a todos é mudar `INCENTIVOS_2027_PUBLICADOS` (`src/lib/incentivos-2027.ts`) e atualizar a
+frase da pesquisa. Até lá, os outros TPs veem só `FRASE_INCENTIVOS` e a API recusa-os (403).
+Prémios, metas, datas e casas do bingo ficam em `dashboard_config`
+(`incentivos:2027:definicoes:v1`), nunca no código: o repositório é público. Cada incentivo abre e
+fecha sozinho pelas datas de Lisboa; fechado mostra os prémios, sem progresso. “Atualizar
+dashboard” recolhe vendas próprias do ano, meses, campanhas (até uma semana após o fim) e janelas
+de 30 dias; recolha incompleta preserva os valores anteriores e dados em falta não são zero.
+Novos TPs são diretos registados em 2027 e não cancelados. Presenças em eventos ainda não têm
+fonte: ficam por confirmar. “Valores de exemplo” é só da conta de teste e nunca se grava.
+Correr `node --import tsx scripts/testes-incentivos-2027.ts --db`.
+
 Por indicação de 31/12/2026, o Dashboard Negócio do admin passa de ano sozinho e o objetivo
 de 2027 é crescer 70% face a 2026 (`dashboard_config.objetivos_negocio`, por ano; 1.7 = +70%).
 Na primeira atualização de um ano novo (`src/lib/dashboard-ano.ts`), fecha dezembro com o mês

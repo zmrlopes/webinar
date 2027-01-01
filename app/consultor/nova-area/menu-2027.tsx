@@ -1,6 +1,6 @@
 "use client";
 
-import { MENU_DASHBOARD_2027, type ItemMenu2027 } from "@/lib/dashboard-tp-2027";
+import { menuDashboard2027, type ItemMenu2027 } from "@/lib/dashboard-tp-2027";
 import type { SeccaoNovaArea } from "@/lib/consultor-navegacao";
 import css from "./dashboard-2027.module.css";
 
@@ -14,6 +14,7 @@ const DESENHOS = {
   academia: "m2 8 10-5 10 5-10 5L2 8 M6 10v7l6 4 6-4v-7 M22 8v8",
   calendario: "M3 5h18v16H3V5 M7 3v4 M17 3v4 M3 11h18 M7 15h2 M13 15h2",
   comunicado: "M4 4h16v13H9l-5 4V4 M8 8h8 M8 12h6",
+  trofeu: "M7 4h10v6a5 5 0 0 1-10 0V4 M7 6H4a3 3 0 0 0 3 4 M17 6h3a3 3 0 0 1-3 4 M12 15v4 M8 21h8 M9 19h6",
   assistente: "M5 8h14v12H5V8 M12 8V4 M10 3h4 M9 12v2 M15 12v2 M9 17h6 M2 12v4 M22 12v4",
 };
 
@@ -23,8 +24,8 @@ export function IconeDashboard({ tipo }: { tipo: NonNullable<ItemMenu2027["icone
 
 type Navegar = (destino: SeccaoNovaArea, vista?: "mapas" | "patamar") => void;
 
-export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider, onboardingConcluido = false }: {
-  seccao: SeccaoNovaArea; vista: "mapas" | "patamar"; aoAbrir: Navegar; souLider: boolean; onboardingConcluido?: boolean;
+export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider, onboardingConcluido = false, comIncentivos = false }: {
+  seccao: SeccaoNovaArea; vista: "mapas" | "patamar"; aoAbrir: Navegar; souLider: boolean; onboardingConcluido?: boolean; comIncentivos?: boolean;
 }) {
   function ativo(item: ItemMenu2027): boolean {
     return item.itens ? item.itens.some(ativo) : item.destino === seccao && (!item.vista || item.vista === vista);
@@ -39,7 +40,7 @@ export function MenuDashboard2027({ seccao, vista, aoAbrir, souLider, onboarding
   }
   return <div className={css.menuLista}>
     <span className={css.menuLegenda}>A TUA ÁREA DE TRABALHO</span>
-    {MENU_DASHBOARD_2027.map(itemMenu)}
+    {menuDashboard2027(comIncentivos).map(itemMenu)}
     {souLider && itemMenu({ titulo: "Admin", destino: "admin", icone: "pessoa" })}
   </div>;
 }

@@ -129,7 +129,7 @@ export async function guardarPercursoCore(ator: AtorOnboarding, valor: unknown, 
   finally { q.release(); }
 }
 /** Quem já iniciou um percurso. Antes da abertura, só a conta de teste. */
-async function tpsComCore(q: Consulta): Promise<string[]> {
+export async function tpsComCore(q: Consulta): Promise<string[]> {
   if (!dashboard2027ParaTodos()) return [demo];
   const { rows } = await q.query<{ tp: string }>("select distinct split_part(chave, ':', 3) as tp from dashboard_config where starts_with(chave, 'dashboard2027:core-rank:') and split_part(chave, ':', 4) = 'evento' order by 1");
   return rows.map(r => r.tp);

@@ -53,6 +53,8 @@ import type { EstadoInformacoesPiloto } from "@/lib/informacoes-piloto";
 import type { DestinoPesquisa } from "@/lib/pesquisa-global";
 import { FRASE_INCENTIVOS, avisosAtuaisDashboard, dashboard2027ParaTodos, temDashboard2027 } from "@/lib/dashboard-tp-2027";
 import { MenuDashboard2027 } from "./menu-2027";
+import { veIncentivos2027 } from "@/lib/incentivos-2027";
+import { Incentivos2027 } from "./incentivos";
 import dashboard2027 from "./dashboard-2027.module.css";
 import type { AtualizarAvisoSondagem } from "@/lib/sondagens-eventos";
 import { limparPrimeirosPassos, lerProgressoLocalPrimeirosPassos, chaveProgressoLocalPrimeirosPassos, RESUMO_PRIMEIROS_PASSOS, TOTAL_PRIMEIROS_PASSOS } from "@/lib/primeiros-passos";
@@ -365,7 +367,7 @@ export default function NovaAreaConsultor() {
           <aside className={`${estilos.lateral} ${novaVersao ? dashboard2027.lateral : ""}`} data-aberto={menu2027Aberto}>
             {novaVersao && <button type="button" className={dashboard2027.abrirMenu} aria-expanded={menu2027Aberto} aria-controls="menu-nova-area" onClick={() => setMenu2027Aberto(aberto => !aberto)}><span>{menu2027Aberto ? "Fechar menu" : "Explorar a minha área"}</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={menu2027Aberto ? "m6 6 12 12M6 18 18 6" : "M4 6h16M4 12h16M4 18h16"} /></svg></button>}
             <nav id="menu-nova-area" ref={menu} aria-label="Secções da nova área">
-              {novaVersao && !soAdmin ? <MenuDashboard2027 seccao={seccao} vista={vistaNegocio} aoAbrir={navegar2027} souLider={souLider} onboardingConcluido={informacoes?.onboardingConcluido} /> : soAdmin ? <div className={estilos.grupoMenu}>
+              {novaVersao && !soAdmin ? <MenuDashboard2027 seccao={seccao} vista={vistaNegocio} aoAbrir={navegar2027} souLider={souLider} onboardingConcluido={informacoes?.onboardingConcluido} comIncentivos={veIncentivos2027(email)} /> : soAdmin ? <div className={estilos.grupoMenu}>
                 <button type="button" className={seccao === "admin" ? estilos.navAtivo : estilos.navItem} onClick={() => abrirSeccao("admin")} aria-current={seccao === "admin" ? "page" : undefined} aria-controls="conteudo-nova-area">Admin</button>
               </div> : <>
               <div className={estilos.grupoMenu}>
@@ -444,7 +446,8 @@ export default function NovaAreaConsultor() {
             {seccao === "leads" && <LeadsNovaArea linkPartilha={dados.linkPartilha} />}
             {seccao === "calendario" && <CalendarioConsultor key={novaVersao ? pedidoPesquisa : undefined} email={email} nome={dados.nome} entrada={novaVersao ? entradaCalendario : undefined} aoInscrever={atualizarInscricaoCalendario} />}
             {seccao === "calendario-criativo" && <CalendarioCriativo key={novaVersao ? pedidoPesquisa : undefined} email={email} consultaInicial={novaVersao ? destinoPesquisa?.consulta : undefined} />}
-            {novaVersao && seccao === "incentivos" && <p data-incentivos style={{ margin: 0, padding: "3rem 1.5rem", textAlign: "center", fontSize: "1.35rem", fontWeight: 700, lineHeight: 1.4 }}>{FRASE_INCENTIVOS}</p>}
+            {novaVersao && seccao === "incentivos" && veIncentivos2027(email) && <Incentivos2027 key={email} email={email} />}
+            {novaVersao && seccao === "incentivos" && !veIncentivos2027(email) && <p data-incentivos style={{ margin: 0, padding: "3rem 1.5rem", textAlign: "center", fontSize: "1.35rem", fontWeight: 700, lineHeight: 1.4 }}>{FRASE_INCENTIVOS}</p>}
             {seccao === "calculadoras" && <CalculadorasNovaArea key={email} email={email} />}
             {seccao === "negocio" && <NegocioNovaArea key={`${email}:${pedidoNegocio}`} email={email} vistaInicial={vistaNegocio} />}
             {seccao === "destino-dia" && <DestinoDiaNovaArea aoCriarTemplate={criarTemplateComDestinoDia} />}
